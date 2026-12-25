@@ -1,0 +1,88 @@
+// DRIVING MODEL
+// ═══════════════════════════════════════════════════════════════
+let notch=0, prevNotch=0;
+const LABEL=n=> n>0?'P'+n : n===0?'N' : n===-9?'EB' : 'B'+(-n);
+function resist(v){ return v>0 ? 0.012+v*v*0.00018 : 0; }
+function accel(v){ if(typeof CTRL!=='undefined'&&CTRL.cruise&&notch===0&&state==='run') return 0; const a=accel0(v); if(a>0){ let k=RUSH?0.88:1; if(WX==='rain'&&v<6&&notch>=4){ k*=0.8; slipT=0.25; } return a*k; } return a*(RUSH?0.94:1)*(WX==='rain'?0.86:1); }
+function accel0(v){ const kmh=v*3.6;
+  if(notch>0){ const b=[0,0.45,0.75,1.00,1.20,1.35][notch]; return b*Math.max(0.12,1-kmh/122)-resist(v); }
+  if(notch<0){ const b=notch===-9?1.50:[0,0.12,0.24,0.36,0.48,0.62,0.76,0.90,1.04][-notch]; return -b-resist(v); }
+  return -resist(v); }
+let jerkCD=0, bank=20, atsTrip=false, atsTrips=0, ebUsed=false, jerks=0, lastN=0, camMode='cab', cineT=0, finalShown=false;
+let perfN=0,pos=0,v=0,t=0,leg=0,state='intro',bellT=0,bellK=0,result=null,limitHit=0,total=0,bump=0,annT=0,annTxt='',approachSaid=false,hornT=0;
+let bc=0, mr=8.4, comp=false, doorOpen=true;
+function L(){ return LEGS[leg]; }
+// Departure is a sequence, as in a real cab: melody on the platform, the
+// door chime, doors close, the door lamp lights — only then can you take power.
+let boardT=0, bseq={}, resultT=0, atsWarned=false, atsAlarmT=0, pops=[], hornedFar=false;
+function pop(txt,col,big){ pops.push({txt,col:col||'#ffd060',t:0,big:!!big}); }
+function startLeg(){ lastA=0; comfA=0; slipT=0; comfort=100; comfMin=100; setupEvents(); CTRL.cruise=false; CTRL.ackT=0; jerkCD=0; par.done=false; par.active=false; ebShown=false; ebCine=null; t=0; hist=[]; doorsGo=false; pendingK=null; replayS=null; limitHit=0; result=null; state='boarding'; atsTrip=false; atsTrips=0; ebUsed=false; jerks=0; lastN=0; camMode='cab'; boardT=0; bseq={}; approachSaid=false; atsWarned=false; notch=Math.min(notch,0);
+  doorOpen=true; hornedFar=false; oncoming.active=false; oncoming.passed=false; oncoming.cars.forEach(m=>m.visible=false);
+  annTxt='発車準備  '+L().from.name+' → '+L().to.name; annT=3.5; }
+function boarding(dt){ boardT+=dt; const i=leg;
+  if(!bseq.mel){ bseq.mel=melody(i); }
+  if(!bseq.chime && boardT>bseq.mel+0.3){ bseq.chime=true; doorChime(); playClip("doors",.86); playClip('door',0.9,true); annTxt='ドアが閉まります'; annT=2.4; }
+  if(!bseq.close && boardT>bseq.mel+2.1){ bseq.close=true; thunk(0.11); hiss(0.10,0.9); doorOpen=false; }
+  if(boardT>bseq.mel+2.8){ state='run'; t=0; callOut('出發，進行！'); { const lk=leg; setTimeout(()=>{if(lk===leg&&state==='run')playClip('dep'+lk,0.9,true);},1400); }
+    annTxt='次は  '+L().to.name; annT=3.6; } }
+function step(dt){ t+=dt; const v0=v; v=Math.max(0,v+accel(v)*dt); updComfort(v0,dt); if(v===0&&notch>0) v=0.01;
+  const prev=pos; pos+=v*dt; hist.push([t,pos]); if(hist.length>1400) hist.splice(0,200); updateEvents(prev,dt);
+  if(Math.floor(pos/25)>Math.floor(prev/25)){ jointSeq(); bump=1; }
+  if(onBridge(pos) && Math.floor(pos/12.5)>Math.floor(prev/12.5) && Math.floor(pos/25)===Math.floor(prev/25)) jointSeq();
+  TURN.forEach(t0=>{ if(prev<t0&&pos>=t0){ turnoutSeq(); bump=1.4; } });
+  BLK.forEach(b=>{ if(prev<b.s-150&&pos>=b.s-150&&b.aspect==='G') callOut('閉塞，進行！'); });
+  ALLX.forEach(xs=>{ if(prev<xs-230&&pos>=xs-230) callOut('平交道，好！'); if(prev<xs&&pos>=xs){ thunk(0.13); burst(900,'bandpass',0.12,0.1,0); } });
+  { const lg0=L();  if(prev<lg0.limTo&&pos>=lg0.limTo) callOut('限速解除！');
+    if(prev<lg0.stopS-430&&pos>=lg0.stopS-430) callOut('進站，進行！'); }
+  if(Math.floor((pos-13.8)/25)>Math.floor((prev-13.8)/25)) bump=Math.max(bump,0.6);
+  const lg=L(), inLim=pos>lg.limFrom&&pos<lg.limTo;
+  if(!atsWarned && pos>lg.limFrom-260){ atsWarned=true; playClip('al_atsp',0.7); pop('速度制限予告  '+LIM_KMH,'#f2c21a');  }
+  if(v>effLim(pos)/3.6+0.3){ limitHit+=dt; atsAlarmT-=dt; if(atsAlarmT<=0){ playClip('al_atss',0.6); atsAlarmT=5.5; } } else atsAlarmT=0;
+  const kmhN=v*3.6; if(!atsTrip&&kmhN>effLim(pos)+10&&!(CTRL.ackT>0&&notch<0&&kmhN<effLim(pos)+15)){ atsTrip=true; atsTrips++; pop('ATS  非常ブレーキ','#ff5a4a',true); callOut('ATS作動！'); }
+  if(atsTrip){ notch=-9; if(v<0.05) atsTrip=false; }
+  if(notch===-9&&!atsTrip&&kmhN>5&&!ebUsed){ ebUsed=true; }
+  if(notch===-9&&kmhN>30) startEB();
+  jerkCD-=dt; if(Math.abs(notch-lastN)>=7&&kmhN>3&&jerkCD<=0){ jerks++; jerkCD=2; } lastN=notch;
+  if(!oncoming.active && !oncoming.passed && pos>lg.startS+lg.dist*0.22){ oncoming.active=true; oncoming.head=pos+620;
+    oncoming.type=Math.random()<0.3?'exp':'local'; SETS.local.concat(SETS.exp).forEach(m=>m.visible=false); oncoming.cars=SETS[oncoming.type]; }
+  const remain=lg.stopS-pos;
+  if(!approachSaid && remain<380){ approachSaid=true; annTxt='まもなく  '+lg.to.name; annT=3.4;
+    playClip('app'+leg,0.9,true); }
+  if(v<0.001 && remain<150 && notch<=0 && t>3){ if(notch<=-5){ comfort=Math.max(0,comfort-18); comfMin=Math.min(comfMin,comfort); pop('停車衝動','#ff8a6a'); } const err=(pos-lg.stopS)*100, late=t-lg.run, ae=Math.abs(err), al=Math.abs(late);
+    const stopG=ae<=10?'PERFECT':ae<=50?'GREAT':ae<=150?'GOOD':'';
+    let score=Math.max(0,Math.round(1000-Math.min(600,ae*3)-Math.min(300,al*12)-Math.min(200,limitHit*40)));
+    const bonus=[], pen=[];
+    if(stopG==='PERFECT') bonus.push(['停車 PERFECT',300,5]); else if(stopG==='GREAT') bonus.push(['停車 GREAT',150,3]); else if(stopG==='GOOD') bonus.push(['停車 GOOD',50,1]);
+    if(al<=1) bonus.push(['定時 PERFECT',200,2]); else if(al<=3) bonus.push(['定時 GREAT',100,1]);
+    if(stopG==='PERFECT') perfN++; if(al<=1) perfN++;
+    if(limitHit<0.2&&!atsTrips&&!ebUsed&&jerks<3) bonus.push(['安全運転',150,1]);
+    if(al>3) pen.push([(late<0?'早着 ':'遅延 ')+Math.round(al)+' 秒',0,-Math.min(10,Math.round(al-3))]);
+    if(limitHit>=0.2) pen.push(['速度超過',-100,-Math.ceil(limitHit)]);
+    if(atsTrips) pen.push(['ATS 作動 ×'+atsTrips,-150*atsTrips,-5*atsTrips]);
+    if(ebUsed&&!EV.ebOK) pen.push(['非常ブレーキ',-50,-2]);
+    if(comfMin>=80) bonus.push(['乗り心地 良好',RUSH?250:150,2]); else if(comfMin<50) pen.push(['乗り心地 不良',RUSH?-250:-150,-3]);
+    EV.res.forEach(q=>(q[2]>0?bonus:pen).push(q));
+    if(jerks>=3) pen.push(['衝動 ×'+jerks,-20*jerks,-1]);
+    const all=bonus.concat(pen); all.forEach(q=>score+=q[1]); score=Math.max(0,score);
+    const dBank=all.reduce((a,q)=>a+q[2],0); bank+=dBank;
+    result={err,late,limit:limitHit,score,bonus,pen,dBank}; total+=score; state='stopped'; resultT=0; annT=0; callOut('停車，好！');
+    thunk(0.22); hiss(0.14,1.3); tStop=t; pendingK=leg+1;
+    { let i=hist.length-1; while(i>0&&hist[i][1]>lg.stopS-110) i--; rStart=Math.max(hist[i]?hist[i][0]:tStop-9,tStop-16); }
+    pop(stopG?'停車  '+stopG:'停車',stopG==='PERFECT'?'#ffe060':stopG==='GREAT'?'#8fe0ff':'#dfe7ec',true);
+    pop('持ち時間  '+(dBank>=0?'+':'')+dBank+' 秒',dBank>=0?'#8fe0a0':'#ff8a6a');
+    if(bank>0){ camMode='platform'; cineT=0; camFov0=camera.fov; playClip('plat',0.75);  } else openDoors(); }
+  if(pos>lg.stopS+60 && state==='run'){ result={err:(pos-lg.stopS)*100,late:t-lg.run,limit:limitHit,score:0,over:true,bonus:[],pen:[['オーバーラン',0,-15]],dBank:-15};
+    bank-=15; v=0; notch=-6; pos=lg.stopS; state='stopped'; resultT=0; pop('オーバーラン','#ff6a5a',true); pop('持ち時間  -15 秒','#ff8a6a'); } }
+// arrival: the last seconds of the run are replayed from the platform, then the doors open
+const REPLAY=9; let rStart=0; const dtGuard=()=>0.2; let hist=[], tStop=0, pendingK=null, doorsGo=false, replayS=null, camFov0=56;
+function openDoors(){ if(pendingK==null) return; const k=pendingK, lg=L(); pendingK=null; doorsGo=true;
+  setTimeout(()=>{ if(k!==leg+1||state!=='stopped')return; doorOpen=true; thunk(0.12); hiss(0.08,0.8); note(1047,0,0.4,0.07); note(1319,0.2,0.5,0.07); },500);
+  { const lk=leg; setTimeout(()=>{if(lk===leg&&state==='stopped')playClip('arr'+lk,0.9,true);},900); }
+  boardAt(k); }
+function histPos(tt){ if(!hist.length) return pos; if(tt<=hist[0][0]) return hist[0][1]; for(let i=hist.length-1;i>0;i--){ const a=hist[i-1], b=hist[i];
+  if(tt>=a[0]){ const u=(tt-a[0])/Math.max(1e-6,b[0]-a[0]); return a[1]+(b[1]-a[1])*clamp(u,0,1); } } return pos; }
+function airModel(dt){ const target=notch<0?(notch===-9?4.4:[0,0.5,0.9,1.3,1.7,2.1,2.6,3.0,3.5][-notch]):0;
+  const was=bc; bc+=(target-bc)*Math.min(1,dt*(target>bc?2.2:3.0)); if(was-bc>0.004) mr-=(was-bc)*0.05;
+  if(mr<7.6) comp=true; if(mr>8.8) comp=false; if(comp) mr+=dt*0.12; mr=Math.min(9,mr);
+  if(prevNotch<0 && notch>=0 && bc>0.6) hiss(0.12); prevNotch=notch; }
+// ═══════════════════════════════════════════════════════════════
