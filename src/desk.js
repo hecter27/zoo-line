@@ -1,0 +1,262 @@
+let LY={}, resizeTimer=0;
+const panelCanvas=document.createElement('canvas'), panelPen=panelCanvas.getContext('2d');
+function queueResize(){clearTimeout(resizeTimer);resizeTimer=setTimeout(resize,90);}
+function resize(){
+  W=innerWidth; H=innerHeight; DPR=Math.min(devicePixelRatio,2);
+  const css=getComputedStyle(document.documentElement), ios=k=>parseFloat(css.getPropertyValue('--'+k))||0;
+  const port=W<H, yDash=Math.round(H*(port?.653:.606)), bottom=Math.max(6,ios('b')), ph=H-yDash-bottom,
+    left=Math.max(10,ios('l')+5), right=W-Math.max(8,ios('r')+5), lvW=port?54:65;
+  LY={port,yTop:Math.max(ios('t'),port?15:10),yDash,bottom,ph,left,right,
+    lever:{x:right-lvW,y:H*(port?.595:.34),w:lvW,h:H*(port?.405:.66)-bottom-3}};
+  renderer.setSize(W,H); camera.aspect=W/H; camFov0=port?58:48;
+  camera.fov=FIN.on?(port?54:43):OPEN.on?camFov0:camMode==='platform'&&cineT<REPLAY?34:camFov0;camera.updateProjectionMatrix();
+  hud.width=panelCanvas.width=W*DPR;hud.height=panelCanvas.height=H*DPR;hud.style.width=W+'px';hud.style.height=H+'px';
+  CTRL.lay(); paintDesk(); CAB.construct();
+}
+function layoutKeys(C){
+  const {left,lever,port,yDash,ph}=LY;
+  const x=left+3,w=lever.x-x-9;
+  const keys=[['mic','放送'],['head','前照灯'],['wiper','ワイパ'],['ack','ATS確認'],['door','ドア'],['cruise','定速'],['horn','警笛']];
+  const rackH=port?Math.min(60,ph*.26):0;
+  const gaugeH=ph-rackH-14;
+  const right=port?0:Math.min(w*.19,148), leftRack=port?0:Math.min(w*.19,140);
+  const first=x+leftRack, inner=w-right-leftRack;
+  const dialR=Math.min(gaugeH*.41,inner*(port?.222:.142));
+  const cy=yDash+9+gaugeH*.51;
+  LY.spd={x:first+(port?.245:.328)*inner,y:cy-(port?gaugeH*.118:0),r:dialR};
+  LY.bc={x:port?first+inner*.231:first+inner*.087,y:port?cy+gaugeH*.283:cy,r:Math.min(dialR*.60,inner*.071)};
+  LY.tims={x:first+inner*(port?.494:.49),y:yDash+13,w:inner*(port?.493:.493),h:gaugeH-8};
+  C.items=keys.map(([k,lab],i)=>{
+    const j=i-3, side=i<3;
+    const tx=port?x+(i+.5)*w/7:side?x+(.5+i)*leftRack/3:x+w-right+(.5+j%2)*right*.5;
+    const ty=port?H-LY.bottom-rackH*.6:yDash+ph*(side?.52:j<2?.30:.72);
+    return {x:tx,y:ty,k,lab,r:Math.min(port?15:side?15:14,ph*.111,port?w/18:w*.024)};
+  });
+  LY.horn=C.items[6];
+}
+function keyHit(C,p){
+  if(camMode!=='cab'||state==='intro'||ebCine||state==='stopped'&&resultT>2.6)return null;
+  let best=Infinity,hit=null;
+  for(const q of C.items){const d=Math.hypot(p.x-q.x,p.y-q.y);if(d<Math.max(22,q.r+9)&&d<best){hit=q.k;best=d;}}
+  return hit;
+}
+// Lit enamel desk, glass and gauge faces are cached at the UI resolution.
+// Needles and annunciators stay responsive even if the world changes resolution.
+function rr(g,x,y,w,h,r){
+  const a=Math.max(0,Math.min(w/2,h/2,r));
+  g.beginPath();g.moveTo(x+a,y);g.arcTo(x+w,y,x+w,y+h,a);g.arcTo(x+w,y+h,x,y+h,a);
+  g.arcTo(x,y+h,x,y,a);g.arcTo(x,y,x+w,y,a);g.closePath();
+}
+function enamel(g,x,y,w,h,r,fill,edge){
+  rr(g,x,y,w,h,r);g.fillStyle=fill;g.fill();
+  if(edge){g.lineWidth=1;g.strokeStyle=edge;g.stroke();}
+}
+function finish(g,y,h,...cols){
+  const grad=g.createLinearGradient(0,y,0,y+h);
+  cols.forEach((c,i)=>grad.addColorStop(i/(cols.length-1),c));
+  return grad;
+}
+function disc(g,x,y,r,c){
+  g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fillStyle=c;g.fill();
+}
+function ink(g,text,x,y,size,color='#eef7f9',align='center',weight=600,width=W){
+  g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';
+  g.font=weight+' '+size+'px Arial,"Hiragino Sans","Noto Sans CJK JP",sans-serif';
+  g.fillText(tr(text),x,y,width);
+}
+function bolt(g,x,y){
+  disc(g,x,y,3.5,'#060b0e');disc(g,x,y-.4,2.8,finish(g,y-3,6,'#bcc8cb','#4e585d','#222932'));
+  g.fillStyle='#222a2e';g.fillRect(x-1.7,y-.6,3.4,.85);
+}
+const dialAngle=f=>Math.PI*(.73+f*1.54);
+function paintDial(g,q,speed){
+  const {x,y,r}=q;
+  g.save();g.translate(x,y);
+  disc(g,0,2,r*1.13,'#080e11');
+  disc(g,0,0,r*1.10,finish(g,-r,2*r,'#a1aeb4','#364049','#161e23','#5a6468'));
+  disc(g,0,0,r*1.042,'#070c0e');
+  const br=g.createRadialGradient(0,-r*.52,0,0,0,r);
+  br.addColorStop(0,'#374752');br.addColorStop(.65,'#16232a');br.addColorStop(1,'#091015');disc(g,0,0,r*.99,br);
+  g.scale(r,r);
+  const div=speed?60:20;
+  for(let i=0;i<=div;i++){
+    const a=dialAngle(i/div),big=i%(speed?5:2)===0;
+    const co=Math.cos(a),si=Math.sin(a),d=big?.78:.87;
+    g.strokeStyle=speed&&i>50?'#ff846a':'#e6f2ee';g.lineWidth=big?.028:.012;
+    g.beginPath();g.moveTo(co*d,si*d);g.lineTo(co*.94,si*.94);g.stroke();
+    if(speed?i%10===0:i%4===0)ink(g,i*(speed?2:.5),co*.635,si*.635,speed?.163:.212);
+  }
+  ink(g,speed?'km/h':'MR   BC',0,-.29,speed?.144:.189,'#c6dfe0');
+  if(!speed)ink(g,'kgf/cm²',0,.36,.168,'#a0c1ca');
+  g.restore();
+}
+function paintDesk(){
+  const g=panelPen, {left,right,yDash:y,ph,port,spd,bc,tims:m,lever:l}=LY;
+  g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,W,H);
+  // Glass highlights, edge tint, rubber gasket and painted steel pillars.
+  const vg=g.createRadialGradient(W*.5,y*.55,y*.26,W*.5,y*.55,Math.max(W*.56,y*.7));
+  vg.addColorStop(0,'#86c7d000');vg.addColorStop(.72,'#31525e14');vg.addColorStop(1,'#111c257d');
+  g.fillStyle=vg;g.fillRect(0,0,W,y);
+  for(const side of [1,-1]){
+    g.save();if(side===-1){g.translate(W,0);g.scale(-1,1);}
+    const a=(port?12:Math.max(18,left*.62));
+    for(const [w,col] of [[a+6,'#070d11'],[a+3,'#657078'],[a,'#1c262c'],[a*.64,'#34434c'],[a*.34,'#151d21']]){
+      g.beginPath();g.moveTo(0,0);g.lineTo(w*1.55,0);g.lineTo(w*.84,y);g.lineTo(0,y);g.fillStyle=col;g.fill();
+    }
+    g.restore();
+  }
+  g.fillStyle=finish(g,0,12,'#384750','#10171e','#02080b');g.fillRect(0,0,W,10);
+  g.fillStyle=finish(g,y-9,16,'#0a1115','#3b494e','#0f161a');g.fillRect(0,y-7,W,18);
+  g.fillStyle=finish(g,y,H-y,'#878d8a','#526061','#394448','#273137','#12191d');g.fillRect(0,y,W,H-y);
+  for(let i=0;i<W*ph*.048;i++){
+    g.fillStyle=i%2?'#ffffff10':'#00000011';g.fillRect(Math.random()*W,y+Math.random()*ph,1.1,.85);
+  }
+  enamel(g,left,y+4,l.x-left-4,ph-5,8,finish(g,y,ph,'#434e53','#263137','#192228'),'#869091');
+  for(const px of [left+7,l.x-11])for(const py of [y+11,y+ph-8])bolt(g,px,py);
+  paintDial(g,spd,true);
+  if(!port)paintDial(g,bc,false);
+  if(port){
+    for(const [i,label] of ['MR','BC'].entries()){
+      const py=bc.y+(i-.5)*18;
+      ink(g,label,left+12,py,9,i?'#ffb281':'#a4e7ce','left');
+      enamel(g,left+32,py-5,m.x-left-80,10,2,'#0b1519');
+    }
+  }
+  enamel(g,m.x-5,m.y-5,m.w+10,m.h+10,6,finish(g,m.y,m.h,'#101617','#252e31','#6a7375'),'#11191d');
+  enamel(g,m.x-2,m.y-2,m.w+4,m.h+4,4,'#070e11');
+  if(!port){
+    const x=CTRL.items[0].x,z=CTRL.items[2].x;
+    enamel(g,x-14,y+ph*.108,z-x+28,18,2,'#13191c','#687177');
+    ink(g,'E233 － 1742M',(x+z)/2,y+ph*.108+10,10,'#daecee');
+    for(let k=0;k<4;k++)enamel(g,x-7,y+ph*.81+k*4,z-x+14,2.5,1,'#0b1215');
+  }
+  for(const q of CTRL.items){
+    const {x,y,r,k}=q;disc(g,x,y+1,r+3.5,'#0008');
+    disc(g,x,y,r+3,finish(g,y-r,r*2,'#c5cbca','#707878','#24292d','#a2adae'));
+    disc(g,x,y,r+1.7,'#0a1012');
+    ink(g,q.lab,x,y+r+10,port?9:Math.min(10,ph*.069),'#ebeeeb');
+  }
+  CAB.patina(g);
+  const {x,w,h}=l,ty=l.y,ax=x+w*.32;
+  enamel(g,x-3,ty-6,w+6,h+11,8,finish(g,ty,h,'#526065','#263138','#171e23'),'#929c99');
+  enamel(g,x,ty-3,w,h+5,6,'#111a20','#06090c');
+  enamel(g,ax-6,ty+6,12,h-12,6,'#030608','#697477');
+  // Years of vertical abrasion along the master handle slot.
+  g.save();let seed=1451;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(const s of [-1,1]){
+    for(let i=0;i<165;i++){
+      const t=rand(),len=1+rand()*rand()*16,yy=ty+9+(h-33)*t;
+      const xx=ax+s*(6+rand()**2*5);
+      g.fillStyle=t>.47?(i%2?'#c4bb999e':'#afa28454'):'#9e988041';
+      g.fillRect(xx,yy,.3+rand()*.75,len);
+    }
+  }
+  g.restore();
+  for(let n=-9;n<=5;n++){
+    const yy=ty+10+(h-20)*(n+9)/14,c=n===-9?'#ff7062':n>0?'#74e3be':n===0?'#fff':'#d7dfe2';
+    ink(g,LABEL(n),x+w-12,yy,Math.min(11,(h-20)/18),c);
+    g.fillStyle=c;g.fillRect(ax+8,yy-1,5,1.5);
+  }
+}
+function sweep(g,q,f,c){
+  const {x,y,r}=q;g.save();g.translate(x,y);g.rotate(dialAngle(clamp(f,0,1)));
+  g.fillStyle='#0009';g.fillRect(-r*.16,0,r,r*.067);
+  g.beginPath();g.moveTo(-r*.2,r*.04);g.lineTo(r*.89,0);g.lineTo(-r*.2,-r*.04);g.fillStyle=c;g.fill();
+  g.restore();disc(g,x,y,r*.108,'#10191f');disc(g,x,y,r*.071,'#89989b');
+}
+function liveTims(g,q){
+  const lg=L(),r=lg.stopS-pos,port=LY.port;
+  g.save();g.translate(q.x,q.y);g.scale(q.w/240,q.h/(port?195:120));
+  const h=port?195:120;
+  g.fillStyle='#041421';g.fillRect(0,0,240,h);
+  g.fillStyle='#14404b';g.fillRect(0,0,240,23);
+  ink(g,'環海線   1742M',8,12,12,'#caf3e6','left');
+  ink(g,fmtClock(lg.dep+t,true),232,12,14,'#fff','right');
+  ink(g,state==='stopped'?'到着':'次駅',8,42,12,'#68ecbb','left');
+  ink(g,lg.to.name,42,41,22,'#ffffff','left');
+  ink(g,lg.to.rom.toUpperCase(),231,43,11,'#a7bbc6','right',500,111);
+  g.fillStyle='#27434c';g.fillRect(8,58,224,1);
+  ink(g,'残り距離',9,71,11,'#a0b6c2','left');ink(g,'到着予定',231,71,11,'#a0b6c2','right');
+  ink(g,(r<20?r.toFixed(1):Math.round(r))+' m',8,90,20,r<0?'#ff886e':'#fff','left');
+  ink(g,fmtClock(lg.arr,true),231,90,18,'#dff6ff','right');
+  if(port){
+    const start=Math.min(leg,6);
+    g.fillStyle='#4e8388';g.fillRect(28,128,184,3);
+    for(let i=0;i<4;i++){
+      const xx=28+i*61.3,st=STATIONS[i+start],next=st===lg.to;
+      disc(g,xx,129,6,next?'#74f1c0':'#a7c4c3');
+      disc(g,xx,129,3,'#0f1e2a');ink(g,st.name,xx,150,13,next?'#7ffbc9':'#d9e1e8');
+    }
+    const xx=28+61.3*(leg-start+clamp(1-r/lg.dist,0,1));
+    ink(g,'▼',xx,116,14,'#ffcf6a');
+  }
+  const dy=h-11;
+  for(let n=-9;n<=5;n++){
+    g.fillStyle=n===notch?(n<0?'#ffa045':'#68f6bc'):'#2d4653';g.fillRect(8+(n+9)*12,dy-4,10,8);
+  }
+  ink(g,LABEL(notch),230,dy,14,'#ffce80','right');
+  g.restore();
+}
+let leverSmooth=null;
+function writeDeskTexture(g){
+  const {left,right,yDash,port,spd:s,bc:b,tims:m,lever:l}=LY;
+  g.save();g.drawImage(panelCanvas,0,0,W,H);
+  const dim=TOD==='night'||inTunnel();
+  if(dim||TOD==='dusk'){g.fillStyle=dim?'#02122660':'#cf581013';g.fillRect(0,yDash,W,H-yDash);}
+  const kmh=v*3.6,limit=effLim(pos),over=kmh>limit+.5;
+  g.strokeStyle='#fa775c';g.lineWidth=s.r*.049;g.beginPath();g.arc(s.x,s.y,s.r*.968,dialAngle(limit/120),dialAngle(1));g.stroke();
+  sweep(g,s,kmh/120,'#ff8a58');
+  enamel(g,s.x-s.r*.41,s.y+s.r*.22,s.r*.82,s.r*.38,4,'#030e12','#354248');
+  ink(g,Math.round(kmh),s.x,s.y+s.r*.416,s.r*.31,over?'#ff805c':'#aeffe1');
+  if(!port){sweep(g,b,mr/10,'#f4f7ed');sweep(g,b,bc/10,'#ff805a');}
+  else for(const [i,val] of [mr,bc].entries()){
+    const py=b.y+(i-.5)*18;
+    g.fillStyle=i?'#ffad6c':'#83e4be';g.fillRect(left+34,py-3,(m.x-left-84)*clamp(val/10,0,1),6);
+    ink(g,val.toFixed(1),m.x-17,py,11,'#eff8fb','right');
+  }
+  liveTims(g,m);
+  for(const q of CTRL.items){
+    const {k,x,y,r}=q,hit=CTRL.press[k]>0;
+    const active={ack:CTRL.ackT>0,door:doorOpen,cruise:CTRL.cruise,horn:hornT>0,mic:CTRL.mic,head:CTRL.high,wiper:CTRL.wiper}[k];
+    const colors={ack:['#ffd36f','#92601d'],door:['#78eaba','#10634f'],horn:['#fa7858','#942621'],cruise:['#86c8ed','#295571']};
+    const col=colors[k]||['#657277','#242e33'];
+    const label={ack:'確',door:doorOpen?'開':'閉',cruise:'定',horn:'笛',mic:'PA',head:active?'遠':'近',wiper:active?'入':'切'}[k];
+    if(active){g.shadowColor=k==='mic'?'#ff594b':col[0];g.shadowBlur=7;}
+    disc(g,x,y+(hit?1:0),r*(hit?.89:1),finish(g,y-r,2*r,col[0],col[1],col[1]));g.shadowBlur=0;
+    ink(g,label,x,y+1,r*.86,'#fff');
+    if(active)disc(g,x,y-r+2.5,1.7,k==='mic'?'#ff4b3a':'#fcffe1');
+  }
+  const yy=l.y+10+(l.h-20)*(notch+9)/14;
+  leverSmooth=leverSmooth==null||Math.abs(yy-leverSmooth)>90?yy:leverSmooth+.58*(yy-leverSmooth);
+  const cy=leverSmooth,ax=l.x+l.w*.32;
+  enamel(g,l.x+l.w-23,yy-7,22,14,3,notch<0?'#ff986b':notch===0?'#f8f8ea':'#66ecc0');
+  ink(g,LABEL(notch),l.x+l.w-12,yy+.5,10,'#111920');
+  g.restore();
+}
+function drawDesk(g){
+  const {left,right,port}=LY,limit=effLim(pos),over=v*3.6>limit+.5;
+  g.save(); CAB.glass(g);
+  const y=LY.yTop+5, x=Math.max(left+12,port?25:32),c=comfort;
+  enamel(g,x,y,115,41,6,'#08141dee','#60747a');
+  ink(g,'持ち時間',x+8,y+10,9,'#b1c3ce','left');ink(g,DEV.on&&DEV.inf?'∞':Math.max(0,bank)+' 秒',x+8,y+26,16,bank<=5?'#ff7156':'#fff','left');
+  ink(g,'得点',x+106,y+10,9,'#b1c3ce','right');ink(g,total,x+106,y+26,14,'#ffd68c','right');
+  g.fillStyle='#3b464e';g.fillRect(x+6,y+36,103,2);g.fillStyle=c>80?'#62e5b5':c>=50?'#ffc163':'#ff6548';g.fillRect(x+6,y+36,c*1.03,2);
+  const rx=right-(port?74:82);
+  enamel(g,rx,y,62,41,6,'#0a151be6',over?'#ff6148':'#667c80');
+  ink(g,'制限 km/h',rx+31,y+10,9,'#c9dcdf');ink(g,limit,rx+31,y+28,21,over?'#ff6b57':'#fff');
+  const warn=state==='run'?nextRestr():null;
+  if(warn||over||atsTrip){
+    const d=warn?Math.max(0,Math.round(warn.s-pos)):0;
+    const text=atsTrip?'ATS 作動　非常ブレーキ':over?'速度超過　減速してください':warn.name+'   '+warn.sub+'    ／    '+d+' m';
+    const bw=Math.min(W-56,275), by=y+(port||right-left<596?50:1), hot=over||atsTrip||warn?.kmh===0;
+    enamel(g,(W-bw)/2,by,bw,31,6,hot?'#7e2119f5':'#19242bf2',hot?'#ffa187':'#ffcb72');
+    ink(g,text,W/2,by+16,13,hot?'#fff':'#ffda8c');
+  }
+  if(annT>0){
+    const by=y+(port||right-left<596?89:42);
+    enamel(g,W/2-110,by,220,22,5,'#06151dd6');
+    ink(g,annTxt,W/2,by+11,12);
+  }
+  g.restore();
+}

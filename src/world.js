@@ -1,0 +1,277 @@
+// The r128 renderer does not frustum-cull individual instances. Cache each static
+// stream in route order and repack only the nearby slice every 24 metres.
+const frameInterval=Q_LOW?1000/30:1000/60;
+let lifeTime=1;
+function updateLife(dt){
+  lifeTime+=dt;
+  if(Q_LOW&&lifeTime<.048&&camMode==='cab')return;
+  const elapsed=Math.min(.12,lifeTime);
+  updateTraffic(elapsed,pos); drawPeople(elapsed); lifeTime=0;
+}
+const routeBatches=[];
+function prepareBatches(){
+  const dynamic=new Set([ballast,ballast3,gravel,shoulder,trough,clip,tiePlate,sleeper,railHead,railBody,jointBar,jointBolt,
+    fence,post,beam,regArm,insul,road,curb,upole,uarm,trans,carHead,carTail,busBody,scNew,JK.cone,hdGate,hdGlass,sgRed,sgGrn,...Object.values(JIM).flatMap(j=>[j.g,j.m])]);
+  scene.traverse(m=>{
+    if(!m.isInstancedMesh||!m.visible||m.count<8||dynamic.has(m)||m.userData.crowd||m.userData.dynamic)return;
+    const data=m.instanceMatrix.array.slice(),colors=m.instanceColor?.array.slice();
+    const idx=[];
+    for(let i=0;i<m.count;i++){
+      const p=i*16;if(!data[p]&&!data[p+1]&&!data[p+2])continue;
+      idx.push(i);
+    }
+    idx.sort((a,b)=>data[b*16+14]-data[a*16+14]);
+    const range=m.userData.range||(m.geometry.attributes.position.count>150?(Q_LOW?178:255):Q_LOW?430:710);
+    routeBatches.push({m,data,idx,colors,range});
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  });
+}
+let lastSlice=-1e6;
+function selectBatches(){
+  const s=-camera.position.z;
+  if(Math.abs(lastSlice-s)<24)return;
+  lastSlice=s;
+  for(const batch of routeBatches){
+    const {m,data,idx,colors,range}=batch;
+    // The stream is sorted by chainage. Skip past travelled kilometres.
+    let first=0,end=idx.length;
+    while(first<end){
+      const mid=(first+end)>>>1;
+      if(-data[idx[mid]*16+14]<s-175)first=mid+1;
+      else end=mid;
+    }
+    batch.rearCount=0;
+    let n=0;
+    const dst=m.instanceMatrix.array;
+    for(let j=first;j<idx.length;j++){
+      const i=idx[j];
+      const offset=i*16,d=-data[offset+14]-s;
+      if(d<33)batch.rearCount=n+1;
+      if(d>range)break;
+      for(let j=0;j<16;j++)dst[n*16+j]=data[offset+j];
+      if(colors)for(let j=0;j<3;j++)m.instanceColor.array[n*3+j]=colors[3*i+j];
+      n++;
+    }
+    m.count=n; m.visible=n>0;
+    if(n){m.instanceMatrix.updateRange.count=n*16;m.instanceMatrix.needsUpdate=true;
+      if(colors){m.instanceColor.updateRange.count=n*3;m.instanceColor.needsUpdate=true;}}
+  }
+}
+const tunnelBounds=THEME.Z[2].tunnel;
+function inTunnel(){return pos>tunnelBounds[0]&&pos<tunnelBounds[1];}
+function updateWorld(){
+  if(camMode==="cab"&&!window.DBG_CAM){
+    camera.projectionMatrix.elements[9]=LY.port?-.19:-.347;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  }
+  stationRoots.forEach((g,k)=>{const d=STATIONS[k].s+camera.position.z;g.visible=d>-150&&d<(Q_LOW?560:830);});
+  shadows();selectBatches();
+}
+let fpsStart=0,frames=0,slow=0,fast=0,thermal=0;
+function tuneResolution(dt){
+  if(!Q_LOW)return;
+  slow=dt>.042?slow+1:Math.max(0,slow-1);
+  fast=dt<.036?fast+1:0;
+  if(slow<10&&fast<270)return;
+  thermal=slow>=10?Math.min(5,thermal+1):Math.max(0,thermal-1);
+  // When fragment scaling alone is insufficient, shed tiny track hardware.
+  clip.visible=!LIGHT&&thermal<2;
+  jointBolt.visible=!LIGHT&&thermal<2;
+  tiePlate.visible=thermal<4;
+  const next=clamp(resolution+(slow>=10?-.16:.08),Math.min(.82,maxRatio),maxRatio);
+  slow=fast=0;
+  if(Math.abs(resolution-next)>.01){resolution=next;renderer.setPixelRatio(next);}
+}
+const stats=search.get('stats')==='1'?document.createElement('output'):null;
+if(stats){document.body.append(stats);stats.style.cssText='position:absolute;top:14%;right:10%;z-index:4;color:#8bfaca;background:#041520d9;padding:5px;font:11px monospace;pointer-events:none';}
+function samplePerformance(now){
+  if(!stats)return;
+  if(!fpsStart||now-fpsStart>2200){fpsStart=now;frames=0;}
+  if(++frames&&now-fpsStart>=1000){
+    stats.textContent=(frames*1000/(now-fpsStart)).toFixed(1)+' fps · '+glc.width+'×'+glc.height+' · '+renderer.info.render.calls+' calls';
+    frames=0;fpsStart=now;
+  }
+}
+// Opaque station hardware shares a unit box. Move fixed parts under a single
+// station root so distant stations can be skipped before traversing thousands of parts.
+const stationRoots=stationPieces.map((list,i)=>{
+  const group=new THREE.Group(),batches=new Map();
+  scene.add(group);
+  for(const m of list){
+    if(m.parent!==scene||m.isInstancedMesh)continue;
+    if(!m.isMesh||!m.visible||m.geometry.type!=='BoxGeometry'||Array.isArray(m.material)){
+      group.add(m);continue;
+    }
+    if(!batches.has(m.material))batches.set(m.material,[]);
+    batches.get(m.material).push(m);
+  }
+  const block=new THREE.BoxGeometry();
+  for(const [mat,pieces] of batches){
+    if(pieces.length<3){group.add(...pieces);continue;}
+    const im=new THREE.InstancedMesh(block,mat,pieces.length);
+    im.userData.dynamic=true;
+    pieces.forEach((m,i)=>{
+      const d=m.geometry.parameters;
+      m.scale.multiply(new THREE.Vector3(d.width,d.height,d.depth));m.updateMatrix();
+      im.setMatrixAt(i,m.matrix);im.castShadow||=m.castShadow;im.receiveShadow||=m.receiveShadow;
+      scene.remove(m);m.geometry.dispose();
+    });
+    group.add(im);
+  }
+  list.length=0;group.updateMatrixWorld(true);
+  group.traverse(o=>{if(o.isMesh)o.matrixAutoUpdate=false;});
+  return group;
+});
+const floorShade=ctex(128,128,g=>{
+  const grad=g.createRadialGradient(64,64,3,64,64,64);
+  grad.addColorStop(0,'#131621df');grad.addColorStop(.62,'#10161b79');grad.addColorStop(1,'#0c121d00');
+  g.fillStyle=grad;g.fillRect(0,0,128,128);
+});
+function shadeMat(alpha){
+  return new THREE.MeshBasicMaterial({map:floorShade,transparent:true,opacity:alpha,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
+}
+const contact=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),shadeMat(.67),128);
+contact.userData.dynamic=true;contact.frustumCulled=false;scene.add(contact);
+const actors=scene.children.filter(o=>o.userData.lp);
+function shadows(){
+  if((OPEN.on||FIN.on)&&actors.lastLength!==scene.children.length){
+    actors.lastLength=scene.children.length;
+    for(const a of scene.children)if(a.userData.lp&&!actors.includes(a))actors.push(a);
+  }
+  let i=0;
+  for(const a of actors){
+    if(i>=128||!a.visible||Math.abs(a.position.z-camera.position.z)>50||a.position.y>.25&&a.position.y<1.62)continue;
+    const q=a.userData.lp, size=q.front+q.back;
+    dummy.position.copy(a.position);dummy.position.y+=.015;
+    dummy.rotation.set(-Math.PI/2,a.rotation.y,0,'YXZ');dummy.scale.set(Math.min(1.2,size*.76),size*1.2,1);
+    dummy.updateMatrix();contact.setMatrixAt(i++,dummy.matrix);
+  }
+  contact.count=i;contact.instanceMatrix.needsUpdate=true;
+}
+function plantVerges(){
+  const tex=ctex(256,128,(g,w,h)=>{
+    for(let i=0;i<790;i++){
+      const x=rnd()*w,dy=12+rnd()*rnd()*92;
+      g.fillStyle=['#30532d','#99a755','#58632b','#74903d','#baac64'][i%5];
+      g.beginPath();g.moveTo(x,h);g.lineTo(x+30*(rnd()-.5),h-dy);g.lineTo(x+4,h);g.fill();
+      if(i%27===0){g.fillStyle='#f5eaad';g.fillRect(x,h-dy,3,5);}
+    }
+  });
+  const positions=[],tShade=[];
+  for(let s=0;s<ROUTE_END;s+=3.5){
+    if(inSea(s)||inStation(s)||inRiver(s)||nearXing(s)||s>tunnelBounds[0]&&s<tunnelBounds[1])continue;
+    for(const side of [-1,1]){
+      const tall=THEME.zoneAt(s)?1.1:.68;
+      P(s,side<0?-3.47:15.95,.21+tall*.32,dummy.position);
+      dummy.rotation.set(0,rotY(s)+Math.PI/2+.08*(rnd()-.5),0);
+      dummy.scale.set(4.2,tall*(.67+rnd()*.56),1);dummy.updateMatrix();positions.push(dummy.matrix.clone());
+    }
+  }
+  const green=new THREE.InstancedMesh(new THREE.PlaneGeometry(),new THREE.MeshLambertMaterial({map:tex,alphaTest:.52,side:THREE.DoubleSide}),positions.length);
+  positions.forEach((p,i)=>green.setMatrixAt(i,p));scene.add(green);
+  const shade=new THREE.InstancedMesh(new THREE.PlaneGeometry(),shadeMat(.64),trees.length);
+  trees.forEach(({s,lat,k})=>{
+    if(THEME.zoneAt(s)||inSea(s))return;
+    P(s,lat+1,.176,dummy.position);dummy.rotation.set(-Math.PI/2,.18,0);dummy.scale.set(6*k,5*k,1);dummy.updateMatrix();tShade.push(dummy.matrix.clone());
+  });
+  tShade.forEach((p,i)=>shade.setMatrixAt(i,p));shade.count=tShade.length;scene.add(shade);
+}
+plantVerges();
+const leafNoise=ctex(128,128,(g,w,h)=>{
+  g.fillStyle='#b6c18e';g.fillRect(0,0,w,h);
+  for(let i=0;i<2700;i++){
+    g.fillStyle=i%4?'#2235254d':'#e3e89a86';
+    g.fillRect(rnd()*w,rnd()*h,2+rnd()*6,2+rnd()*4);
+  }
+},true);
+leafNoise.repeat.set(3,2);leafM.map=leafNoise;
+ballast.material.color.copy(C(0xa79a8c));ballast3.material.color.copy(C(0xa79a8c));
+sleeper.material.color.copy(C(0xd3cabe));railBody.material.color.copy(C(0x754836));
+// Soft bands of shade for the mobile renderer. One draw per receiver class.
+const shadeT=ctex(64,256,(g,w,h)=>{
+  const grd=g.createLinearGradient(0,0,0,h);grd.addColorStop(0,'#0000');grd.addColorStop(.12,'#14213780');
+  grd.addColorStop(.85,'#1421378a');grd.addColorStop(1,'#0000');g.fillStyle=grd;g.fillRect(0,0,w,h);
+},true);
+function ambientShadow(mat,pattern){
+  mat.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 shadePos;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+      #include <project_vertex>
+      #ifdef USE_INSTANCING
+        shadePos=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+      #else
+        shadePos=(modelMatrix*vec4(transformed,1.)).xyz;
+      #endif
+    `);
+    shader.fragmentShader='varying vec3 shadePos;\n'+shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+      float s=-shadePos.z-shadePos.x*.31;
+      float pole=abs(mod(s-13.+${(POLE_D*.5).toFixed(1)},${POLE_D.toFixed(1)})-${(POLE_D*.5).toFixed(1)});
+      float shade=1.-.23*(1.-smoothstep(.07,.36,pole));
+      float brush=sin(s*.14)+.63*sin(s*.428+2.)+.32*sin(s*.643);
+      shade*=1.-.195*smoothstep(.6,1.38,brush);
+      ${pattern}
+      gl_FragColor.rgb*=shade;
+      #include <tonemapping_fragment>`);
+  };
+  mat.customProgramCacheKey=()=>pattern;
+}
+if(LIGHT){clip.visible=false;jointBolt.visible=false;}
+if(Q_LOW){
+  for(const m of [ballast,ballast3,sleeper,road,curb,fence,railBody,gravel,shoulder]){
+    const pattern=m===ballast||m===ballast3?'shade*=.72+.28*smoothstep(.13,.29,abs(mod(shadePos.z+.31,.62)-.31));':'';
+    ambientShadow(m.material,pattern);
+  }
+}
+// Shrubs and windbreaks. One geometry for a clump plus one flat contact shade.
+// The same route slice as the city keeps these below a handful of draws.
+function plantWindbreaks(){
+  const pieces=[],tints=[],foot=[],twig=[],bark=[];
+  let seed=22552;
+  const r=()=>((seed=seed*16807%2147483647)/2147483647);
+  function at(s,x,y,w,h,d){
+    P(s,x,y,dummy.position);
+    dummy.rotation.set(0,rotY(s)+r()*.52,0);
+    dummy.scale.set(w,h,d);dummy.updateMatrix();return dummy.matrix.clone();
+  }
+  for(const z of THEME.Z){
+    if(!['coast','cape','lake','mountain'].includes(z.kind))continue;
+    for(let s=z.a;s<z.b;s+=3+r()*8){
+      if(nearXing(s)||s>tunnelBounds[0]-30&&s<tunnelBounds[1]+24)continue;
+      for(const side of [-1,1]){
+        if(z.kind==='lake'&&side<0||r()<.29)continue;
+        const x=side<0?-5.9-r()*5:17.9+r()*1.4;
+        const size=.37+r()*.77;
+        for(let j=0;j<3;j++){
+          const h=(.34+r()*.64)*size;
+          pieces.push(at(s+j*size,x+r()*.6,.28*h,1.18*size,h,1.37*size));
+          tints.push(new THREE.Color().setHSL(.19+r()*.1,.21+r()*.23,.29+r()*.18).convertSRGBToLinear());
+        }
+        foot.push(at(s+size,x,.116,3.65*size,.012,6*size));
+        if(side>0||z.kind==='mountain'||r()>.65)continue;
+        const far=-47-r()*50, k=3+r()*7;
+        twig.push(at(s,far,k*.75,k*.66,k*.63,k*1.1));bark.push(at(s,far,k*.23,k*.055,k*.46,k*.055));
+      }
+    }
+  }
+  const set=(geo,m,ms,colors)=>{
+    const o=new THREE.InstancedMesh(geo,m,ms.length);
+    ms.forEach((x,i)=>{o.setMatrixAt(i,x);if(colors)o.setColorAt(i,colors[i]);});
+    scene.add(o);return o;
+  };
+  const sprig=new THREE.IcosahedronGeometry(1,0);
+  const m=new THREE.MeshLambertMaterial({map:leafNoise});
+  set(sprig,m,pieces,tints).userData.range=185;
+  set(new THREE.PlaneGeometry().rotateX(-Math.PI/2),shadeMat(.63),foot).userData.range=185;
+  set(new THREE.IcosahedronGeometry(1,1),new THREE.MeshLambertMaterial({map:leafNoise,color:C(0x68895d)}),twig);
+  set(new THREE.BoxGeometry(),lam(0x584535),bark);
+}
+plantWindbreaks();
+prepareBatches();
+// Three r128 normally recalculates all subtree matrices, even for hidden trains
+// and crowds. These groups are positioned explicitly before becoming visible.
+scene.traverse(o=>{
+  if(!o.isGroup||!o.children.length)return;
+  const update=o.updateMatrixWorld;
+  o.updateMatrixWorld=function(force){
+    if(this.visible)update.call(this,force);
+  };
+});
