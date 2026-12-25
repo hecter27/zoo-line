@@ -1,0 +1,140 @@
+// Local game texture library. All geometry is usable while the images stream.
+const SURFACES=(()=>{
+  const loader=new THREE.TextureLoader(),tex={};
+  for(const key of ['coats','fauna','streets','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
+    const t=loader.load('assets/detail/'+key+'.webp?v=3.1');
+    t.encoding=THREE.sRGBEncoding;
+    const atlas=key==='coats'||key==='fauna'||key==='streets';
+    if(!atlas)t.wrapS=t.wrapT=THREE.RepeatWrapping;
+    if(atlas&&!renderer.capabilities.isWebGL2){t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;}
+    t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),Q_LOW?(key==='gray_rocks'?4:2):8);
+    tex[key]=t;
+  }
+  return tex;
+})();
+
+// Each species has its own skull cross sections, muzzle depth, brow spacing,
+// ear posture and blink target. Geometry is shared by the entire population.
+const WILD=(()=>{
+  // tile, centre, crown, chin, width, eye line, eye offset, nose, projection, coat, bib
+  const data={
+    shiba:[0,262,34,465,248,213,90,323,.56,0xbc6826,0xf4dfbd],
+    cat:[1,255,65,469,234,237,95,338,.29,0x726962,0xe2dacc],
+    dog:[2,261,8,482,171,168,94,312,.62,0xd09156,0xecc799],
+    fox:[3,266,17,478,238,230,94,378,.72,0xb6551d,0xf2e2ca],
+    rabbit:[4,257,33,481,205,208,123,356,.31,0x99735a,0xeddece],
+    wolf:[5,263,26,492,233,207,96,391,.65,0x716859,0xd9c9ad],
+    panda:[6,262,31,472,239,227,77,346,.42,0xe6e1d7,0xe3dbcc],
+    bear:[7,260,22,473,245,211,88,334,.63,0x684531,0x946943],
+    tiger:[8,258,9,493,242,205,87,351,.39,0xb56c32,0xf2e8d8],
+    lion:[9,261,14,488,232,174,82,315,.48,0xb67d43,0xe2c494],
+    deer:[10,257,65,419,127,197,97,347,.66,0xac794d,0xe7cfae],
+    horse:[11,257,15,491,115,158,112,397,.68,0x965431,0x65402d]
+  };
+  const cache=new Map(),sunlight={value:1};
+  const material=new THREE.MeshStandardMaterial({map:SURFACES.coats,roughness:.93,morphTargets:true,vertexColors:true,side:THREE.DoubleSide,envMapIntensity:.16});
+  material.onBeforeCompile=s=>{
+    s.uniforms.naturalLight=sunlight;
+    s.vertexShader='attribute vec2 portraitData; varying vec2 hairMask;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhairMask=portraitData;');
+    s.fragmentShader='varying vec2 hairMask; uniform float naturalLight;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+      diffuseColor.rgb=mix(vColor.rgb,diffuseColor.rgb,hairMask.x);
+    `).replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      roughnessFactor=mix(.97,.69,hairMask.y);
+    `).replace('#include <tonemapping_fragment>',`
+      float nv=clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);
+      float furEdge=pow(1.-nv,3.)*(1.-hairMask.y);
+      vec3 baseCoat=diffuseColor.rgb;
+      gl_FragColor.rgb=gl_FragColor.rgb*.54+naturalLight*(baseCoat*.25+vec3(1.,.62,.25)*furEdge*.32);
+      #include <tonemapping_fragment>
+    `);
+  };
+  const large=material.clone();
+  large.map=SURFACES.fauna;large.onBeforeCompile=material.onBeforeCompile;
+  function sculpt(kind,hero){
+    const [tile,mid,top,chin,wide,eye,sep,snout,reach,rust,cream]=data[kind];
+    const cell=tile%6, narrow=kind==='horse'||kind==='deer';
+    const P=[],UV=[],I=[],coat=[],mask=[],target=[];
+    const c1=C(rust),c2=C(cream),earC=C(kind==='cat'?0xcd9380:0x6a3926);
+    const seg=hero?88:Q_LOW?24:36,rows=hero?62:Q_LOW?18:26;
+    function v(x,y,z,px,py,c,a,gloss=0,blinkY=y){
+      P.push(x,y,z);UV.push(((cell%3)*512+clamp(px,5,506))/1536,1-(Math.floor(cell/3)*512+clamp(py,5,506))/1024);
+      coat.push(c.r,c.g,c.b);mask.push(a,gloss);target.push(x,blinkY,z-.06*Math.abs(y-blinkY));
+    }
+    function grid(nx,ny,fn){
+      const off=P.length/3;
+      for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+        fn(i/nx,j/ny);
+        if(j&&i){const n=off+j*(nx+1)+i;I.push(n-nx-2,n-1,n,n-nx-2,n,n-nx-1);}
+      }
+    }
+    function point(u,t){
+      const a=(u-.5)*Math.PI*2,sy=Math.cos(t*Math.PI),front=Math.cos(a);
+      const w=Math.pow(Math.sin(t*Math.PI),narrow?.62:.87)*(1+(narrow?.35:-.09)*sy+(kind==='rabbit'?.11:0));
+      const y=.86*sy,x=Math.sin(a)*w;
+      const py=(chin+top)*.5-sy*(chin-top)*.5;
+      const px=mid+x*wide+(snout>300&&kind==='shiba'?10*smooth((py-212)/85):0);
+      const dx=Math.abs(px-mid),dy=py-eye;
+      const lid=Math.exp(-((dx-sep)**2/1350+dy*dy/910));
+      const nose=Math.exp(-((dx/54)**2+((py-snout)/50)**2));
+      const muzzle=Math.exp(-1.06*((x/(kind==='fox'?.40:.49))**2+((py-snout-18)/106)**2)**1.42);
+      const forehead=(py-eye+13)/70;
+      let z=front*w*.828;
+      if(front>0){
+        z+=smooth(front*1.52)*(reach*muzzle+.085*nose+.042*lid+.064*Math.exp(-forehead*forehead));
+      }
+      return {x,y,z,px,py,dy,dx,front,lid,nose};
+    }
+    grid(seg,rows,(u,t)=>{
+      const p=point(u,t),{x,y,z,px,py,dy,dx,front,lid,nose}=p;
+      const c=c1.clone().lerp(c2,smooth((-y-.025)*2.2)*smooth((front+.3)*1.64));
+      const jaw=kind==='rabbit'?smooth((py-15)/105)*smooth((501-py)/46):1;
+      let cover=smooth((front+.006)*2.56)*smooth((py-top+5)/52)*smooth((chin-py+6)/42)*jaw;
+      if(kind==='rabbit')cover*=1-smooth((dx-135)/56)*smooth((285-py)/91);
+      const close=smooth((54-Math.abs(dy))/22)*smooth((55-Math.abs(dx-sep))/17)*smooth(front*3);
+      v(x,y,z,px,py,c,cover,smooth(Math.max(lid,nose*.81)),y+dy*1.67/(chin-top)*close);
+    });
+    // Separate cupped pinnae. The front has a raised pale rim, the reverse
+    // shares the guard coat and the dimensions follow the species.
+    for(const side of [-1,1]){
+      const floppy=kind==='dog',long=kind==='rabbit',cat=kind==='cat';
+      const round=tile>=6&&tile<=9, deer=kind==='deer';
+      const len=round?.52:deer?.37:narrow?.51:floppy?1.32:long?1.23:cat?.63:hero?.94:.68;
+      grid(hero?18:9,hero?16:9,(u,t)=>{
+        const a=u*Math.PI*2,xx=Math.sin(a),front=Math.cos(a);
+        const baseRound=hero?smooth((t+.07)*5.):1;
+        const r=round?.262*Math.sin(Math.PI*t)**.55:narrow?.19*Math.sin(Math.PI*t)**.6:floppy?.24*(.36+Math.sin(Math.PI*t)**.68):long?.18*Math.sin(Math.PI*t)**.65:.32*(1-t)**.61*baseRound;
+        const x=side*((floppy?.77:long?.32:hero?.73:.63)+t*(round?.11:deer?.77:long?.29:hero?.294:.23))+r*xx;
+        const y=(floppy?.55:narrow?.57:round?.455:.39)+t*len*(floppy?-1:1);
+        const z=.025+(floppy?.16:hero?.068:0)-.122*t+front*r*.60-.118*Math.max(0,front)**3*Math.sin(t*Math.PI);
+        const inner=smooth((front-.42)*3)*smooth(t*6)*smooth((1-t)*7);
+        const c=(kind==='panda'?C(0x191719):c1.clone()).lerp(earC,floppy?0:inner*.84).multiplyScalar(1+.24*Math.cos(6*a));
+        const px=floppy?32+xx*24:kind==='shiba'?67+xx*51:48+xx*24;
+        v(x,y,z,px,floppy?73+341*t:136-t*129,c,floppy?.61:kind==='shiba'?inner*.91:0);
+      });
+    }
+    if(hero){
+      // Fine tapered guard hairs at the silhouette, sharing the head draw.
+      let seed=193;const r=()=>((seed=seed*16807%2147483647)/2147483647);
+      for(let i=0;i<780;i++){
+        const side=r()>.5?1:-1;
+        const p=point(.5+side*(.119+r()*.205),.24+r()*.65);
+        const c=c1.clone().lerp(c2,smooth((-p.y+.06)*3)*smooth((p.front+.1)*2)).multiplyScalar(.87+.38*r());
+        const n=P.length/3,len=.005+r()*.014;
+        v(p.x,p.y,p.z,p.px,p.py,c,0);v(p.x,p.y+.009,p.z+.004,p.px,p.py,c,0);v(p.x+side*len,p.y-.017,p.z-.006,p.px,p.py,c,0);
+        if(side>0)I.push(n,n+2,n+1);else I.push(n,n+1,n+2);
+      }
+    }
+    const g=new THREE.BufferGeometry();
+    for(const [key,buf,size] of [['position',P,3],['uv',UV,2],['color',coat,3],['portraitData',mask,2]])g.setAttribute(key,new THREE.Float32BufferAttribute(buf,size));
+    g.setIndex(I);g.computeVertexNormals();g.morphAttributes.position=[new THREE.Float32BufferAttribute(target,3)];
+    const m=new THREE.Mesh(g,tile>=6?large:material);m.castShadow=true;m.receiveShadow=true;m.name='liveFace';
+    return m;
+  }
+  function head(kind,hero=false){
+    const key=kind+(hero?'Hero':'');
+    if(!cache.has(key))cache.set(key,sculpt(kind,hero));
+    return cache.get(key).clone();
+  }
+  return {head,data,sunlight};
+})();

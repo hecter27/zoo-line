@@ -161,7 +161,7 @@ const houseEm=ctex(256,256,(g,w,h)=>{ g.fillStyle='#000'; g.fillRect(0,0,w,h);
 const houseMat=lam(0xffffff,{map:houseTex,emissiveMap:houseEm,emissive:C(0xffffff),emissiveIntensity:0.5});
 function houseGeo(w,h,d){ const G=new THREE.BoxGeometry(w,h,d), uv=G.attributes.uv, faces=[[d,h],[d,h],[0,0],[0,0],[w,h],[w,h]];
   for(let f=0;f<6;f++) for(let v=0;v<4;v++){ const i=f*4+v; if(f===2||f===3){ uv.setXY(i,0.02,0.98); continue; }
-    uv.setXY(i, uv.getX(i)*Math.max(1,Math.round(faces[f][0]/8)), uv.getY(i)*faces[f][1]/(h>7?8.4:5.8)); } return G; }
+    uv.setXY(i, uv.getX(i)*Math.max(1,Math.round(faces[f][0]/8)), uv.getY(i)); } return G; }
 function roofGeo2(w,d){ const sh=new THREE.Shape(), o=0.5, rh=w*0.27; sh.moveTo(-w/2-o,-0.12); sh.lineTo(w/2+o,-0.12); sh.lineTo(0,rh); sh.closePath();
   const G=new THREE.ExtrudeGeometry(sh,{depth:d+0.8,bevelEnabled:false}); G.translate(0,0,-(d+0.8)/2); return G; }
 const ROOF=[0x44484e,0x3a4a66,0x6a4a38,0x8a4a36,0x55595e,0x2e3a4a], WALL=[0xffffff,0xf0e6d4,0xd8dcdc,0xe8d8c0,0xc8c4bc,0xf6f0e4];
@@ -175,13 +175,13 @@ HTYPES.forEach((d,t)=>{ const list=housePlan[t]; if(!list.length) return;
     P(b.s,b.lat,d[1],dummy.position); dummy.updateMatrix(); rm.setMatrixAt(i,dummy.matrix);
     tmpC.setHex(WALL[Math.floor(b.c*WALL.length)]).convertSRGBToLinear(); wm.setColorAt(i,tmpC);
     tmpC.setHex(ROOF[Math.floor(b.rc*ROOF.length)]).convertSRGBToLinear(); rm.setColorAt(i,tmpC);
-    if(b.front){ walls.push({s:b.s,lat:b.lat-b.side*(b.hw+1.0),dd:b.dd}); if(rnd()<0.55) garden.push({s:b.s+b.dd/2-0.9,lat:b.lat-b.side*(b.hw+0.45)}); }
+    if(b.front){ walls.push({s:b.s+b.side*b.dd*.15,lat:b.lat-b.side*(b.hw+1.32),dd:b.dd}); if(rnd()<0.55) garden.push({s:b.s+b.dd/2-0.9,lat:b.lat-b.side*(b.hw+0.45)}); }
     if(rnd()<0.45) hAnt.push({s:b.s,lat:b.lat,y:d[1]+d[0]*0.27}); }); });
 const blockTex=ctex(128,32,(g,w,h)=>{ g.fillStyle='#a9a598'; g.fillRect(0,0,w,h); g.fillStyle='rgba(0,0,0,0.18)';
   for(let y=0;y<h;y+=10){ g.fillRect(0,y,w,1); for(let x=(y/10%2)*20;x<w;x+=40) g.fillRect(x,y,1,10); } g.fillStyle='#8e8a7e'; g.fillRect(0,0,w,3); },true);
 blockTex.repeat.set(4,1);
 const bwall=IM(new THREE.BoxGeometry(0.16,1.25,1),lam(0xffffff,{map:blockTex}),walls.length,true,true);
-walls.forEach((w,i)=>place(bwall,i,w.s,w.lat,0.63,1,1,w.dd+1.3));
+walls.forEach((w,i)=>place(bwall,i,w.s,w.lat,0.406,1,.65,w.dd*.63));
 const shrub=IM(new THREE.IcosahedronGeometry(0.95,0),lam(0x4a6a3a),garden.length,true,false);
 garden.forEach((q,i)=>{ place(shrub,i,q.s,q.lat,0.9,1,1.2,1); tmpC.setHSL(0.24+rnd()*0.06,0.35,0.2+rnd()*0.08).convertSRGBToLinear(); shrub.setColorAt(i,tmpC); });
 const hAntM=IM(new THREE.BoxGeometry(0.04,1.6,0.04),lam(0x555555),hAnt.length,false,false); const hAntX=IM(new THREE.BoxGeometry(1.2,0.04,0.04),lam(0x555555),hAnt.length,false,false);
@@ -305,24 +305,68 @@ const arcTop=IM(new THREE.BoxGeometry(2.6,0.5,1),lam(0xd4ccbc),arcT.length,true,
 arcP.forEach((a,i)=>place(arcPil,i,a.s,a.lat,1.75)); arcT.forEach((a,i)=>place(arcTop,i,a.s,a.lat+(a.lat<0?-0.1:0.1),3.75,1,1,a.dd));
 // crosswalks with pedestrian signals; cars wait while pedestrians have green
 const zebraTex=ctex(128,64,(g,w,h)=>{ g.clearRect(0,0,w,h); g.fillStyle='#f0f0ea'; for(let x=4;x<w;x+=16) g.fillRect(x,0,9,h); },true,true);
-zebraTex.repeat.set(3,1);
+zebraTex.repeat.set(1,1);
 const XW=[]; for(const r of [0,1]) for(let s=120+r*70;s<ROUTE_END;s+=170+rnd()*80){ if(nearStation(s)<110||nearXing(s)||nearBridge(s)) continue; XW.push({s,r,off:rnd()*14}); }
 const zebra=IM(new THREE.PlaneGeometry(7.2,3.2),lam(0xffffff,{alphaMap:zebraTex,transparent:true,depthWrite:false}),XW.length,false,true);
+const stopLine=IM(new THREE.BoxGeometry(3.18,.012,.25),lam(0xe0dcd1),XW.length*2,false,true);
 const sgPole=IM(new THREE.CylinderGeometry(0.06,0.06,2.8,6),lam(0x3a3e42),XW.length*2,true,false);
 const sgHead=IM(new THREE.BoxGeometry(0.34,0.62,0.22),lam(0x1a1c1e),XW.length*2,false,false);
 const sgRed=IM(new THREE.CircleGeometry(0.1,12),lampMat(0xffffff),XW.length*2,false,false);
 const sgGrn=IM(new THREE.CircleGeometry(0.1,12),lampMat(0xffffff),XW.length*2,false,false);
+sgRed.material.side=sgGrn.material.side=THREE.DoubleSide;
 XW.forEach((w,i)=>{ P(w.s,ROADS[w.r],0.07,dummy.position); dummy.rotation.set(-Math.PI/2,rotY(w.s),0,'YXZ'); dummy.scale.set(1,1,1); dummy.updateMatrix(); zebra.setMatrixAt(i,dummy.matrix);
-  [-1,1].forEach((e,k)=>{ const lat=ROADS[w.r]+e*4.2; place(sgPole,i*2+k,w.s+1.8,lat,1.4); place(sgHead,i*2+k,w.s+1.8,lat,2.9);
-    placeL(sgRed,i*2+k,w.s+1.8,lat,0,0,0,3.06,-0.115); placeL(sgGrn,i*2+k,w.s+1.8,lat,0,0,0,2.74,-0.115); }); });
+  [-1,1].forEach((e,k)=>{ const lat=ROADS[w.r]+e*4.2; place(stopLine,i*2+k,w.s-2.19*e,ROADS[w.r]+1.73*e,.066);
+    place(sgPole,i*2+k,w.s+1.8,lat,1.4);
+    const yaw=-e*Math.PI/2;place(sgHead,i*2+k,w.s+1.8,lat,2.9,1,1,1,yaw);
+    placeL(sgRed,i*2+k,w.s+1.8,lat,0,yaw,0,3.06,.117); placeL(sgGrn,i*2+k,w.s+1.8,lat,0,yaw,0,2.74,.117); }); });
 const pedGreen=(w,now)=>((now/1000+w.off)%14)<6;
 function updateSignals(now){ XW.forEach((w,i)=>{ const g=pedGreen(w,now);
   for(let k=0;k<2;k++){ tmpC.setHex(g?0x2a0a0a:0xff3a22).convertSRGBToLinear(); sgRed.setColorAt(i*2+k,tmpC); tmpC.setHex(g?0x3aff9a:0x0a2a18).convertSRGBToLinear(); sgGrn.setColorAt(i*2+k,tmpC); } });
   sgRed.instanceColor.needsUpdate=true; sgGrn.instanceColor.needsUpdate=true; }
-function redAhead(road,s,dir,now){ for(const w of XW){ if(w.r!==road) continue; const d=(w.s-s)*dir; if(d>1&&d<13&&pedGreen(w,now)) return true; } return false; }
+// Gap measured from the front bumper. Look ahead through the pedestrian
+// clearance interval before green, allowing a car already on the bars to pass.
+const crossingsByRoad=[0,1].map(r=>XW.filter(x=>x.r===r));
+function advanceRoad(o,dt,pos,now){
+  const road=o.lat<0?0:1, lane=o.lane,front=o.half;
+  let desired=o.v,space=Infinity;
+  for(const w of crossingsByRoad[road]){
+    const d=(w.s-o.s)*o.dir-front;
+    if(d<1.64||d>46)continue;
+    const phase=(now*.001+w.off)%14;
+    if(phase<6||(phase>=11.5&&d>o.cur*1.15))space=Math.min(space,d-2.54);
+  }
+  for(const lead of lane){
+    if(lead===o)continue;
+    const d=(lead.s-o.s)*o.dir;
+    if(d<=0||d>52)continue;
+    const gap=d-lead.half-front-1.6;
+    space=Math.min(space,gap);
+    desired=Math.min(desired,Math.max(0,lead.cur+(gap-o.cur*.86)*.62));
+  }
+  desired=Math.min(desired,Math.sqrt(Math.max(0,5.8*space)));
+  const speed=o.cur+clamp(desired-o.cur,-dt*4.6,dt*2.2);
+  o.braking=desired<o.cur-.32||desired<.8;
+  const step=Math.max(0,Math.min(speed*dt,space));
+  o.cur=dt>0?step/dt:speed;o.s+=o.dir*step;o.roll+=step;
+  const previous=o.s;wrap(o,pos);
+  if(Math.abs(previous-o.s)>100){
+    // On re-entering the streaming interval, find a free space in this lane.
+    for(let i=0;i<lane.length;i++){
+      const other=lane.find(q=>q!==o&&Math.abs(q.s-o.s)<front+q.half+2);
+      if(!other)break;
+      o.s=other.s+(o.s<pos?1:-1)*(front+other.half+2.04);
+    }
+  }
+}
+
 // pavement pedestrians
 const WALK_N=Q_LOW?64:110, walkers=[]; const streetCrowd=new Crowd(WALK_N,true);
 for(let i=0;i<WALK_N;i++){ const r=i%2, sd=rnd()<0.5?1:-1; const st=streetCrowd.style(i); walkers.push({r,lat:ROADS[r]+sd*(4.0+rnd()*0.8),s:rnd()*580,dir:rnd()<0.5?1:-1,spd:(1.0+rnd()*0.6)*(st.slow||1),ph:rnd()*6.28,sc:0.9+rnd()*0.18,st}); }
+// The signal clock drives both the crosswalk and the animal step cycle.
+XW.forEach((x,i)=>{
+  const s=x.s+(i%2?.62:-.62);
+  walkers.push({crossing:x,s,lat:ROADS[x.r]-4.4,dir:1,r:x.r,spd:1.73});
+});
 function wrap(o,pos){ if(o.s<pos-80||o.s>pos+540) o.s=pos-80+((o.s-pos+80)%620+620)%620; }
 // street cars: saloons, taxis, kei cars and small trucks, each with a painted body
 const carSideT=ctex(256,64,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.fillStyle='rgba(0,0,0,0.5)'; g.fillRect(0,h*0.78,w,h*0.22);
@@ -370,7 +414,9 @@ for(const k of ['sedan','taxi','kei','truck','van']){ const def=Object.assign({}
   const n=traffic.filter((_,i)=>JCAR_T(i)===k).length; JIM[k]={m:IM(G,new THREE.MeshPhongMaterial({vertexColors:true,shininess:70,specular:C(0x555555)}),Math.max(1,n),false,true),i:0,L:PM.CARS[k].len,g:IM(GG,new THREE.MeshStandardMaterial({color:0x2a3a4a,transparent:true,opacity:0.42,roughness:0.05,metalness:0.4,depthWrite:false}),Math.max(1,n),false,false)}; }
 for(const k in TIM){ TIM[k].body.visible=false; TIM[k].cab.visible=false; } taxiSign.visible=false; carWheel.visible=false;
 PM_LOW=false; traffic.forEach((c,i)=>{ c.jt=JCAR_T(i); c.ji=JIM[c.jt].i++; const cl=JCAR_COL[c.jt]; tmpC.setHex(cl[Math.floor(rnd()*cl.length)]).convertSRGBToLinear(); c.paint=tmpC.clone();JIM[c.jt].m.setColorAt(c.ji,tmpC); });
-placeCar=function(c,i){ const J=JIM[c.jt], yw=c.dir>0?0:Math.PI; placeL(J.m,c.ji,c.s,c.lat,0,yw,0,0,0); placeL(J.g,c.ji,c.s,c.lat,0,yw,0,0,0);
+placeCar=function(c,i){ const J=JIM[c.jt], yw=c.dir>0?0:Math.PI; placeL(J.m,c.ji,c.s,c.lat,.06,yw,0,0,0);placeL(J.g,c.ji,c.s,c.lat,.06,yw,0,0,0);
+  const t=c.braking?1:TOD==='night'?.49:.19;
+  tmpC.setRGB(t,t,t);carTail.setColorAt(i*2,tmpC);carTail.setColorAt(i*2+1,tmpC);
   const fz=-J.L/2-0.02, bz=J.L/2+0.02; placeL(carHead,i*2,c.s,c.lat,0,yw,-0.55,0.72,fz); placeL(carHead,i*2+1,c.s,c.lat,0,yw,0.55,0.72,fz);
   placeL(carTail,i*2,c.s,c.lat,0,yw,-0.6,0.82,bz); placeL(carTail,i*2+1,c.s,c.lat,0,yw,0.6,0.82,bz); };
 // bicycles (mamachari with a front basket) on the pavements
@@ -382,7 +428,7 @@ const BK_COL=[0xf2f2f0,0x2d4f7a,0xb3272a,0x3a3a3a,0x6ab0d8,0x8a9a7a];
 for(let i=0;i<BIKE_N;i++){ const r=i%2, sd=rnd()<0.5?1:-1, st=riderCrowd.style(i); st.phone=false; st.para=false; st.side=false;
   bikes.push({r,lat:ROADS[r]+sd*4.7,s:rnd()*600,dir:rnd()<0.5?1:-1,v:3.4+rnd()*1.8,ph:rnd()*6.28,st});
   tmpC.setHex(pick(BK_COL)).convertSRGBToLinear(); bkFrame.setColorAt(i,tmpC); }
-function updateBikes(dt,pos,now){ bikes.forEach((b,i)=>{ const stop=redAhead(b.r,b.s,b.dir,now)?0:1; b.s+=b.dir*b.v*dt*stop; wrap(b,pos); b.ph+=dt*5.2*stop;
+function updateBikes(dt,pos,now){ bikes.forEach((b,i)=>{ b.s+=b.dir*b.v*dt;wrap(b,pos);b.ph+=dt*5.2;
     const yw=b.dir>0?0:Math.PI, Y=rotY(b.s)+yw;
     placeL(bkWheel,i*2,b.s,b.lat,0,yw+Math.PI/2,0.52,0.34,0); placeL(bkWheel,i*2+1,b.s,b.lat,0,yw+Math.PI/2,-0.52,0.34,0);
     placeL(bkFrame,i,b.s,b.lat,0,yw,0,0.6,0); placeL(bkBasket,i,b.s,b.lat,0,yw,0,0.92,-0.66);
@@ -401,28 +447,59 @@ const SC2=(()=>{ const lowRB=(w,h,d,r)=>{ const sh=new THREE.Shape(), x=-w/2, y=
   return {body,rider:body}; })();
 const scNew=IM(SC2.body,new THREE.MeshPhongMaterial({vertexColors:true,shininess:60}),SC_N,false,true), rdNew=IM(SC2.rider,new THREE.MeshPhongMaterial({vertexColors:true,shininess:20}),SC_N,false,false);
 [scBody,scShield,scWheel,rider,helmet].forEach(m=>m.visible=false);
-for(let i=0;i<SC_N;i++){ tmpC.setHex(pick([0xf2f2f0,0xc8202a,0x2d4f7a,0x3a3a3a,0xe8c21a,0x8fb4cf])).convertSRGBToLinear(); scNew.setColorAt(i,tmpC); tmpC.setHSL(rnd(),0.25,0.5+rnd()*0.3).convertSRGBToLinear(); rdNew.setColorAt(i,tmpC); }
+for(let i=0;i<SC_N;i++){ tmpC.setHex(pick([0xf2f2f0,0xc8202a,0x2d4f7a,0x3a3a3a,0xe8c21a,0x8fb4cf])).convertSRGBToLinear(); scooters[i].paint=tmpC.clone();scNew.setColorAt(i,tmpC); tmpC.setHSL(rnd(),0.25,0.5+rnd()*0.3).convertSRGBToLinear(); rdNew.setColorAt(i,tmpC); }
+// Buses and cars share lanes. Scooters use their own narrow lane.
+for(const fleet of [[...traffic,...buses],scooters]){
+  const lanes=new Map();
+  for(const o of fleet){
+    const id=(o.lat<0?1:2)*o.dir;
+    if(!lanes.has(id))lanes.set(id,[]);
+    o.lane=lanes.get(id);o.lane.push(o);
+    o.half=o.jt?JIM[o.jt].L/2:fleet===scooters?.93:5.5;
+    o.cur=o.v;o.roll=0;
+  }
+}
 function updateTraffic(dt,pos){ const now=performance.now();
   for(const j of Object.values(JIM))j.used=0; let lightCount=0;
-  traffic.forEach((c,i)=>{ const road=c.lat<0?0:1; const want=redAhead(road,c.s,c.dir,now)?0:c.v; c.cur=(c.cur==null?c.v:c.cur)+(want-(c.cur==null?c.v:c.cur))*Math.min(1,dt*1.8);
-    c.s+=c.dir*c.cur*dt; wrap(c,pos); const yw=c.dir>0?0:Math.PI;
+  traffic.forEach((c,i)=>{
+    advanceRoad(c,dt,pos,now);
     if(c.s>pos-40&&c.s<pos+(Q_LOW?166:340)&&!inSea(c.s)&&!THEME.killTraffic(c.s)){
       const j=JIM[c.jt];c.ji=j.used++; j.m.setColorAt(c.ji,c.paint);placeCar(c,lightCount++);
     }
   });
   carHead.count=carTail.count=2*lightCount;
+  if(lightCount)carTail.instanceColor.needsUpdate=true;
   for(const j of Object.values(JIM)){
     j.g.count=j.m.count=j.used; j.m.visible=j.g.visible=!!j.used;
     if(j.used)j.m.instanceColor.needsUpdate=true;
   }
-  buses.forEach((b,i)=>{ const road=b.lat<0?0:1; const want=redAhead(road,b.s,b.dir,now)?0:b.v; b.cur=(b.cur==null?b.v:b.cur)+(want-(b.cur==null?b.v:b.cur))*Math.min(1,dt*1.2);
-    b.s+=b.dir*b.cur*dt; wrap(b,pos); place(busBody,i,b.s,b.lat,1.7,1,1,1,b.dir>0?0:Math.PI); });
-  scooters.forEach((q,i)=>{ const want=redAhead(q.r,q.s,q.dir,now)?0:q.v; q.cur=(q.cur==null?q.v:q.cur)+(want-(q.cur==null?q.v:q.cur))*Math.min(1,dt*2.4);
-    q.s+=q.dir*q.cur*dt; wrap(q,pos); const yw=q.dir>0?0:Math.PI;
-    placeL(scNew,i,q.s,q.lat,0,yw,0,0,0); });
-  scNew.instanceMatrix.needsUpdate=true; rdNew.instanceMatrix.needsUpdate=true;
-  walkers.forEach((w,i)=>{ const stop=redAhead(w.r,w.s,w.dir,now)?0:1; w.s+=w.dir*w.spd*dt*stop; wrap(w,pos); w.ph+=dt; w.gp=(w.gp||0)+w.spd*dt*stop/(1.38*w.sc)*Math.PI*2;
+  let nb=0,ns=0;
+  buses.forEach(b=>{
+    advanceRoad(b,dt,pos,now);
+    if(!MOTOR.visible(b,pos))return;
+    place(busBody,nb++,b.s,b.lat,1.7,1,1,1,b.dir>0?0:Math.PI);
   });
+  busBody.count=nb;
+  scooters.forEach(q=>{
+    advanceRoad(q,dt,pos,now);
+    if(!MOTOR.visible(q,pos))return;
+    scNew.setColorAt(ns,q.paint);placeL(scNew,ns++,q.s,q.lat,.06,q.dir>0?0:Math.PI,0,0,0);
+  });
+  scNew.count=ns;scNew.instanceMatrix.needsUpdate=true;if(ns)scNew.instanceColor.needsUpdate=true;
+  MOTOR.draw(pos);
+  for(const w of walkers){
+    if(w.crossing){
+      if(Math.abs(pos-w.s)>230)continue;
+      const phase=(now*.001+w.crossing.off)%28,sign=phase<14?1:-1;
+      const t=clamp((phase%14-.36)/5.1,0,1);
+      w.lat=ROADS[w.r]+(t-.5)*8.8*sign;
+      w.yaw=(t>.952?-sign:sign)*Math.PI/2;
+      w.moving=t>0&&t<1;
+      w.elevation=.064+.096*smooth((Math.abs(t-.5)-.396)/.036);
+      continue;
+    }
+    w.s+=w.dir*w.spd*dt;wrap(w,pos);
+  }
   [carWheel,carHead,carTail,taxiSign,busBody,scBody,scShield,scWheel,rider,helmet].forEach(m=>m.instanceMatrix.needsUpdate=true); for(const k in JIM){ JIM[k].m.instanceMatrix.needsUpdate=true; JIM[k].g.instanceMatrix.needsUpdate=true; }
   streetCrowd.flush(); updateSignals(now); }
 // ═══════════════════════════════════════════════════════════════
@@ -622,7 +699,7 @@ konbini.forEach(k=>{ P(k.s,k.lat,2.2,_v); const pl=plane(10,4.4,kbM,_v.x,_v.y,_v
   const mh=[]; for(let s=20;s<ROUTE_END;s+=36+rnd()*30){ if(far(s)) continue; mh.push({s,lat:ROADS[rnd()<0.5?0:1]+(rnd()-0.5)*2.5}); }
   const mhT=ctex(128,128,(g,w,h)=>{ g.fillStyle='#4a4c4e'; g.beginPath(); g.arc(64,64,62,0,6.28); g.fill(); g.strokeStyle='#6a6c6e'; g.lineWidth=3; for(let r=14;r<60;r+=12){ g.beginPath(); g.arc(64,64,r,0,6.28); g.stroke(); }
     for(let a=0;a<6.28;a+=0.52){ g.beginPath(); g.moveTo(64,64); g.lineTo(64+Math.cos(a)*60,64+Math.sin(a)*60); g.stroke(); } });
-  const mhM=IM(new THREE.CylinderGeometry(0.32,0.32,0.012,16),lam(0xffffff,{map:mhT}),mh.length,false,true); mh.forEach((q,i)=>place(mhM,i,q.s,q.lat,0.04));
+  const mhM=IM(new THREE.CylinderGeometry(0.32,0.32,0.012,16),lam(0xffffff,{map:mhT}),mh.length,false,true); mh.forEach((q,i)=>place(mhM,i,q.s,q.lat,0.063));
   // 止まれ at every level crossing: sign on a pole and the lettering on the road
   const tomT=ctex(128,112,(g,w,h)=>{ g.fillStyle='#fff'; g.beginPath(); g.moveTo(4,4); g.lineTo(124,4); g.lineTo(64,108); g.closePath(); g.fill(); g.fillStyle='#c8201a'; g.beginPath(); g.moveTo(14,10); g.lineTo(114,10); g.lineTo(64,98); g.closePath(); g.fill();
     g.fillStyle='#fff'; g.font='bold 24px '+FONT_ZH; g.textAlign='center'; g.fillText('止まれ',64,44); },false,true);

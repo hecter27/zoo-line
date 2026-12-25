@@ -1,0 +1,152 @@
+// Profiles in metres. The rails have a foot, web, tapered head and a separate
+// polished contact strip. The same section is instanced on every track.
+const WAY=(()=>{
+  function profile(path,length,cap=false){
+    const xyz=[],colors=[],uv=[],idx=[];
+    for(let j=1;j<path.length;j++){
+      const n=xyz.length/3;
+      for(const [x,y,tone] of [path[j-1],path[j]])for(const d of [-1,1]){
+        const z=d*length*.5;
+        xyz.push(x,y,z);
+        colors.push(tone,tone,tone);
+        uv.push(x,(d+1)*.5);
+      }
+      idx.push(n,n+1,n+2,n+2,n+1,n+3);
+      if(cap){
+        for(const [x,y] of [path[j-1],path[j]])for(const level of [-.061,y]){
+          xyz.push(x,level,length*.5);uv.push(x,level);colors.push(.68,.68,.68);
+        }
+        idx.push(n+4,n+6,n+5,n+5,n+6,n+7);
+      }
+    }
+    const g=new THREE.BufferGeometry();
+    for(const [k,a,l] of [['position',xyz,3],['uv',uv,2],['color',colors,3]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,l));
+    g.setIndex(idx);g.computeVertexNormals();return g;
+  }
+  const section=profile([[-.076,.006,.36],[-.076,.018,.62],[-.011,.036,1],[-.009,.128,.6],[-.034,.139,.38],[-.035,.166,1],[-.026,.174,1.4],[.026,.174,1.4],[.035,.166,1],[.034,.139,.38],[.009,.128,.6],[.011,.036,1],[.076,.018,.62],[.076,.006,.36]],RAIL_L+.046);
+  const stone=profile([[-1.2,-.051,.3],[-1.16,.058,.76],[-1.09,.077,.89],[-.59,.077,.89],[-.34,.048,.72],[.34,.048,.72],[.59,.077,.89],[1.09,.077,.89],[1.16,.058,.76],[1.2,-.051,.3]],.245,true);
+  function swap(m,g){m.geometry.dispose();m.geometry=g;m.material.vertexColors=true;}
+  swap(railBody,section);swap(sleeper,stone);
+  // Clip path follows the rail foot, rises over the base plate and doubles back.
+  const spring=new THREE.CatmullRomCurve3([
+    [-.04,.004,-.055],[.012,.042,-.05],[.043,.028,-.024],[.01,.014,.002],[-.026,.053,.018],[.018,.048,.053],[.039,.019,.049]
+  ].map(a=>new THREE.Vector3(...a)));
+  clip.geometry.dispose();clip.geometry=new THREE.TubeGeometry(spring,9,.011,4,false);
+  clip.material.color.copy(C(0x5f4632));tiePlate.material.color.copy(C(0x483932));
+  ground.material.map=SURFACES.grass_ground;
+  SURFACES.grass_ground.repeat.set(380,(ROUTE_END+2200)/5);
+  ground.material.color.setRGB(.53,.8,.55);
+  const wet={value:0},day={value:1};
+  const vertexHeader='varying vec3 surfaceLocal; varying vec3 surfaceWorld;\n';
+  const common=`
+    float distanceToEye=distance(cameraPosition,surfaceWorld);
+    float nearBlend=1.-smoothstep(11.,54.,distanceToEye);
+    float u=abs(surfaceLocal.x);
+    float along=surfaceWorld.z;
+    float lineS=-along-surfaceWorld.x*.34;
+    float pole=abs(mod(lineS+12.,50.)-25.);
+    float shade=1.-.26*(1.-smoothstep(.075,.46,pole));
+    float brush=sin(lineS*.14)+.63*sin(lineS*.428+2.)+.32*sin(lineS*.643);
+    shade*=1.-.21*smoothstep(.6,1.38,brush);
+    float grain=diffuseColor.r;
+  `;
+  // Project continuous surface grain in world space across the moving pool.
+  function coat(o,tex,tint,coord,pattern){
+    const mat=o.material;
+    if(tex)mat.map=tex;
+    mat.color.copy(C(tint));mat.needsUpdate=true;
+    mat.onBeforeCompile=s=>{
+      s.uniforms.trackWet=wet;s.uniforms.skyLevel=day;
+      s.vertexShader=vertexHeader+s.vertexShader.replace('#include <project_vertex>',`
+        #include <project_vertex>
+        surfaceLocal=position;
+        surfaceWorld=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+        ${coord?'vUv='+coord+';':''}
+      `);
+      s.fragmentShader=vertexHeader+'uniform float trackWet; uniform float skyLevel;\n'+s.fragmentShader.replace('#include <tonemapping_fragment>',common+pattern+`
+        gl_FragColor.rgb*=shade;
+        #include <tonemapping_fragment>
+      `);
+    };
+    mat.customProgramCacheKey=()=>'track31'+coord+pattern;
+  }
+  const stones=SURFACES.gray_rocks,cement=SURFACES.rough_concrete,asphalt=SURFACES.asphalt_02;
+  const stoneUV='surfaceWorld.xz*vec2(.74,.74)';
+  for(const o of [ballast,ballast3,gravel,shoulder]){
+    const gap=o===ballast?'abs(u-2.)':'u';
+    const shading=o===ballast||o===ballast3?`
+      float line=${gap};
+      float railGap=abs(line-.7175);
+      float tieShade=abs(mod(along+.31,.62)-.31);
+      float under=(1.-smoothstep(.12,.25,tieShade))*nearBlend;
+      shade*=1.-.47*under*(1.-smoothstep(1.1,1.4,line));
+      shade*=.63+.37*smoothstep(.06,.28,railGap);
+      float oxide=1.-smoothstep(.08,.58,railGap);
+      gl_FragColor.rgb*=mix(vec3(1.),vec3(1.13,.78,.6),oxide);
+      shade*=.78+.22*smoothstep(.02,.46,line);
+    `:'';
+    coat(o,o===gravel?SURFACES.gravel_stones:stones,0xb0afb3,stoneUV,shading+`
+      shade*=.97+.12*sin(along*.64+u*1.5)+.07*sin(along*3.4);
+      float chips=clamp(1.+(grain-.098)*4.,.52,1.7);
+      shade*=mix(1.,chips,nearBlend)*(.94-trackWet*.33);
+      gl_FragColor.rgb+=vec3(.02,.03,.048)*trackWet*skyLevel;
+    `);
+  }
+  coat(sleeper,cement,0xaaa39c,'vec2(surfaceWorld.x,surfaceWorld.z+surfaceWorld.y)*1.25',`
+    float seat=abs(u-.7175);
+    shade*=.93*(.54+.46*smoothstep(.065,.24,seat));
+    shade*=1.-.2*smoothstep(.068,.123,abs(surfaceLocal.z));
+    shade*=.91+.09*sin(floor(-along/.62+.5)*63.7);
+    gl_FragColor.rgb*=mix(vec3(.96,.96,.95),vec3(.9,.59,.39),1.-smoothstep(.06,.23,seat));
+    shade*=1.-.29*trackWet;
+    gl_FragColor.rgb+=vec3(.044,.043,.042)*skyLevel;
+    float sideGap=abs(seat-.095);
+    float plug=(1.-smoothstep(.018,.037,length(vec2(sideGap,surfaceLocal.z))));
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.065,.048,.038)*skyLevel,plug*.93*nearBlend);
+  `);
+  coat(railBody,SURFACES.worn_concrete_floor,0xc68f62,'vec2(surfaceWorld.z*.83,surfaceWorld.y*1.92)',`
+    shade*=1.04*(.84+.16*sin(along*.76));
+    gl_FragColor.rgb+=vec3(.043,.021,.012)*(1.-trackWet*.3);
+  `);
+  railHead.material.shininess=68;railHead.material.specular.copy(C(0xb3b6b7));
+  coat(railHead,null,0xacafb3,'',`
+    float polished=1.-smoothstep(.019,.029,u);
+    float reflection=.52+.45*sin(along*.53+surfaceWorld.x*.73);
+    float gap=1.-smoothstep(.009,.031,abs(mod(along+12.5,25.)-12.5));
+    shade*=1.-gap*.63*nearBlend;
+    gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(.68))*mix(.29,.71,polished)+vec3(.46,.54,.65)*skyLevel*polished*(.13+reflection*.47);
+  `);
+  coat(road,asphalt,0xdadce0,'surfaceWorld.xz*.26',`
+    float tyres=abs(abs(u-1.75)-.72);
+    shade*=(.76+.24*smoothstep(.08,.58,tyres))*(.63+.37*smoothstep(.0,.32,3.6-u));
+    float centre=(1.-smoothstep(.046,.087,u))*step(.44,fract((surfaceLocal.z+5.)*.1));
+    float edge=1.-smoothstep(.044,.091,abs(u-3.19));
+    float gutter=smoothstep(3.31,3.38,u);
+    float slot=step(.54,fract(along*9.))*step(.87,fract(along*.122));
+    gl_FragColor.rgb*=1.-.32*trackWet;
+    gl_FragColor.rgb+=vec3(.075,.075,.066)*gutter*(1.-slot)*skyLevel;
+    gl_FragColor.rgb+=vec3(.37,.352,.292)*max(edge,centre)*(.36+smoothstep(.012,.15,grain))*skyLevel;
+    gl_FragColor.rgb+=vec3(.055,.076,.105)*trackWet*(.18+skyLevel)*(.62+.38*sin(along*2.+u));
+  `);
+  coat(curb,SURFACES.concrete_pavement_02,0xebe7e2,'vec2(surfaceLocal.x*.606,surfaceWorld.z*.61)',`
+    float guides=1.-smoothstep(.126,.155,abs(surfaceLocal.x-.1));
+    float rib=.72+.28*step(.44,fract(surfaceLocal.x*18.));
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.41,.251,.054)*skyLevel*mix(.86,rib,nearBlend),guides*.83);
+    shade*=1.-.25*trackWet;
+    shade*=1.-.45*smoothstep(.687,.72,u)*(1.-smoothstep(.72,.75,u));
+  `);
+  coat(trough,cement,0x96948d,'vec2(surfaceWorld.x+surfaceWorld.y,surfaceWorld.z)*.8',`
+    shade*=.68+.32*smoothstep(.005,.03,abs(mod(along+.5,1.)-.5));
+  `);
+  coat(fence,cement,0x9e9d93,'vec2(surfaceWorld.z*.44,surfaceWorld.y*.46)',`
+    float seam=abs(mod(along+1.25,2.5)-1.25);
+    shade*=.91*(.43+.57*smoothstep(.0,.036,seam));
+    shade*=.68+.32*smoothstep(.0,.46,surfaceWorld.y);
+    shade*=.56+.44*smoothstep(.0,.03,abs(surfaceWorld.y-1.308));
+  `);
+  return {update(){
+    wet.value=WX==='rain'?1:0;
+    day.value=inTunnel()?.05:TOD==='night'?.09:TOD==='dusk'?.74:wet.value?.61:1;
+    WILD.sunlight.value=day.value;
+  }};
+})();

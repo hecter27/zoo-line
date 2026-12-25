@@ -1,8 +1,8 @@
-# ZOO LINE V3.0 ｜ 環海線動物列車
+# ZOO LINE V3.1 ｜ 環海線動物列車
 
 [開始駕駛](https://hecter27.github.io/zoo-line/)　[省電模式](https://hecter27.github.io/zoo-line/?q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?stats=1)
 
-環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V3.0。主選單可切換繁體中文和日文，車內廣播保留日語。
+環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V3.1。主選單可切換繁體中文和日文，車內廣播保留日語。
 
 ## 駕駛
 
@@ -20,7 +20,14 @@
 
 全線完成可取得乘務證書。正式網站保留原有排行榜，按「登錄成績」才送出此次成績。無法連線時仍保留本機紀錄。
 
-## 本版變更
+## V3.1 沿線視覺更新
+
+- 以主選單的柴犬為造型參考，重新製作駕駛的臉部、眼睛、耳朵和制服。柴犬、貓、犬、狐、兔、狼、熊貓、熊、虎、獅、鹿、馬等 12 種動物的近景模型使用分物種的臉部貼圖和立體口鼻。其他物種沿用原有頭型，並調整身體材質與色彩過渡。
+- 青嵐出站後可向左右看，沿途有木造町屋、花店、住宅和公寓。店面加上遮陽棚和盆栽，陽台加上欄杆，入夜後分戶亮燈。
+- 柏油路加入車輪磨痕、車道線、排水溝、雨天反光及人行道導盲磚。路口的動物行人會依行人號誌過街，汽車和公車依前車間距與路口號誌減速。公車加入車門、目的地燈箱與轉動的車輪。
+- 鋼軌改用有軌頭、軌腰及軌底的截面，表面可見磨亮的接觸帶和鏽色。另有混凝土枕木、墊板、彈條扣件和碎石道床。省電模式會省略細小扣件。
+
+## V3.0 駕駛與音效
 
 - 立體駕駛艙包含側門、扶手、鏡面、玻璃反光、錶圈、凸起按鈕和活動控制桿。在按鍵周圍、把手與滑槽加入磨亮、刮痕及掉漆。
 - 動物按物種設定高度，使用共用立體模型和毛流材質。強化柴犬駕駛的臉部、眼瞼、鬍鬚和制服，改善常見動物的步態、腿部彎曲與呼吸。
@@ -36,3 +43,10 @@
 以 `python3 -m http.server 8000` 在此目錄啟動靜態網站，開啟 `http://localhost:8000/`。請保留 index.html 與 assets、audio、src、vendor 的相對位置。音訊需要透過 HTTP 或 HTTPS 載入。使用 PA 功能時才會請求麥克風權限。
 
 沿用原作標示的 Open JTalk 女聲 tohoku-f01（CC BY 4.0）、VOICEVOX 玄野武宏及部分 PixelMannen 動物模型（CC BY 4.0）。本版調整模型比例、外觀、動作及聲音混合。新增列車與環境聲由 Sound 合成。Three.js r128 的授權見 [vendor/LICENSE](vendor/LICENSE)。
+
+V3.1 的動物臉部和建築外牆貼圖由圖像生成工具製作，並套用於即時 3D 模型。下列材質取自 [Poly Haven](https://polyhaven.com/license)，依 CC0 授權轉為 WebP 使用。
+
+- Dimitrios Savva 的 [Gray Rocks](https://polyhaven.com/a/gray_rocks)、[Rough Concrete](https://polyhaven.com/a/rough_concrete) 與 [Worn Concrete Floor](https://polyhaven.com/a/worn_concrete_floor)
+- Charlotte Baglioni 的 [Concrete Pavement 02](https://polyhaven.com/a/concrete_pavement_02) 與 [Grass Ground](https://polyhaven.com/a/grass_ground)
+- Amal Kumar 的 [Gravel Stones](https://polyhaven.com/a/gravel_stones)
+- Rob Tuytel 的 [Asphalt 02](https://polyhaven.com/a/asphalt_02)

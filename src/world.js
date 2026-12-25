@@ -65,7 +65,7 @@ function updateWorld(){
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
   stationRoots.forEach((g,k)=>{const d=STATIONS[k].s+camera.position.z;g.visible=d>-150&&d<(Q_LOW?560:830);});
-  shadows();selectBatches();
+  WAY.update();shadows();selectBatches();
 }
 let fpsStart=0,frames=0,slow=0,fast=0,thermal=0;
 function tuneResolution(dt){
@@ -146,6 +146,14 @@ function shadows(){
     dummy.rotation.set(-Math.PI/2,a.rotation.y,0,'YXZ');dummy.scale.set(Math.min(1.2,size*.76),size*1.2,1);
     dummy.updateMatrix();contact.setMatrixAt(i++,dummy.matrix);
   }
+  for(const v of MOTOR.roadFleet){
+    if(i>=128||!MOTOR.visible(v,pos)||Math.abs(v.s-pos)>88)continue;
+    const model=v.jt?PM.CARS[v.jt]:null;
+    P(v.s,v.lat,.079,dummy.position);
+    dummy.rotation.set(-Math.PI/2,rotY(v.s),0,'YXZ');
+    dummy.scale.set(model?model.w*1.54:3.44,v.half*2.76,1);
+    dummy.updateMatrix();contact.setMatrixAt(i++,dummy.matrix);
+  }
   contact.count=i;contact.instanceMatrix.needsUpdate=true;
 }
 function plantVerges(){
@@ -185,42 +193,7 @@ const leafNoise=ctex(128,128,(g,w,h)=>{
   }
 },true);
 leafNoise.repeat.set(3,2);leafM.map=leafNoise;
-ballast.material.color.copy(C(0xa79a8c));ballast3.material.color.copy(C(0xa79a8c));
-sleeper.material.color.copy(C(0xd3cabe));railBody.material.color.copy(C(0x754836));
-// Soft bands of shade for the mobile renderer. One draw per receiver class.
-const shadeT=ctex(64,256,(g,w,h)=>{
-  const grd=g.createLinearGradient(0,0,0,h);grd.addColorStop(0,'#0000');grd.addColorStop(.12,'#14213780');
-  grd.addColorStop(.85,'#1421378a');grd.addColorStop(1,'#0000');g.fillStyle=grd;g.fillRect(0,0,w,h);
-},true);
-function ambientShadow(mat,pattern){
-  mat.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 shadePos;\n'+shader.vertexShader.replace('#include <project_vertex>',`
-      #include <project_vertex>
-      #ifdef USE_INSTANCING
-        shadePos=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
-      #else
-        shadePos=(modelMatrix*vec4(transformed,1.)).xyz;
-      #endif
-    `);
-    shader.fragmentShader='varying vec3 shadePos;\n'+shader.fragmentShader.replace('#include <tonemapping_fragment>',`
-      float s=-shadePos.z-shadePos.x*.31;
-      float pole=abs(mod(s-13.+${(POLE_D*.5).toFixed(1)},${POLE_D.toFixed(1)})-${(POLE_D*.5).toFixed(1)});
-      float shade=1.-.23*(1.-smoothstep(.07,.36,pole));
-      float brush=sin(s*.14)+.63*sin(s*.428+2.)+.32*sin(s*.643);
-      shade*=1.-.195*smoothstep(.6,1.38,brush);
-      ${pattern}
-      gl_FragColor.rgb*=shade;
-      #include <tonemapping_fragment>`);
-  };
-  mat.customProgramCacheKey=()=>pattern;
-}
 if(LIGHT){clip.visible=false;jointBolt.visible=false;}
-if(Q_LOW){
-  for(const m of [ballast,ballast3,sleeper,road,curb,fence,railBody,gravel,shoulder]){
-    const pattern=m===ballast||m===ballast3?'shade*=.72+.28*smoothstep(.13,.29,abs(mod(shadePos.z+.31,.62)-.31));':'';
-    ambientShadow(m.material,pattern);
-  }
-}
 // Shrubs and windbreaks. One geometry for a clump plus one flat contact shade.
 // The same route slice as the city keeps these below a handful of draws.
 function plantWindbreaks(){

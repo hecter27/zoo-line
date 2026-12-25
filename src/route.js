@@ -136,14 +136,14 @@ const sleeperTex=ctex(256,64,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,0,h)
   g.fillStyle='rgba(0,0,0,0.12)'; g.fillRect(0,h-5,w,5); },true);
 const SLP_N=Q_LOW?258:360, SLP_D=0.62;
 const sleeper=IM(new THREE.BoxGeometry(2.4,0.16,0.24),lam(0xffffff,{map:sleeperTex}),SLP_N*TRACKS.length,false,true);
-const CLIP_N=Q_LOW?43:110, clip=IM(new THREE.TorusGeometry(0.035,0.011,3,5,Math.PI*1.3),lam(0x2a2826),CLIP_N*4*TRACKS.length,false,false);
+const CLIP_N=Q_LOW?35:78, clip=IM(new THREE.TorusGeometry(0.035,0.011,3,5,Math.PI*1.3),lam(0x2a2826),CLIP_N*4*TRACKS.length,false,false);
 const RAIL_N=Q_LOW?76:86, RAIL_L=4;
 const railProf=(()=>{ const sh=new THREE.Shape(), P2=[[-0.0725,0],[0.0725,0],[0.0725,0.012],[0.02,0.026],[0.0085,0.04],[0.0085,0.13],[0.03,0.14],[0.0325,0.15],[0.0325,0.174],[-0.0325,0.174],[-0.0325,0.15],[-0.03,0.14],[-0.0085,0.13],[-0.0085,0.04],[-0.02,0.026],[-0.0725,0.012]];
   sh.moveTo(P2[0][0],P2[0][1]); P2.slice(1).forEach(q=>sh.lineTo(q[0],q[1])); sh.closePath(); const G=new THREE.ExtrudeGeometry(sh,{depth:RAIL_L+0.04,bevelEnabled:false}); G.translate(0,0,-(RAIL_L+0.04)/2); return G; })();
 const railBody=IM(Q_LOW?new THREE.BoxGeometry(.061,.174,RAIL_L+.045).translate(0,.087,0):railProf,phong(0x6a5444,0x333333,20),RAIL_N*2*TRACKS.length,true,true);
 const railHead=IM(new THREE.BoxGeometry(0.058,0.006,RAIL_L+0.04),phong(0xd8dbe0,0xffffff,120),RAIL_N*2*TRACKS.length,false,false);
 const PLATE_N=Q_LOW?106:SLP_N;
-const tiePlate=IM(new THREE.BoxGeometry(0.2,0.018,0.2),lam(0x3a3632),PLATE_N*2*TRACKS.length,false,true);
+const tiePlate=IM(new THREE.BoxGeometry(0.276,0.019,0.195),lam(0x3a3632),PLATE_N*2*TRACKS.length,false,true);
 const JNT_N=Q_LOW?4:8, jointBar=IM(new THREE.BoxGeometry(0.02,0.08,0.62),lam(0x4a4440),JNT_N*4*TRACKS.length,false,false), jointBolt=IM(new THREE.CylinderGeometry(0.014,0.014,0.06,6),lam(0x3a3632),JNT_N*4*TRACKS.length*2,false,false);
 const trough=IM(new THREE.BoxGeometry(0.46,0.26,5.05),lam(0x9a968c),BAL_N*2,true,true);
 const ballast3=IM(new THREE.BoxGeometry(5.0,0.34,BAL_L+0.3),lam(0xffffff,{map:ballastTex}),BAL_N,false,true), gravel=IM(new THREE.BoxGeometry(3.8,0.12,BAL_L+0.3),lam(0xb8b0a4,{map:ballastTex}),BAL_N,false,true);
@@ -189,18 +189,19 @@ function updatePools(pos){
   const sB=Math.floor((pos-12)/(SLP_D*4))*4;
   if(pooled('s',sB)){ let k=0; for(let i=0;i<SLP_N;i++){ const s=(sB+i)*SLP_D;
       TRACKS.forEach((t,j)=>{ place(sleeper,j*SLP_N+i,s,t,0.36); for(const d of [-0.7175,0.7175]){ if(i<PLATE_N)place(tiePlate,(j*PLATE_N+i)*2+(d>0?1:0),s,t+d,0.449);
-        if(i<CLIP_N) for(const e of [-1,1]) placeL(clip,k++,s,t+d+e*0.1,0.46,0,0,0,0,1,1,1,0,e>0?0:Math.PI); } }); }
+        if(i<CLIP_N) for(const e of [-1,1]) placeL(clip,k++,s,t+d+e*0.1,0.46,e>0?0:Math.PI,0,0,0,1,1,1,0,0); } }); }
     sleeper.instanceMatrix.needsUpdate=true; clip.instanceMatrix.needsUpdate=true; tiePlate.instanceMatrix.needsUpdate=true; }
   const rB=Math.floor((pos-12)/RAIL_L);
   if(pooled('r',rB)){ let k=0; for(let i=0;i<RAIL_N;i++){ const s=(rB+i)*RAIL_L+RAIL_L/2;
-      for(const t of TRACKS) for(const d of [-0.7175,0.7175]){ place(railBody,k,s,t+d,0.428); place(railHead,k,s,t+d,0.604); k++; } }
+      for(const t of TRACKS) for(const d of [-0.7175,0.7175]){ place(railBody,k,s,t+d,0.445); place(railHead,k,s,t+d,0.623); k++; } }
     railBody.instanceMatrix.needsUpdate=true; railHead.instanceMatrix.needsUpdate=true;
     const j0=Math.floor((pos-10)/25); let q=0, b2=0; for(let i=0;i<JNT_N;i++){ const s=(j0+i)*25; for(const t of TRACKS) for(const d of [-0.7175,0.7175]) for(const e of [-1,1]){ place(jointBar,q++,s,t+d+e*0.03,0.5);
       for(const dz of [-0.18,0.18]) placeL(jointBolt,b2++,s,t+d+e*0.045,0,0,0,0.5,dz,1,1,1,0,Math.PI/2); } }
     jointBar.instanceMatrix.needsUpdate=true; jointBolt.instanceMatrix.needsUpdate=true; }
   const fB=Math.floor((pos-25)/FEN_L);
   if(pooled('f',fB)){ for(let i=0;i<FEN_N;i++){ const s=(fB+i)*FEN_L+FEN_L/2, hid=inStation(s)||nearXing(s+2)||nearXing(s-2)||inRiver(s)?0.0001:1;
-      place(fence,i,s,-3.75,0.7,1,inSea(s)?.3:hid,1); place(fence,FEN_N+i,s,16.3,0.7,1,inSea(s)?.3:hid,1); }
+      const height=hid*(inSea(s)?.3:nearStation(s)<162?1:.55);
+      place(fence,i,s,-3.75,height*.7,1,height,1);place(fence,FEN_N+i,s,16.3,height*.7,1,height,1); }
     fence.instanceMatrix.needsUpdate=true; }
   const pB=Math.floor((pos-20)/POLE_D);
   if(pooled('p',pB)){ for(let i=0;i<POLE_N;i++){ const s=(pB+i)*POLE_D+13, st=inStation(s), L=st?-8.9:-2.9, R=st?17.2:16.4, rv=inRiver(s)?0.001:1;

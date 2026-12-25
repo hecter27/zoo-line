@@ -60,15 +60,9 @@ const THEME=(()=>{ const KINDS=['coast','paddy','mountain','onsen','lake','cape'
   scene.traverse(o=>{ if(o.isInstancedMesh){ let ch=false; for(let i=0;i<o.count;i++){ o.getMatrixAt(i,M4); V.setFromMatrixPosition(M4); if(!keep(V.x,V.z)){ o.setMatrixAt(i,ZERO); ch=true; } } if(ch) o.instanceMatrix.needsUpdate=true; }
     else if(o.isMesh&&o.parent===scene){ if(!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if(o.geometry.boundingSphere.radius*Math.max(o.scale.x,o.scale.z)>250) return; if(!keep(o.position.x,o.position.z)) o.visible=false; } });
   const G=new THREE.Group(); scene.add(G); const unit=new THREE.BoxGeometry(1,1,1);
-  const countryWindow=ctex(256,128,(g,w,h)=>{
-    g.fillStyle='#faf9f2';g.fillRect(0,0,w,h);
-    for(let i=0;i<4;i++){const x=i*60+16;
-      g.fillStyle='#776e68';g.fillRect(x-4,32,50,55);g.fillStyle='#374957';g.fillRect(x,36,42,46);
-      g.fillStyle='#89a5b5';g.fillRect(x,36,42,18);g.fillStyle='#ebecdf';g.fillRect(x+20,35,2,48);
-      g.fillStyle='#827d76';g.fillRect(x-6,87,54,5);
-    }
-    g.fillStyle='#3f393380'; g.fillRect(0,0,w,15);g.fillRect(0,115,w,13);
-  });
+  const countryHouse=unit.clone(),countryUV=countryHouse.attributes.uv;
+  for(let i=0;i<countryUV.count;i++)
+    countryUV.setXY(i,.507+countryUV.getX(i)*.486,.509+countryUV.getY(i)*.482);
   const at=(s,lat,y)=>{ P(s,lat,y,V); return V.clone(); };
   const mtx=(s,lat,y,sx,sy,sz,ry)=>new THREE.Matrix4().compose(at(s,lat,y),new THREE.Quaternion().setFromAxisAngle(UP,rotY(s)+(ry||0)),new THREE.Vector3(sx,sy,sz));
   const inst=(geo,mat,list,shadow,colors)=>{ if(!list.length) return null; const m=new THREE.InstancedMesh(geo,mat,list.length); list.forEach((q,i)=>{ m.setMatrixAt(i,q); if(colors) m.setColorAt(i,colors[i]); }); m.castShadow=shadow!==false; m.receiveShadow=true; G.add(m); return m; };
@@ -89,7 +83,7 @@ const THEME=(()=>{ const KINDS=['coast','paddy','mountain','onsen','lake','cape'
   const coneTree=new THREE.ConeGeometry(1,1,9), hill=new THREE.IcosahedronGeometry(1,1);
   // houses: a body and a pitched roof, as two instanced meshes
   const houses=(list,wall,roof)=>{ const B=[],Rf=[],cw=[],cr=[]; list.forEach(([s,lat,w,d,h,ry])=>{ B.push(mtx(s,lat,h/2,w,h,d,ry)); Rf.push(mtx(s,lat,h,w*1.12,h*0.55,d*1.12,ry)); cw.push(C2(wall[Math.floor(R()*wall.length)])); cr.push(C2(roof[Math.floor(R()*roof.length)])); });
-    inst(unit,new THREE.MeshStandardMaterial({map:countryWindow,roughness:0.85}),B,true,cw); inst(roofPrism,new THREE.MeshStandardMaterial({roughness:0.7,flatShading:true}),Rf,true,cr); };
+    inst(countryHouse,new THREE.MeshStandardMaterial({map:SURFACES.streets,roughness:0.85}),B,true,cw); inst(roofPrism,new THREE.MeshStandardMaterial({roughness:0.7,flatShading:true}),Rf,true,cr); };
   const forest=(z,l0,l1,step,hmin,hmax,col)=>{ const T=[],K=[]; for(let s=z.a;s<z.b;s+=step) for(let lat=l0;lat<l1;lat+=step){ const ss=s+(R()-0.5)*step, ll=lat+(R()-0.5)*step, h=hmin+R()*(hmax-hmin);
       K.push(mtx(ss,ll,h*0.62,h*0.32,h*0.9,h*0.32)); T.push(mtx(ss,ll,h*0.12,0.25,h*0.25,0.25)); }
     inst(coneTree,flat(col||'#2f5a32'),K); inst(new THREE.CylinderGeometry(1,1,1,5),flat('#5a3e28'),T); };
@@ -443,7 +437,7 @@ if(!Q_LOW){
   //     placed hundreds of times; the zone is cut into 300 m chunks so far chunks are culled. Same models as everyone else, just not walking. ═══
   const CROWD=(()=>{ const reg=new Map(), CH=450, Q=new THREE.Quaternion(), E=new THREE.Euler(), S3=new THREE.Vector3(), W=new THREE.Vector3(), M=new THREE.Matrix4();
     const tmpl=(kind,pose,bend)=>{ const key=kind+'|'+pose+'|'+(bend||0); if(reg.has(key)) return reg.get(key);
-      const a=LP.build(kind,{scale:1}); if(pose) LP.pose(a,pose,0); if(bend){ const L=a.userData.lp; if(L&&L.G) L.G.rotation.x=bend; } a.updateMatrixWorld(true);
+      const a=LP.build(kind,{scale:1,distant:true}); if(pose) LP.pose(a,pose,0); if(bend){ const L=a.userData.lp; if(L&&L.G) L.G.rotation.x=bend; } a.updateMatrixWorld(true);
       const parts={position:[],normal:[],color:[]}; let mat=null, cs=3;
       a.traverse(q=>{ if(!q.isMesh) return; mat=mat||q.material; const g=(q.geometry.index?q.geometry.toNonIndexed():q.geometry.clone()); g.applyMatrix4(q.matrixWorld); if(!g.attributes.normal) g.computeVertexNormals();
         parts.position.push(g.attributes.position.array); parts.normal.push(g.attributes.normal.array);

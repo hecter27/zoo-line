@@ -145,7 +145,7 @@ const OPEN=(()=>{ let on=false, t=0, D=null, said=false; const V=new THREE.Vecto
     D.visible=t<7.8; P(hp+ds,lat,PLAT_Y,D.position); D.rotation.y=ry; LP.pose(D,mode,(t*1.7)%1);
     const pt=LY.port;
     if(t<4){ P(hp-(pt?1.2:1.1),pt?-4.5:-4.3,PLAT_Y+(pt?1.3:1.1),V); P(hp+ds-0.4,lat+0.15,PLAT_Y+1.00,T); }
-    else if(t<6.4){ P(hp+(pt?2.45:.68),pt?-4.7:-4.02,PLAT_Y+(pt?1.35:1.15),V); P(hp-0.9,-2.8,PLAT_Y+1.19,T); }
+    else if(t<6.4){ P(hp+(pt?1.69:.54),pt?-4.35:-3.58,PLAT_Y+(pt?1.35:1.24),V); P(hp-.83,-2.9,PLAT_Y+1.245,T); }
     else if(t<7.8){ P(hp-(pt?5.4:4.4),pt?-5.0:-4.3,PLAT_Y+1.5,V); P(hp-0.7,-1.7,PLAT_Y+1.05,T); }
     else { const u=clamp((t-7.8)/(LEN-7.8),0,1), e=u*u*(3-2*u), x0=-(pt?5.4:4.4), l0=pt?-5.0:-4.3; P(hp+x0+e*((pt?9:7)-x0),l0+e*(-0.3-l0),PLAT_Y+1.15+e*0.6,V); P(hp-0.7+e*0.7,-1.7+e*1.4,PLAT_Y+1.05+e*0.6,T); }
     window.DBG_CAM={p:V.clone(),t:T.clone()}; if(t>=LEN) end(); }
