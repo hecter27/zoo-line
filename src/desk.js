@@ -319,7 +319,7 @@ function drawDesk(g){
   ink(g,txt('得分','得点'),end-42,y+12,10,'#c6d4da','right');
   ink(g,total,end,y+12,13,'#ffd68c','right',700,40);
   g.fillStyle='#3c5155';g.fillRect(x+9,y+23,wide-18,1);
-  ink(g,txt('乘客舒適度','乗り心地'),x+9,y+36,short?11:12,'#e0e9e9','left');
+  ink(g,'乗り心地',x+9,y+36,short?11:12,'#e0e9e9','left');
   ink(g,Math.floor(c)+'%',x+(short?99:116),y+36,short?14:16,comfortColor(c),'right',700);
   ink(g,txt('最低','最低'),end-12,y+31,8.5,'#b2c8cc');
   ink(g,Math.floor(comfMin),end-12,y+43,12,comfortColor(comfMin));

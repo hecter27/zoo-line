@@ -104,12 +104,6 @@ const glowTex=ctex(128,128,(g,w,h)=>{ const r=g.createRadialGradient(64,64,0,64,
   r.addColorStop(0.45,'rgba(255,184,110,0.25)'); r.addColorStop(1,'rgba(255,160,90,0)'); g.fillStyle=r; g.fillRect(0,0,w,h); });
 const sunSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,fog:false,depthWrite:false,blending:THREE.AdditiveBlending,transparent:true,toneMapped:false}));
 sunSpr.scale.set(Q_LOW?110:205,Q_LOW?110:205,1); scene.add(sunSpr);
-const cloudTex=ctex(256,128,(g,w,h)=>{ for(let i=0;i<46;i++){ const x=40+rnd()*176, y=50+rnd()*40, r=18+rnd()*30;
-  const gr=g.createRadialGradient(x,y,0,x,y,r); gr.addColorStop(0,'rgba(255,238,218,0.34)'); gr.addColorStop(1,'rgba(255,238,218,0)');
-  g.fillStyle=gr; g.fillRect(0,0,w,h); } });
-const clouds=[];
-for(let i=0;i<0;i++){ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,fog:false,depthWrite:false,transparent:true,opacity:0.55+rnd()*0.35}));
-  s.userData={a:-1.3+rnd()*2.6,d:780+rnd()*140,y:70+rnd()*150}; s.scale.set(260+rnd()*260,90+rnd()*70,1); scene.add(s); clouds.push(s); }
 const groundTex=ctex(512,512,(g,w,h)=>{ g.fillStyle='#6a6648'; g.fillRect(0,0,w,h);
   for(let i=0;i<9000;i++){ const v=rnd(); g.fillStyle=v<0.45?'rgba(44,52,30,0.30)':v<0.8?'rgba(150,138,98,0.22)':'rgba(90,82,60,0.3)';
     g.fillRect(rnd()*w,rnd()*h,1+rnd()*2.5,1+rnd()*2.5); } },true);

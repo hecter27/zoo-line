@@ -148,6 +148,18 @@ function shadeMat(alpha){
 const contact=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),shadeMat(.67),128);
 contact.userData.dynamic=true;contact.frustumCulled=false;scene.add(contact);
 const actors=scene.children.filter(o=>o.userData.lp);
+// Riders in boats and farm vehicles are above the ground. Cache only
+// individual animals whose root follows the terrain in the scenery pools.
+const trailAnimals=[];
+for(const p of T2.pools)for(const q of p.it){
+  const a=q.o.children.find(c=>c.userData.lp);
+  if(!a||a.position.y>.18||q.y>.32||q.bob||Math.abs(a.position.x)>.25||Math.abs(a.position.z)>.25)continue;
+  const lp=a.userData.lp;
+  trailAnimals.push({node:q.o,len:lp.front+lp.back,y:p.z.kind==='paddy'?.08:.09});
+}
+for(const q of THEME.ACT)if(q.type==='hike'){
+  const lp=q.o.userData.lp;trailAnimals.push({node:q.o,len:lp.front+lp.back,y:.05});
+}
 function shadows(){
   if((OPEN.on||FIN.on)&&actors.lastLength!==scene.children.length){
     actors.lastLength=scene.children.length;
@@ -159,6 +171,13 @@ function shadows(){
     const q=a.userData.lp, size=q.variant===undefined?q.front+q.back:1.03*q.k;
     dummy.position.copy(a.position);dummy.position.y+=.015;
     dummy.rotation.set(-Math.PI/2,a.rotation.y,0,'YXZ');dummy.scale.set(Math.min(1.2,size*.76),size*1.2,1);
+    dummy.updateMatrix();contact.setMatrixAt(i++,dummy.matrix);
+  }
+  for(const {node,len,y} of trailAnimals){
+    if(i>=128||!node.visible||Math.abs(node.position.z-camera.position.z)>56)continue;
+    dummy.position.copy(node.position);dummy.position.y=Math.max(y,node.position.y)+.012;
+    dummy.rotation.set(-Math.PI/2,node.rotation.y,0,'YXZ');
+    dummy.scale.set(Math.min(1.56,len*.77),len*1.32,1);
     dummy.updateMatrix();contact.setMatrixAt(i++,dummy.matrix);
   }
   for(const v of MOTOR.roadFleet){

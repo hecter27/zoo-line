@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="assets/coast.webp">
-<title>ZOO LINE V3.4 — どうぶつ電車</title>
+<title>ZOO LINE V3.5 — どうぶつ電車</title>
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden;
     -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;}
@@ -66,17 +66,17 @@
   #lb li.me{color:#ffd060;}
   #lb .hd{font-size:11px;letter-spacing:3px;color:#3fb893;margin-top:6px;}
 </style>
-<link rel="stylesheet" href="src/menu.css?v=3.4">
+<link rel="stylesheet" href="src/menu.css?v=3.5">
 </head>
 <body>
-<div id="load3"><b>環海線</b><strong>ZOO LINE <em>V3.4</em></strong><div class="line3"></div><span>車両準備中　／　列車準備中</span></div>
+<div id="load3"><b>環海線</b><strong>ZOO LINE <em>V3.5</em></strong><div class="line3"></div><span>車両準備中　／　列車準備中</span></div>
 <canvas id="gl"></canvas>
 <canvas id="hud"></canvas>
 <div id="service3" hidden></div><button id="replay3" hidden></button><button id="home3" hidden>☰</button>
 <div id="break3" hidden></div>
 <div id="intro" class="loading">
   <div class="cover"></div>
-  <div class="brand"><div class="tag"><b>環海線</b> KANKAI LINE <em>V3.4</em></div><h1>ZOO LINE</h1><div class="sub">どうぶつ電車</div><div class="service">E233 系　各駅停車　 ／　10 駅　16.4 km</div><div class="map"><div class="rail"></div><div class="st" style="left:0.00%"></div><div class="nm" style="left:0.00%">青嵐</div><div class="st" style="left:11.11%"></div><div class="nm" style="left:11.11%">汐見</div><div class="st" style="left:22.22%"></div><div class="nm" style="left:22.22%">霧港</div><div class="st" style="left:33.33%"></div><div class="nm" style="left:33.33%">星川</div><div class="st" style="left:44.44%"></div><div class="nm" style="left:44.44%">白浜</div><div class="st" style="left:55.56%"></div><div class="nm" style="left:55.56%">稲穂</div><div class="st" style="left:66.67%"></div><div class="nm" style="left:66.67%">杜坂</div><div class="st" style="left:77.78%"></div><div class="nm" style="left:77.78%">湯ノ花</div><div class="st" style="left:88.89%"></div><div class="nm" style="left:88.89%">月見台</div><div class="st" style="left:100.00%"></div><div class="nm" style="left:100.00%">燈野</div></div></div>
+  <div class="brand"><div class="tag"><b>環海線</b> KANKAI LINE <em>V3.5</em></div><h1>ZOO LINE</h1><div class="sub">どうぶつ電車</div><div class="service">E233 系　各駅停車　 ／　10 駅　16.4 km</div><div class="map"><div class="rail"></div><div class="st" style="left:0.00%"></div><div class="nm" style="left:0.00%">青嵐</div><div class="st" style="left:11.11%"></div><div class="nm" style="left:11.11%">汐見</div><div class="st" style="left:22.22%"></div><div class="nm" style="left:22.22%">霧港</div><div class="st" style="left:33.33%"></div><div class="nm" style="left:33.33%">星川</div><div class="st" style="left:44.44%"></div><div class="nm" style="left:44.44%">白浜</div><div class="st" style="left:55.56%"></div><div class="nm" style="left:55.56%">稲穂</div><div class="st" style="left:66.67%"></div><div class="nm" style="left:66.67%">杜坂</div><div class="st" style="left:77.78%"></div><div class="nm" style="left:77.78%">湯ノ花</div><div class="st" style="left:88.89%"></div><div class="nm" style="left:88.89%">月見台</div><div class="st" style="left:100.00%"></div><div class="nm" style="left:100.00%">燈野</div></div></div>
   <div class="settings"><div class="prepare">運転準備</div><div class="btn go" role="button" tabindex="0" aria-label="運転開始">準備中… <span>青嵐 → 燈野</span></div>
   <div class="btn how" role="button" tabindex="0" id="howBtn">遊び方 <span>›</span></div>
   <div class="opts">
@@ -107,33 +107,35 @@
 <div id="lb"><h2 id="lbT">運転終了</h2><div class="rk" id="lbR">A</div><div class="sc" id="lbS">0</div><div class="chips" id="lbC"></div><div class="sub" id="lbSub"></div>
   <div id="lbIn"><input id="lbName" maxlength="8" autocomplete="off"><br><button id="lbGo">ランキング登録</button></div>
   <div class="hd" id="lbH">ランキング</div><ol id="lbList"></ol><button class="alt" id="lbAgain">もう一度</button></div>
-<script defer src="vendor/three.min.js?v=3.4"></script>
-<script defer src="src/models.js?v=3.4"></script>
-<script defer src="src/route.js?v=3.4"></script>
-<script defer src="src/city.js?v=3.4"></script>
-<script defer src="src/emu.js?v=3.4"></script>
-<script defer src="src/stations.js?v=3.4"></script>
-<script defer src="src/exchange.js?v=3.4"></script>
-<script defer src="src/driving.js?v=3.4"></script>
-<script defer src="src/audio.js?v=3.4"></script>
-<script defer src="src/instruments.js?v=3.4"></script>
-<script defer src="src/weather.js?v=3.4"></script>
-<script defer src="src/wildlife.js?v=3.4"></script>
-<script defer src="src/commuters.js?v=3.4"></script>
-<script defer src="src/animals.js?v=3.4"></script>
-<script defer src="src/atmosphere.js?v=3.4"></script>
-<script defer src="src/events.js?v=3.4"></script>
-<script defer src="src/landscape.js?v=3.4"></script>
-<script defer src="src/departure.js?v=3.4"></script>
-<script defer src="src/controls.js?v=3.4"></script>
-<script defer src="src/mix.js?v=3.4"></script>
-<script defer src="src/desk.js?v=3.4"></script>
-<script defer src="src/district.js?v=3.4"></script>
-<script defer src="src/permanent-way.js?v=3.4"></script>
-<script defer src="src/bridges.js?v=3.4"></script>
-<script defer src="src/world.js?v=3.4"></script>
-<script defer src="src/cab.js?v=3.4"></script>
-<script defer src="src/service.js?v=3.4"></script>
-<script defer src="src/emergency.js?v=3.4"></script>
-<script defer src="src/main.js?v=3.4"></script>
+<script defer src="vendor/three.min.js?v=3.5"></script>
+<script defer src="src/models.js?v=3.5"></script>
+<script defer src="src/route.js?v=3.5"></script>
+<script defer src="src/city.js?v=3.5"></script>
+<script defer src="src/emu.js?v=3.5"></script>
+<script defer src="src/stations.js?v=3.5"></script>
+<script defer src="src/exchange.js?v=3.5"></script>
+<script defer src="src/driving.js?v=3.5"></script>
+<script defer src="src/audio.js?v=3.5"></script>
+<script defer src="src/instruments.js?v=3.5"></script>
+<script defer src="src/weather.js?v=3.5"></script>
+<script defer src="src/wildlife.js?v=3.5"></script>
+<script defer src="src/commuters.js?v=3.5"></script>
+<script defer src="src/animals.js?v=3.5"></script>
+<script defer src="src/atmosphere.js?v=3.5"></script>
+<script defer src="src/events.js?v=3.5"></script>
+<script defer src="src/landscape.js?v=3.5"></script>
+<script defer src="src/departure.js?v=3.5"></script>
+<script defer src="src/controls.js?v=3.5"></script>
+<script defer src="src/mix.js?v=3.5"></script>
+<script defer src="src/desk.js?v=3.5"></script>
+<script defer src="src/district.js?v=3.5"></script>
+<script defer src="src/permanent-way.js?v=3.5"></script>
+<script defer src="src/bridges.js?v=3.5"></script>
+<script defer src="src/concourse.js?v=3.5"></script>
+<script defer src="src/vista.js?v=3.5"></script>
+<script defer src="src/world.js?v=3.5"></script>
+<script defer src="src/cab.js?v=3.5"></script>
+<script defer src="src/service.js?v=3.5"></script>
+<script defer src="src/emergency.js?v=3.5"></script>
+<script defer src="src/main.js?v=3.5"></script>
 </body></html>

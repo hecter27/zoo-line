@@ -28,12 +28,13 @@ function horizon(g,w,h,mode,rand){
 let seedTexture=null,oceanTexture=null;
 function seedlings(){
   if(!seedTexture)seedTexture=ctex(256,256,(g,w,h)=>{
-    g.fillStyle='#daead8';g.fillRect(0,0,w,h);
+    g.fillStyle='#b6cda7';g.fillRect(0,0,w,h);
     for(let y=0;y<256;y+=8)for(let x=0;x<256;x+=8){
-      g.fillStyle='#637c49';g.fillRect(x,y,6,2);g.fillStyle='#b5d248';g.fillRect(x,y-2,6,2);
+      const r=.5+.5*Math.sin(2.311*x+y);
+      g.fillStyle='#4c6f3e';g.fillRect(x+r,y,6,4);g.fillStyle='#95b858';g.fillRect(x+1,y-2*r,5,3);
     }
   },true);
-  return seedTexture;
+  seedTexture.repeat.set(2.5,2.5);return seedTexture;
 }
 function rippleTexture(){
   if(!oceanTexture){
@@ -80,7 +81,7 @@ const THEME=(()=>{ const KINDS=['coast','paddy','mountain','onsen','lake','cape'
     g.rotation.set(-Math.PI/2,0,rotY(mid)); g.position.copy(c); g.receiveShadow=true; G.add(g); return g; };
   const R=(()=>{ let s=12345; return ()=>((s=s*16807%2147483647)/2147483647); })();
   const roofPrism=(()=>{ const g=new THREE.CylinderGeometry(0.72,0.72,1,3,1); g.rotateZ(Math.PI/2); g.rotateX(Math.PI/2); g.scale(1,0.55,1); g.translate(0,0.18,0); return g; })();
-  const coneTree=new THREE.ConeGeometry(1,1,9), hill=new THREE.IcosahedronGeometry(1,1);
+  const coneTree=new THREE.ConeGeometry(1,1,9), hill=new THREE.SphereGeometry(1,16,10);
   // houses: a body and a pitched roof, as two instanced meshes
   const houses=(list,wall,roof)=>{ const B=[],Rf=[],cw=[],cr=[]; list.forEach(([s,lat,w,d,h,ry])=>{ B.push(mtx(s,lat,h/2,w,h,d,ry)); Rf.push(mtx(s,lat,h,w*1.12,h*0.55,d*1.12,ry)); cw.push(C2(wall[Math.floor(R()*wall.length)])); cr.push(C2(roof[Math.floor(R()*roof.length)])); });
     inst(countryHouse,new THREE.MeshStandardMaterial({map:SURFACES.streets,roughness:0.85}),B,true,cw); inst(roofPrism,new THREE.MeshStandardMaterial({roughness:0.7,flatShading:true}),Rf,true,cr); };
@@ -99,7 +100,7 @@ const THEME=(()=>{ const KINDS=['coast','paddy','mountain','onsen','lake','cape'
       const boats=[]; for(let i=0;i<5;i++) boats.push(mtx(z.a+R()*L,60+R()*300,0.5,3,1.2,8,R()*3)); inst(unit,std('#f2f0ea',0.6),boats); }
     if(z.kind==='paddy'){ ground(z,'#6f8f48',-500,500,0.008);
       const P2=[], cols=[]; for(let s=z.a;s<z.b;s+=22) for(const side of [-1,1]) for(let j=0;j<10;j++){ const lat=side>0?28+j*22:-16-j*22; P2.push(mtx(s+11,lat-side*0,0.05,20,0.06,20)); cols.push(C2(['#9ec4cc','#a8ccd0','#7fae6a','#94bcc4'][Math.floor(R()*4)])); }
-      inst(unit,new THREE.MeshStandardMaterial({map:seedlings(),roughness:0.30,metalness:0.1,envMapIntensity:1.2}),P2,false,cols);
+      inst(unit,new THREE.MeshStandardMaterial({map:seedlings(),roughness:0.69,metalness:0,envMapIntensity:.26}),P2,false,cols);
       const ridge=[]; for(let s=z.a;s<z.b;s+=22) for(const side of [-1,1]) for(let j=0;j<11;j++){ const lat=side>0?17+j*22:-5-j*22; ridge.push(mtx(s,lat,0.14,0.9,0.3,22)); ridge.push(mtx(s+11,lat+side*11,0.14,22,0.3,0.9)); } inst(unit,std('#5f8a3e',0.95),ridge,false);
       const fh=[]; for(let s=z.a+60;s<z.b-60;s+=160+R()*120){ const side=R()<0.5?-1:1; fh.push([s,side*(60+R()*120),9,7,3.6,R()]); } houses(fh,['#e8e0d0','#d8ccb4'],['#2a2c30','#3a3c40']);
       hills(z,-1,'#5a7a5a',140); hills(z,1,'#5f7f5c',150); }
@@ -183,7 +184,7 @@ const tb=ta+300; z.tunnel=[ta,tb]; }
     const lamp=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,1.8,12),new THREE.MeshStandardMaterial({color:0xfff4c0,emissive:0xffe080,emissiveIntensity:0.9})); lamp.position.y=19; lh.add(lamp);
     const cap=new THREE.Mesh(new THREE.ConeGeometry(1.8,1.8,12),lr); cap.position.y=20.8; lh.add(cap); }
   // keep street traffic out of the mountains, the paddies' far side, and off the water
-  const killTraffic=s=>{ const zn=zoneAt(s); return zn&&(zn.kind==='mountain'||zn.kind==='coast'||zn.kind==='lake'||zn.kind==='cape'); };
+  const killTraffic=s=>{ const zn=zoneAt(s); return zn&&(zn.kind==='paddy'||zn.kind==='mountain'||zn.kind==='coast'||zn.kind==='lake'||zn.kind==='cape'); };
   let lastT=0; function update(t){ const dt=Math.min(0.1,Math.max(0,t-lastT)); lastT=t; sprites.forEach(q=>{ q.sp.position.y=q.y0+((t*0.6+q.ph)%4); q.sp.material.opacity=0.35*(1-((t*0.6+q.ph)%4)/4); }); act(t,dt); }
   return {Z,zoneAt,update,killTraffic,ACT}; })();
 { const ut4=updateTraffic; updateTraffic=function(dt,p){ ut4(dt,p); THEME.update(performance.now()/1000); }; }

@@ -45,7 +45,7 @@ function frame(now){ requestAnimationFrame(frame);
       if(cineT>REPLAY+9.5){ camMode='cab'; resultT=Math.max(resultT,2.7);  } } }
   CAB.orient(dt);updateWorld(); sky.position.copy(camera.position); sunSpr.position.copy(camera.position).addScaledVector(sunDir,Q_LOW?415:770);
   sun.position.copy(camPos).addScaledVector(sunDir,280); P(pos+40,0,0,sun.target.position); sun.target.updateMatrixWorld(); updateLight(now); NIGHT_FX.update(); RAIN.update(dt);
-  ATM.tick(dt);
+  ATM.tick(dt); VISTA.tick(dt);
   renderer.autoClear=false; renderer.clear(); if(ebCine){ updateEB(dt); const ex=renderer.toneMappingExposure; renderer.toneMappingExposure=ebScene.userData.exposure||ex; renderer.render(ebScene,ebCam); renderer.toneMappingExposure=ex; drawEBHud(); return; } CAB.mirror(now);renderer.render(scene,camera); CAB.render(now); drawCab(); samplePerformance(now); }
 updatePools(0); drawPeople(0);
 const menu=document.getElementById('intro');

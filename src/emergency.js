@@ -15,6 +15,57 @@ const SALOON=(()=>{
     g.fillStyle='#fff5d6';g.font='bold 58px '+FONT_ZH;g.fillText('海の休日',20,82);
     g.font='23px '+FONT_ZH;g.fillText('環海線　白浜へ。',23,122);g.fillStyle='#d9e8db';g.font='bold 16px Arial';g.fillText('K A N K A I    R A I L W A Y',22,226);
   }
+  function decal(priority){
+    // Print both signs once. Station names and numbers follow the timetable.
+    return new THREE.MeshBasicMaterial({toneMapped:false,map:ctex(384,288,(g,w,h)=>{
+      const colour=priority?'#174777':'#0f594e';
+      g.fillStyle='#f8f6ea';g.fillRect(0,0,w,h);
+      g.fillStyle=colour;g.fillRect(0,0,w,86);
+      g.textAlign='center';g.fillStyle='#fff';g.font='bold 44px '+FONT_ZH;
+      g.fillText(priority?'優先席':'環海線',w/2,49);
+      g.font='bold 21px Arial';g.fillText(priority?'Priority Seats':'KANKAI LINE',w/2,76);
+      g.lineCap='round';g.lineJoin='round';
+      const line=(col,size,...points)=>{
+        g.beginPath();for(let i=0;i<points.length;i+=2)g.lineTo(points[i],points[i+1]);
+        g.strokeStyle=col;g.lineWidth=size;g.stroke();
+      };
+      const circle=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();};
+      if(priority){
+        for(let j=0;j<4;j++){
+          const x=19+j*89;
+          g.fillStyle='#dfe9f2';g.fillRect(x,101,79,122);
+          circle(x+32,121,12,colour);
+          line(colour,17,x+28,145,x+25,177,x+53,177,x+59,209);
+          line('#ce732d',6,x+10,154,x+10,190,x+42,190);
+          if(!j){line(colour,7,x+29,145,x+50,161,x+64,158);line(colour,4,x+63,158,x+70,212);}
+          if(j===1){circle(x+53,144,10,colour);line(colour,8,x+26,147,x+42,162,x+56,151);}
+          if(j===2)circle(x+40,160,13,colour);
+          if(j===3){line(colour,6,x+52,128,x+71,208,x+65,128);line(colour,7,x+29,142,x+40,153,x+63,146);}
+        }
+        g.fillStyle=colour;g.font='bold 25px '+FONT_ZH;g.fillText('お席をお譲りください',192,263);
+      }else{
+        const x=i=>44+74*(i<5?i:9-i);
+        line('#188a71',11,x(0),128,365,128,365,219,x(9),219);
+        STATIONS.forEach((st,i)=>{
+          const y=i<5?128:219;
+          circle(x(i),y,23,colour);circle(x(i),y,19,'#fff');
+          g.fillStyle=colour;g.font='bold 23px Arial';g.fillText(('0'+(i+1)).slice(-2),x(i),y+8);
+          g.font='bold 21px '+FONT_ZH;g.fillText(st.name,x(i),y+49,69);
+        });
+      }
+    })});
+  }
+  function hills(g,w,h){
+    g.fillStyle='#ffe0aa';g.fillRect(0,0,w,h);
+    g.fillStyle='#e35e37';g.beginPath();g.arc(396,77,58,0,6.29);g.fill();
+    for(let j=0;j<4;j++){
+      g.beginPath();g.moveTo(0,h);
+      for(let x=0;x<=w;x+=4)g.lineTo(x,h*.5+28*j+Math.cos(x*.012-j)*39+Math.sin(.18*x)*3);
+      g.lineTo(w,h);g.fillStyle=['#efab66','#b56036','#663539','#203438'][j];g.fill();
+    }
+    g.fillStyle='#543838';g.font='bold 54px '+FONT_ZH;g.fillText('湯ノ花温泉',19,68);
+    g.fillStyle='#fffde9';g.font='bold 20px Arial';g.fillText('YUNOHANA   /   KANKAI LINE',20,232);
+  }
   function display(){
     const g=led.image.getContext('2d');
     g.fillStyle='#10202c';g.fillRect(0,0,768,128);g.fillStyle='#eeb445';g.fillRect(2,2,12,124);
@@ -72,13 +123,20 @@ const SALOON=(()=>{
     const fabric=ctex(128,128,(g,w,h)=>{
       g.fillStyle='#949ba0';g.fillRect(0,0,w,h);
       for(let x=0;x<130;x+=4){g.fillStyle='#dbe2d6';g.fillRect(x,0,1,128);g.fillStyle='#696777';g.fillRect(0,x,128,1);}
+      for(let y=0;y<128;y+=32)for(let x=0;x<128;x+=16){
+        g.fillStyle='#fddcb05e';g.fillRect(x+4+(y%64?7:0),y+5,4,7);
+        g.fillStyle='#293e5664';g.fillRect(x+5,y+18,7,3);
+      }
     },true);
-    fabric.repeat.set(4,4);
+    fabric.repeat.set(2,2);
     const lounge=lam(0x346b8d,{map:fabric}),priority=lam(0xbb584b,{map:fabric});
     const pad=PM.roundBox(.483,.108,.447,.043),back=PM.roundBox(.118,.565,.447,.048);
     const seatGroups=[[],[]];
     led=ctex(768,128,()=>{});screen=new THREE.MeshBasicMaterial({map:led,toneMapped:false});
     const scenery=new THREE.MeshBasicMaterial({map:ctex(512,256,poster),toneMapped:false,side:THREE.DoubleSide});
+    const autumn=new THREE.MeshBasicMaterial({map:ctex(512,256,hills),toneMapped:false,side:THREE.DoubleSide});
+    const signs=[decal(true),decal(false)],placard=new THREE.PlaneGeometry(.39,.2925);
+    const bag=PM.roundBox(.276,.258,.503,.042);
     const bench=[-4.774,0,4.774];
     for(const sd of [-1,1]){
       const wall=sd*1.455;
@@ -101,11 +159,34 @@ const SALOON=(()=>{
           const b=part(shell,back,0xffffff,sd*1.358,.735,z+.456*i,0,0,-sd*.086);b.updateMatrix();group.push(b.matrix);shell.remove(b);
         }
         for(let j=0;j<6;j++)pipe(sd*(1.025+j*.075),1.878,z,.009,3.29,Math.PI/2);
+        box(sd*1.011,1.891,z,.032,.046,3.37,chrome,metal);
+        if(z<=0){
+          const base=z+(sd===1?-.702:.447);
+          part(shell,bag,sd===1?0x7b4d34:0x316560,sd*1.197,2.025,base);
+          for(const e of [-1,1]){
+            box(sd*1.197,2.024,base+.168*e,.282,.266,.025,0x372d2a);
+            box(sd*1.051,2.04,base+.168*e,.011,.059,.032,0xc49c55,metal);
+            box(sd*1.171,2.171,base+.073*e,.027,.044,.02,dark);
+          }
+          box(sd*1.171,2.196,base,.027,.02,.158,dark);
+        }
         for(const edge of [-1,1]){
           box(sd*1.194,.594,z+1.65*edge,.581,1.188,.061,white);
-          pipe(sd*.899,1.14,z+1.65*edge,.021,2.27);
+          const face=z+1.65*edge;
+          box(sd*1.194,1.19,face,.581,.028,.078,steel,metal);
+          box(sd*1.184,.17,face,.551,.31,.072,steel,metal);
+          for(let j=0;j<4;j++)box(sd*1.185,.201+j*.028,face,.431,.012,.079,dark);
+          box(sd*1.185,.673,face,.544,.012,.066,0x718782);
+          if(edge===1&&z<=0){
+            box(sd*1.147,.968,face+.033,.408,.312,.012,0x82918f);
+            plane(placard,signs[sd<0?0:1],sd*1.147,.968,face+.042);
+          }
+          pipe(sd*.899,1.14,face,.021,2.27);
+          for(const y of [.472,1.179,1.88])pipe(sd*.899,y,face,.029,.059);
+          if(red)box(sd*.898,1.373,face,.051,.304,.051,0xf1ac36);
+          box(sd*.955,1.879,face,.162,.035,.04,steel,metal);
           pipe(sd*.927,1.14,z+.683*edge,.016,2.29);
-          plane(new THREE.PlaneGeometry(.907,.304),scenery,sd*1.408,2.04,z+edge*.83,-sd*Math.PI/2);
+          plane(new THREE.PlaneGeometry(.907,.304),edge*sd===1?scenery:autumn,sd*1.408,2.04,z+edge*.83,-sd*Math.PI/2);
         }
       }
       for(const f of DOOR_F){
@@ -116,6 +197,9 @@ const SALOON=(()=>{
           box(sd*1.386,1.014,centre,.046,2.028,.644,0x9da6a4,metal);
           box(sd*1.359,1.365,centre,.029,.806,.452,dark);
           plane(new THREE.PlaneGeometry(.39,.741),glass,sd*1.334,1.37,centre,-sd*Math.PI/2);
+          box(sd*1.342,1.02,z+e*.016,.028,2.027,.033,dark);
+          box(sd*1.337,.896,centre,.021,.039,.63,chrome,metal);
+          box(sd*1.352,.118,centre,.046,.159,.64,steel,metal);
           box(sd*1.343,.486,z+e*.049,.018,.911,.062,0xf3b93c);
         }
         box(sd*1.249,.007,z,.439,.01,1.334,0xfcca49);
@@ -134,7 +218,13 @@ const SALOON=(()=>{
     }
     for(const z of [-7.6,-5.32,-2.9,.13,3.2]){
       for(const sd of [-1,1])box(sd*.376,2.259,z,.012,.225,.012,dark);
-      plane(new THREE.PlaneGeometry(.788,.328),scenery,0,2.054,z);
+      if(z===.13||z===-5.32){
+        box(0,2.08,z,1.17,.238,.083,dark);
+        box(0,1.963,z,1.172,.016,.087,steel,metal);
+        plane(new THREE.PlaneGeometry(1.11,.194),screen,0,2.08,z+.045);
+      }else plane(new THREE.PlaneGeometry(.788,.328),z===-2.9?autumn:scenery,0,2.054,z);
+      box(0,2.345,z,.46,.026,1.374,0xc9c6bd);
+      for(let i=-6;i<=6;i++)box(0,2.329,z+i*.091,.39,.007,.021,0x696c68);
     }
     for(const [parts,mat] of [[shell,new THREE.MeshLambertMaterial({vertexColors:true})],[metal,new THREE.MeshPhongMaterial({vertexColors:true,shininess:54,specular:0x666666})],[lit,new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false})]]){
       room.add(new THREE.Mesh(bakeGroup(parts),mat));
@@ -279,7 +369,7 @@ function drawEBHud(){
   ink(g,txt('請握緊扶手','手すりにおつかまりください'),x+57,y+32,10,'#ffccaf','left',600,115);
   ink(g,Math.round(v*3.6)+' km/h',x+248,y+23,14,'#fff','right');
   const by=H-LY.bottom-42;
-  ink(g,txt('乘客舒適度','乗り心地')+'   '+Math.floor(comfort)+'%',x,by,16,comfortColor(comfort),'left');
+  ink(g,'乗り心地   '+Math.floor(comfort)+'%',x,by,16,comfortColor(comfort),'left');
   enamel(g,x,by+16,149,4,2,'#4b5057');if(comfort>0)enamel(g,x,by+16,comfort*1.49,4,2,comfortColor(comfort));
   ink(g,txt('輕觸返回駕駛艙','タップで運転台へ'),LY.right-12,by+7,12,'#fff','right');g.restore();
 }

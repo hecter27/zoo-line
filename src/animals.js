@@ -9,7 +9,7 @@ function loft(st,seg,base,paint,jit,crisp=false){ const pos=[],cols=[],rings=[];
     for(let k=0;k<seg;k++){ const an=k/seg*Math.PI*2+Math.PI/seg, j=1+(jit==null?0.022:jit)*Math.sin(i*7.3+k*3.1)*Math.cos(i*2.1+k*5.7);
       ring.push(new THREE.Vector3(q[4]||0,q[1],q[0]).addScaledVector(sd,Math.cos(an)*q[2]*j).addScaledVector(u2,Math.sin(an)*q[3]*j)); } rings.push(ring); }
   let RI=0; const tri=(A,Bv,Cv)=>{ const cen=A.clone().add(Bv).add(Cv).multiplyScalar(1/3), n=new THREE.Vector3().subVectors(Bv,A).cross(new THREE.Vector3().subVectors(Cv,A)).normalize();
-    const c=(paint?paint(cen,n,b,RI):b).clone().multiplyScalar(0.98+0.028*Math.abs(Math.sin(cen.x*41+cen.y*29+cen.z*37)));
+    const c=(paint?paint(cen,n,b,RI):b).clone().multiplyScalar(0.991+0.012*Math.abs(Math.sin(cen.x*41+cen.y*29+cen.z*37)));
     for(const v of [A,Bv,Cv]){ pos.push(v.x,v.y,v.z); cols.push(c.r,c.g,c.b); } };
   for(let i=0;i<rings.length-1;i++){ RI=i; for(let k=0;k<seg;k++){ const A=rings[i][k],Bv=rings[i][(k+1)%seg],D=rings[i+1][k],E=rings[i+1][(k+1)%seg]; tri(A,D,Bv); tri(Bv,D,E); } } RI=-1;
   for(const [ri,dir] of [[0,-1],[rings.length-1,1]]){ const r=rings[ri], cen=r.reduce((m,v)=>m.add(v),new THREE.Vector3()).multiplyScalar(1/seg);
@@ -66,13 +66,32 @@ const hoof=(dark,h)=>(c,n,b)=>c.y<h?col(dark):b;
 function kit(G){ const add=(g,m)=>{ const o=new THREE.Mesh(g,m||MAT); o.castShadow=o.receiveShadow=true; G.add(o); return o; };
   return { body:(st,base,paint,seg,jit)=>add(loft(st,Math.max(14,seg||14),base,paint,jit)),
     leg:(x,pts,base,paint,seg,crisp)=>{ const [pz,py]=pts[0], g=new THREE.Bone(); g.position.set(x,py,pz); G.add(g);
-      g.userData.start=py;g.userData.type=pts[pts.length-1][1]>py?"upper":"lower";const geo=loft(pts.map(([z,y,r,ry])=>[z-pz,y-py,r,ry||r*1.1,0]),Math.max(10,seg||10),base,paint?(c,n,b,i)=>paint(c.clone().add(g.position),n,b,i):null,.009,crisp);
+      g.userData.start=py;g.userData.type=pts[pts.length-1][1]>py?"upper":"lower";const profile=pts.map(([z,y,r,ry])=>[z-pz,y-py,r,ry||r*1.1,0]);
+      const geo=loft(G.userData.softPaws?curvedSpine(profile):profile,Math.max(10,seg||10),base,paint?(c,n,b,i)=>paint(c.clone().add(g.position),n,b,i):null,.009,crisp);
       const o=new THREE.Mesh(geo,MAT); if(G.userData.paws&&py>.09&&g.userData.type==='lower')kneeFlex(o,pz>0,py);o.castShadow=o.receiveShadow=true; g.add(o); (G.userData.legs=G.userData.legs||[]).push({g,front:pz>0,y:py}); return o; },
     cone:(c,r,h,x,y,z,rx,rz,sg)=>{ const o=add(new THREE.ConeGeometry(r,h,sg||4),new THREE.MeshStandardMaterial({color:col(c),flatShading:true,roughness:0.8})); o.position.set(x,y,z); o.rotation.set(rx||0,0,rz||0); return o; },
     blob:(c,r,x,y,z,sx,sy,sz)=>{ const o=add(new THREE.SphereGeometry(r,G.userData.detail?18:10,G.userData.detail?12:7),new THREE.MeshStandardMaterial({color:col(c),flatShading:true,roughness:0.8})); o.position.set(x,y,z); o.scale.set(sx||1,sy||1,sz||1); return o; },
-    eye:(x,y,z,r)=>{ const o=add(new THREE.SphereGeometry((r||0.02)*1.15,9,6),new THREE.MeshStandardMaterial({color:0x111111,roughness:0.3,flatShading:true})); o.position.set(x*1.08,y,z+.22*r);
-      o.userData.lid=y; o.scale.set(1,.84,.94);const glint=add(new THREE.IcosahedronGeometry(r*.255,0),new THREE.MeshBasicMaterial({color:0xfff8ee}));
-      glint.userData.lid=y;glint.position.set(x*1.08+.44*r*Math.sign(x),y+.44*r,z+1.14*r);return o; } }; }
+    eye:(x,y,z,r=.02)=>{
+      // Construct a tear rim, an iris and two pinpoints on the same blink
+      // rig. Turn the cornea outwards on animals with lateral vision.
+      const sd=Math.sign(x),kind=G.userData.species;
+      const reptile=['croc','raptor','stego','trike','trex','brachio'].includes(kind);
+      const yaw=sd*(reptile?.94:kind==='rhino'?.76:.46);
+      const c=Math.cos(yaw),sn=Math.sin(yaw);
+      function ring(tone,a,b,d,ox,oy,oz,n=10){
+        const o=add(new THREE.SphereGeometry(1,n,6),new THREE.MeshStandardMaterial({color:col(tone)}));
+        o.position.set(x*1.08+r*(c*ox+sn*oz),y+oy*r,z+r*(.22+c*oz-sn*ox));
+        o.scale.set(a*r,b*r,d*r);o.rotation.y=yaw;o.userData.lid=y;
+        if(oz>.9)o.userData.gaze=[c*r*.237,-sn*r*.237];
+        return o;
+      }
+      const eye=ring(0x231b15,1.39,1.09,1.01,0,0,0,12);
+      ring(reptile?0xce893b:0x975b35,1.088,.909,.47,0,0,.62,12);
+      ring(0x060a0e,kind==='croc'?.237:.666,.772,.263,0,.04,.923,12);
+      ring(0xfaf9f3,.213,.176,.123,-.28,.39,1.084,7);
+      ring(0xc2dded,.092,.083,.061,.35,.218,1.137,6);
+      return eye;
+    } }; }
 const quadLegs=(K,xs,fz,hz,top,h,r,base,paint,long)=>{for(const x of xs){const L=long||1;
   if(!long&&r<=.055){
     const a=r/.04;
@@ -227,11 +246,19 @@ SP.shibaDriver=K=>{
   K.body([[.126,.9,.028,.01],[.138,.864,.016,.009],[.133,.762,.026,.009],[.123,.735,.002,.004]],'#15545a',null,8,0);
   for(const side of [-1,1]){
     ell(K,'#2b3e58',.077*side,.81,.107,.039,.137,.016,-side*.48);
-    ell(K,gold,.118*side,.908,.068,.048,.006,.021,-side*.2);
+    ell(K,'#0c152a',.127*side,.915,.032,.061,.012,.052,-side*.2);
+    for(let i=0;i<3;i++)ell(K,gold,(.129+i*.012)*side,.926-i*.0025,.038,.004,.005,.046,-side*.2);
+    ell(K,gold,.088*side,.934,.04,.009,.006,.009);
+    ell(K,'#f3f1d9',.041*side,.886,.12,.021,.051,.006,-side*.51);
+    ell(K,'#0e1d2b',.088*side,.632,.086,.051,.018,.006,-side*.095);
+    ell(K,'#253754',.088*side,.64,.091,.05,.014,.006,-side*.095);
+    ell(K,gold,.087*side,.636,.098,.005,.005,.004);
     K.leg(side*.072,[[0,.46,.066],[0,.31,.059],[.008,.233,.05],[.002,.067,.047],[.02,.041,.052],[.098,.034,.047]],navy,(p,n,b)=>p.y<.072?col(pitch):b,10);
   }
   for(let y=.535;y<.77;y+=.066)ell(K,gold,0,y,.112,.012,.012,.007);
   ell(K,gold,-.106,.776,.106,.041,.012,.005);
+  ell(K,'#274153',-.106,.776,.109,.036,.009,.004);
+  ell(K,gold,0,.78,.147,.022,.003,.003);
   for(const sd of [1,-1]){
     const sleeve=K.leg(sd*.173,[[0,.89,.056],[.01,.8,.05],[.025,.71,.045],[.038,.615,.039],[.044,.597,.039],[.05,.585,.037],[.057,.544,.042],[.07,.51,.03]],navy,(c,n,b)=>c.y<.585?col('#ffffff'):c.y<.617&&c.y>.596?col(gold):b,10);
     const lKit=kit(sleeve.parent);
@@ -284,18 +311,26 @@ function companion(kind,K){
     rabbit:[.117,.323,.128,.103,'#9d7960','#ecd6ba',.18,.077,-.103,.044]
   }[kind];
 
-  K.body([[back-w*.94,hip,.018,.046],[back-w*.67,hip+.02,w*.76,w*.86],[back,hip+.03,w,w*1.12],
+  const coat=(profile,paint,seg=16)=>K.body(curvedSpine(profile),c,paint,seg,.004);
+  coat([[back-w*.94,hip,.018,.046],[back-w*.67,hip+.02,w*.76,w*.86],[back,hip+.03,w,w*1.12],
     [back*.44,hip+.023,w*.94,w*1.05],[fore*.63,hip+.032,w,w*1.23],[fore,hip+.045,w,w*1.16],
-    [fore+.042,y-hr*.62,w*.86,w*.86],[z,y,hr*.62,hr*.61]],c,(p,n,base)=>{
+    [fore+.042,y-hr*.62,w*.86,w*.86],[z,y,hr*.62,hr*.61]],(p,n,base)=>{
     const k=smooth((-n.y+.21*n.z+.1)*1.24);
     const a=base.clone().lerp(col(b),k);
+    if(kind==='dog'||kind==='wolf'){
+      const saddle=smooth((p.y-hip+.01)/w)*smooth((fore-p.z)/w);
+      a.multiplyScalar(1-saddle*(kind==='dog'?.16:.35));
+    }
     if(kind==='cat'&&n.y>-.38)a.multiplyScalar(.86+.23*Math.sin(p.z*69+n.y*4));
     return a;
-  },14,.008);
-  if(kind==='shiba')K.body([[-.26,.4,.031,.03],[-.332,.484,.046,.051],[-.323,.544,.057,.053],[-.249,.581,.058,.058],[-.209,.548,.043,.046],[-.231,.512,.011,.027]],c,belly(b,0),12);
+  },18);
+  if(kind==='shiba')coat([[-.26,.4,.031,.03],[-.332,.484,.046,.051],[-.323,.544,.057,.053],[-.249,.581,.058,.058],[-.209,.548,.043,.046],[-.231,.512,.011,.027]],belly(b,0));
   else if(kind==='rabbit'){K.blob(b,.041,0,.207,-.228);}
-  else if(kind==='cat')K.body([[-.24,.31,.022,.024],[-.328,.356,.022,.023],[-.388,.472,.018,.019],[-.37,.525,.017,.016],[-.33,.536,.008,.01]],c,stripes('#403935',73,.31));
-  else K.body([[back,hip+.061,w*.45,w*.48],[back-w,hip+.021,w*.59,w*.54],[back-w*1.81,hip-.092,w*.66,w*.64],[back-w*2.7,hip-.146,w*.52,w*.53],[back-w*3.27,hip-.169,.013,.022]],c,(p,n,a)=>kind==='fox'&&p.z<back-w*2.45?col(b):a,10);
+  else if(kind==='cat')coat([[-.24,.31,.022,.024],[-.328,.356,.022,.023],[-.388,.472,.018,.019],[-.37,.525,.017,.016],[-.33,.536,.008,.01]],stripes('#403935',73,.31));
+  else coat([[back,hip+.061,w*.45,w*.48],[back-w,hip+.021,w*.59,w*.54],[back-w*1.81,hip-.092,w*.66,w*.64],[back-w*2.7,hip-.146,w*.52,w*.53],[back-w*3.27,hip-.169,.013,.022], [back-w*3.41,hip-.176,.006,.008]],(p,n,a)=>{
+    const end=smooth(((back-p.z)/w-2.06)*1.17);
+    return a.clone().lerp(col(b),end*(kind==='fox'?1:.45)).multiplyScalar(.94+.09*n.y);
+  });
   if(kind==='rabbit'){
     for(const x of [-.061,.061]){
       K.leg(x,[[-.1,.156,.056],[-.018,.064,.043],[-.04,.028,.028],[.051,.018,.022]],c);
@@ -319,7 +354,11 @@ function curvedSpine(spine){
   const out=[];
   for(let i=1;i<spine.length;i++){
     const a=spine[Math.max(0,i-2)],b=spine[i-1],c=spine[i],d=spine[Math.min(spine.length-1,i+1)];
-    out.push(b,b.map((v,j)=>.5625*(v+c[j])-.0625*(a[j]+d[j])));
+    out.push(b,b.map((v,j)=>{
+      const mid=.5625*(v+c[j])-.0625*(a[j]+d[j]);
+      // Do not overshoot the soles or invert a taper at a narrow tip.
+      return clamp(mid,Math.min(v,c[j]),Math.max(v,c[j]));
+    }));
   }
   out.push(spine[spine.length-1]);return out;
 }
@@ -354,6 +393,9 @@ function wildlifeBody(kind,K){
         [[0,1,1.32],[-.36,.8,1.15],[-.51,.61,.82],[-.07,.37,.64],[.1,.17,.59]]:
         [[0,1,1.49],[.61,.78,1.35],[.79,.59,.96],[-.19,.32,.69],[-.11,.17,.58]];
       const p=chain.map(([a,b,c])=>[z+radius*a,hip*b,radius*c]);
+      // Tuck a rounded shoulder inside the torso at the pivot. The limb
+      // can swing through the full stride without exposing a flat end cap.
+      p.unshift([z,hip+.105,radius*.38],[z,hip+.065,radius*1.01]);
       p.push([z+.009,.083,.062],[z+.024,.052,.074,.053],[z+.071,.043,.082,.043],[z+.112,.035,.061,.033],[z+.139,.031,.029,.02]);
       const legPaint=(v,n,b)=>{
         if(v.y<.02)return col('#3d3027');
@@ -361,7 +403,7 @@ function wildlifeBody(kind,K){
         if(kind==='lion')return col('#b98648');
         return paint?paint(v,n,b):b;
       };
-      return K.leg(x,p,base,legPaint,8);
+      return K.leg(x,p,base,legPaint,12);
     },
     blob(c,r,x,cy,cz,...scale){if((kind==='penguin'&&cy<.1)||cz<z-d*.8)K.blob(c,r,x,cy,cz,...scale);},
     body(st,base,paint,seg,jit){
@@ -420,7 +462,15 @@ const markings={
   `
 };
 function patternedBody(kind,source){
-  const pattern=markings[kind];if(!pattern)return;
+  const plate=['trike','trex','brachio','raptor','stego','rhino','hippo','elephant'].includes(kind);
+  const pattern=markings[kind]||(plate?`
+    vec2 hide=vec2(p.x*.91+p.z,p.y*.92+p.x*.23)*${['hippo','elephant','rhino'].includes(kind)?31:19}.;
+    hide.x+=.5*floor(hide.y)+.23*sin(hide.y*.78);
+    float scute=length(fract(hide)-.5);
+    float scale=.79+.23*smoothstep(.6,.72,1.-scute);
+    base*=mix(1.,scale,${['hippo','elephant','rhino'].includes(kind)?.41:.87});
+  `:null);
+  if(!pattern)return;
   const o=source.children.find(m=>m.isMesh);
   if(!o)return;
   const mat=o.material.clone();
@@ -447,16 +497,17 @@ const templates=new Map();
 function bakeTo(parent){ const meshes=parent.children.filter(o=>o.isMesh); if(meshes.length<2) return; const pos=[],nor=[],cols=[],lids=[];
   meshes.forEach(m=>{ m.updateMatrix(); let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone(); g.applyMatrix4(m.matrix); if(!g.attributes.normal) g.computeVertexNormals();
     const P=g.attributes.position, N=g.attributes.normal, C=g.attributes.color, mc=m.material.color||new THREE.Color(1,1,1);
-    if(m.userData.lid!=null)lids.push([pos.length/3,P.count,m.userData.lid]);
+    if(m.userData.lid!=null)lids.push([pos.length/3,P.count,m.userData.lid,m.userData.gaze]);
     for(let i=0;i<P.count;i++){ pos.push(P.getX(i),P.getY(i),P.getZ(i)); nor.push(N.getX(i),N.getY(i),N.getZ(i)); if(C&&m.material.vertexColors) cols.push(C.getX(i),C.getY(i),C.getZ(i)); else cols.push(mc.r,mc.g,mc.b); }
     parent.remove(m); });
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
   if(lids.length){
-    const b=g.attributes.position.clone();
-    for(const [start,n,y] of lids)for(let j=start;j<start+n;j++){
+    const b=g.attributes.position.clone(),look=b.clone();
+    for(const [start,n,y,shift] of lids)for(let j=start;j<start+n;j++){
       b.setY(j,y+.02*(b.getY(j)-y));b.setZ(j,b.getZ(j)-.002);
+      if(shift){look.setX(j,look.getX(j)+shift[0]);look.setZ(j,look.getZ(j)+shift[1]);}
     }
-    g.morphAttributes.position=[b];
+    g.morphAttributes.position=[b,look];
   }
   const o=new THREE.Mesh(g,lids.length?flexible:MAT);o.castShadow=o.receiveShadow=true;parent.add(o);
 }
@@ -472,9 +523,18 @@ function build(kind,opt={}){
     if(kind==='shibaDriver')source.userData.detail=true;
     source.userData.paws=['shiba','dog','fox','wolf','cat','rabbit','deer','horse','zebra','tiger','lion','panda','bear','giraffe'].includes(kind);
     if(citizen)COMMUTERS.dress(opt.variant,K,kit,bakeTo);
-    else if(opt.distant||!WILD.data[kind])SP[kind](K);
+    else if(opt.distant||!WILD.data[kind]){
+      // Animals without a portrait keep their long muzzles and jaws.
+      // Interpolate the main spine but keep horns, plates and teeth rigid.
+      source.userData.species=kind;
+      const draw=K.body;
+      if(!opt.distant)K.body=(pts,base,paint,n,jitter)=>draw(
+        pts.length>4&&pts.every(a=>a.length===4)&&!paint?curvedSpine(pts):pts,
+        base,paint,Math.max(n||0,18),jitter??.007);
+      SP[kind](K);
+    }
     else if(headSizes[kind])wildlifeBody(kind,K);
-    else companion(kind,K);
+    else {source.userData.softPaws=true;companion(kind,K);}
     const limbs=source.userData.legs||[];
     if(K.head)source.add(K.head);
     bakeTo(source);limbs.forEach(l=>bakeTo(l.g));
@@ -497,10 +557,7 @@ function build(kind,opt={}){
 function pose(root,mode,ph){
   const Q=root.userData.lp,bi=Q.G.userData.biped,walk=mode==='walk',u=2*Math.PI*ph;
   const now=performance.now();
-  if(Q.eyes){
-    const d=(now*.001+Q.t*4.7)%(3.41+Q.t*2.2);
-    Q.eyes.morphTargetInfluences[0]=Math.max(0,1-Math.abs(d-.13)/.095);
-  }
+  WILD.express(Q,now,walk);
   if(Q.variant!==undefined)return COMMUTERS.stride(Q,walk,u,now);
   Q.legs.forEach((l,i)=>{
     const ear=Q.kind==='rabbit'&&i>3;
@@ -527,7 +584,7 @@ function pose(root,mode,ph){
   Q.G.scale.y=Q.k*(1+.004*Math.sin(breath));
   Q.G.rotation.z=walk?.017*Math.sin(u):.004*Math.sin(breath*.6);
   if(Q.head){
-    const scan=Math.sin(breath*.58)*.105+.055*Math.sin(breath*1.19);
+    const scan=Math.sin(breath*.58)*.11+.062*Math.sin(breath*1.19)+.063*Math.tanh(Math.sin(breath*1.81)*4);
     Q.head.rotation.y=mode==='point'?.12:Q.kind==='elephant'?scan*.54:scan+(Q.look||0);
     Q.head.rotation.x=mode==='point'?.04*Math.sin(u):walk?.035*Math.sin(2*u):.026*Math.sin(breath);
     Q.head.rotation.z=walk?-.015*Math.sin(u):.023*Math.sin(.74*breath);

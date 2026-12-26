@@ -49,6 +49,13 @@ const EMU=(()=>{
       boxAt(1.472*side,3.748,0,.065,.065,CAR_L,edge);
       boxAt(1.472*side,3.698,0,.042,.021,CAR_L,light);
       boxAt(1.443*side,1.006,0,.088,.096,CAR_L,belt);
+      // Rain channel and HVAC louvres share the baked car hardware.
+      boxAt(side*1.326,3.921,0,.041,.058,CAR_L,steel);
+      for(const z of type==='exp'?[-4,4]:[-5.5,5.5]){
+        boxAt(side*1.054,4.24,z,.026,.238,2.73,edge);
+        for(let i=-2;i<=2;i++)boxAt(side*1.073,4.24+i*.045,z,.029,.017,2.76,steel);
+        for(const a of [-1,1])boxAt(side*1.081,4.24,z+a*.702,.026,.255,.038,light);
+      }
       for(const b of [-6.9,6.9]){
         boxAt(side*1.135,.55,b,.2,.16,2.79,0x363b3f);
         for(const a of [-1,1]){
@@ -70,14 +77,39 @@ const EMU=(()=>{
         boxAt(side*1.387,2.912,e*(L+.026),.072,1.54,.106,edge);
         boxAt(side*.904,1.738,e*(L+.039),.64,.258,.088,0x242a30);
         boxAt(side*.904,1.592,e*(L+.087),.63,.03,.062,steel);
-        boxAt(side*.931,1.74,e*(L+.09),.328,.142,.043,front?0xfffae7:0xac2022);
-        boxAt(side*1.14,1.74,e*(L+.09),.073,.139,.037,0xcc472c);
+        const face=(x,y,d,w,h,th,c,angle=0)=>boxAt(side*x,y,e*(L+d),w,h,th,c,0,angle*side);
+        // Pantograph-style paired wiper arms, offset from the glass.
+        face(.622,2.211,.043,1.229,.044,.046,belt);
+        face(.311,2.232,.068,.135,.076,.082,edge);
+        for(const offset of [0,.052])face(.492+offset,2.335,.094,.028,.428,.028,belt,-1.04);
+        face(.754,2.436,.126,.898,.035,.03,0x151a1d,.098);
+        face(.754,2.454,.13,.655,.009,.032,steel,.098);
+        face(.678,2.442,.143,.064,.05,.022,edge);
+        face(.897,1.737,.09,.54,.192,.024,steel);
+        face(.897,1.737,.103,.502,.167,.013,belt);
+        for(const x of [.757,.916])face(x,1.74,.118,.136,.12,.032,front?0xfffae7:0x635451);
+        face(1.073,1.74,.116,.099,.114,.028,front?0x8a211c:0xff2418);
+        for(let i=0;i<3;i++)face(.924,1.514-i*.048,.021,.544,.023,.026,edge);
+        face(.896,.869,.316,.862,.454,.089,0x757f85);
+        face(.891,.675,.357,.856,.065,.061,edge);
+        face(1.221,.893,.364,.028,.31,.031,steel);
+        face(.376,1.054,.323,.106,.096,.155,steel);
+        const points=[[.372,1.055,.388],[.326,.89,.441],[.463,.671,.412],[.646,.758,.397],[.648,.947,.376]];
+        const hose=new THREE.CatmullRomCurve3(points.map(([x,y,d])=>new THREE.Vector3(x*side,y,(L+d)*e)));
+        group.add(new THREE.Mesh(new THREE.TubeGeometry(hose,10,.03,6,false),paint.get(belt)));
+        face(.644,.955,.388,.075,.083,.065,side>0?0xd4a248:0x9d332a);
+
         boxAt(side*1.021,.787,e*(L+.276),.54,.323,.196,0x555d60);
         boxAt(side*.465,.842,e*(L+.327),.095,.482,.106,belt,0,side*.236);
       }
     }
     if(front||tail){
       const e=front?1:-1;
+      boxAt(0,1.035,e*(L+.726),.439,.312,.103,edge);
+      boxAt(0,1.035,e*(L+.791),.356,.243,.052,belt);
+      boxAt(-.081,1.034,e*(L+.835),.117,.158,.073,steel);
+      boxAt(.105,1.043,e*(L+.825),.079,.172,.055,0x171c20);
+      boxAt(0,.845,e*(L+.615),.323,.066,.25,steel);
       boxAt(0,3.768,e*(L+.013),2.81,.087,.15,edge);
       boxAt(0,2.898,e*(L+.035),.053,1.028,.047,0x34404b);
       boxAt(0,1.207,e*(L+.159),2.644,.056,.161,belt);
@@ -122,6 +154,9 @@ const EMU=(()=>{
       boxAt(.874,3.391,z,.144,.05,1.36,0xfffbe7);
       for(const e of [-1,1]){
         boxAt(1.372,2.082,z+e*.709,.2,2.024,.085,0x606462);
+        boxAt(1.338,2.078,z+e*.762,.039,1.762,.035,light);
+        boxAt(1.324,2.221,z+e*.784,.05,.417,.054,0xedb244);
+        boxAt(1.177,2.907,z+e*.959,.157,.045,.527,steel);
         boxAt(1.217,2.02,z+e*.953,.068,1.787,.541,0xddd6c2);
         boxAt(-.55,2.154,z+e*.908,.045,2.055,.045,0xb7b7aa);
         boxAt(-.39,2.981,z+e*.443,.034,.386,.031,light);
@@ -156,9 +191,27 @@ const EMU=(()=>{
       vestibule.needsUpdate=true;
       for(const [name,m] of Object.entries(fleet)){
         const t=types[name];
-        for(const end of [m.front,m.tail])paint(end.map,2,g=>{
-          g.drawImage(img,4,5,760,502,t.mask?10:16,t.mask?39:53,t.mask?236:224,t.mask?107:84);
-        });
+        // Register the face and the emitting pixels on the same LED grid.
+        for(const end of [m.front,m.tail]){
+          for(const lit of [false,true])paint(lit?end.emissiveMap:end.map,2,g=>{
+            const y=t.mask?15:29;
+            if(!lit){
+              const top=t.mask?39:53;
+              g.drawImage(img,4,5,760,502,t.mask?10:16,top,t.mask?236:224,t.mask?107:84);
+              const glaze=g.createLinearGradient(0,top,0,top+103);
+              glaze.addColorStop(0,'#8ec4ea3a');glaze.addColorStop(.62,'#21354112');glaze.addColorStop(1,'#071621ad');
+              g.fillStyle=glaze;g.fillRect(17,top,222,t.mask?106:84);
+              g.fillStyle='#bddaf416';
+              for(const x of [19,138]){g.beginPath();g.moveTo(x,top);g.lineTo(x+34,top);g.lineTo(x+82,top+82);g.lineTo(x+67,top+82);g.fill();}
+              g.fillStyle='#26323b';g.fillRect(14,y-1,45,22);g.fillRect(62,y-1,132,25);
+            }else{g.fillStyle='#000';g.fillRect(0,0,256,53);}
+            g.fillStyle=lit?'#000':'#080e10';g.fillRect(15,y,43,20);g.fillRect(63,y,130,23);
+            g.textAlign='center';g.fillStyle=lit?'#ef7b14':'#efab41';
+            g.font='bold 13px monospace';g.fillText('1742M',36,y+15,40);
+            g.font='bold 18px '+FONT_ZH;g.fillText(t.dest,128,y+18,125);
+            g.fillStyle='#00000050';for(let i=1;i<22;i+=2)g.fillRect(63,y+i,130,.5);
+          });
+        }
         function windows(g,lights){
           if(lights){g.fillStyle='#000';g.fillRect(0,0,1024,200);}
           let left=25.6,index=0;
@@ -170,20 +223,48 @@ const EMU=(()=>{
               const odd=index++%2;
               g.drawImage(img,odd?774:6,odd?6:518,756,500,x,39,w,h);
               g.fillStyle=lights?'rgba(0,0,0,.26)':'rgba(17,36,53,.31)';g.fillRect(x,39,w,h);
+              if(!lights){
+                g.fillStyle='#b6d5eb26';g.beginPath();g.moveTo(x+w*.09,39);g.lineTo(x+w*.34,39);
+                g.lineTo(x+w*.72,39+h);g.lineTo(x+w*.615,39+h);g.fill();
+                g.strokeStyle='#101b22';g.lineWidth=2;g.strokeRect(x,39,w,h);
+                g.fillStyle='#dae4e4';g.fillRect(x,40+h,w,.9);
+              }
               if(t.mask){g.fillStyle='#171f24';g.fillRect(x+w/2-.86,39,1.72,h);}
             }
             left=edge+83.584;
           }
+          for(const x of [248,692]){
+            g.fillStyle=lights?'#000':'#2a3438';g.fillRect(x,7,82,16);
+            g.fillStyle='#080c10';g.fillRect(x+2,8,78,14);
+            g.fillStyle=lights?'#db6617':'#ffb748';g.font='bold 12px '+FONT_ZH;
+            g.textAlign='center';g.fillText(t.dest,x+41,19,74);g.textAlign='left';
+          }
         }
         paint(m.side.map, name==='local'?2:1,g=>{
+          for(let i=0;i<184;i++){
+            g.fillStyle=i%3?'#37444b0d':'#fff4e131';g.fillRect(0,i,1024,.55);
+          }
+          for(const d of t.doors){
+            const x=d*1024;
+            for(const sign of [-1,1]){
+              g.fillStyle='#666e73';g.fillRect(x+35*sign,19,1,167);
+              g.fillStyle='#eff6f0';g.fillRect(x+35*sign+1,19,1,167);
+              g.fillStyle='#f6f6ee';g.fillRect(x+sign*13-8,83,16,9);
+              g.fillStyle='#af321d';g.fillRect(x+sign*13-8,83,16,3);
+              g.fillStyle='#d09732';g.fillRect(x+sign*2,25,1,158);
+            }
+            g.fillStyle='#1f3039';g.fillRect(x-.8,20,1.6,167);
+          }
           windows(g,false);
+          g.fillStyle='#536368';g.fillRect(0,179,1024,1);
+          g.fillStyle='#ffffffa5';g.fillRect(0,180,1024,1.3);
           g.fillStyle='#205e91';g.fillRect(192,50,33,13);
           g.fillStyle='#fff';g.font='bold 9px '+FONT_ZH;g.fillText('優先席',195,60);
         });
         paint(m.side.emissiveMap,1,g=>windows(g,true));
       }
     };
-    img.src='assets/detail/railcar.webp?v=3.4';
+    img.src='assets/detail/railcar.webp?v=3.5';
   }
   let leaves,interiors;
   function slide(cars,show,f){
@@ -192,11 +273,19 @@ const EMU=(()=>{
         const grad=g.createLinearGradient(0,0,w,0);
         for(const [a,b] of [[0,'#52585a'],[.06,'#c0cacb'],[.67,'#e2e5e2'],[.96,'#98a3a6'],[1,'#2c3338']])grad.addColorStop(a,b);
         g.fillStyle=grad;g.fillRect(0,0,w,h);
-        g.fillStyle='#18262c';g.fillRect(15,27,98,156);g.fillStyle='#586b73';g.fillRect(21,33,86,144);
-        g.fillStyle='#354950';g.fillRect(21,104,86,73);g.fillStyle='#e0e4e2';g.fillRect(24,126,38,22);
-        g.fillStyle='#c7552d';g.fillRect(25,127,36,6);g.fillStyle='#148466';g.fillRect(0,176,128,39);
-        g.fillStyle='#12594d';g.fillRect(0,214,128,7);g.fillStyle='#ffc458';g.fillRect(5,4,4,376);
-        g.fillStyle='#5b6063';g.fillRect(0,372,128,12);
+        for(let i=0;i<h;i+=2){g.fillStyle=i%6?'#43515b12':'#fffcf343';g.fillRect(0,i,w,1);}
+        // Window gasket, reflected sky, safety decal and matching waist stripe.
+        g.fillStyle='#18262c';g.fillRect(16,51,96,163);
+        const sky=g.createLinearGradient(0,55,0,208);
+        for(const [p,c] of [[0,'#233943'],[.32,'#708896'],[.6,'#354951'],[1,'#172733']])sky.addColorStop(p,c);
+        g.fillStyle=sky;g.fillRect(21,56,86,153);
+        g.fillStyle='#e4ffff22';g.beginPath();g.moveTo(21,56);g.lineTo(60,56);g.lineTo(105,196);g.lineTo(92,196);g.fill();
+        g.fillStyle='#f4f2e3';g.fillRect(30,161,68,34);g.fillStyle='#be4227';g.fillRect(30,161,68,13);
+        g.font='bold 10px '+FONT_ZH;g.fillStyle='#fff';g.fillText('ドアに注意',38,172);
+        g.fillStyle='#3c4142';g.font='bold 8px Arial';g.fillText('CAUTION',46,186);
+        g.fillStyle='#1f9a78';g.fillRect(0,227,128,39);g.fillStyle='#16614c';g.fillRect(0,266,128,6);
+        for(const x of [3,120]){g.fillStyle='#f3b944';g.fillRect(x,6,4,363);}
+        g.fillStyle='#4e5a60';g.fillRect(0,366,w,18);g.fillStyle='#bbc1be';g.fillRect(0,368,w,3);
       });
       leaves=IM(new THREE.PlaneGeometry(DOOR_HALF+.009,2.041).rotateY(Math.PI/2),phong(0xffffff,0x838688,38,{map:tex}),cars.length*8,false,false);
       interiors=IM(new THREE.PlaneGeometry(3.36,2.315).rotateY(Math.PI/2),

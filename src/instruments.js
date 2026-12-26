@@ -15,7 +15,7 @@ function paintSky(m){ const c=skyTex.image.getContext('2d'), w=skyTex.image.widt
     const cg=c.createLinearGradient(0,h*0.44,0,h*0.5); cg.addColorStop(0,'rgba(255,170,90,0)'); cg.addColorStop(1,'rgba(255,170,90,0.22)'); c.fillStyle=cg; c.fillRect(0,h*0.44,w,h*0.06); skyTex.needsUpdate=true; return; }
   if(m==='rain'){ for(let k=0;k<60;k++){ const cx=r()*w, cy=h*(0.1+r()*0.38), rw=120+r()*260; const g2=c.createRadialGradient(cx,cy,0,cx,cy,rw); g2.addColorStop(0,'rgba(110,116,122,0.5)'); g2.addColorStop(1,'rgba(110,116,122,0)'); c.fillStyle=g2; c.fillRect(cx-rw,cy-rw,rw*2,rw*2); } skyTex.needsUpdate=true; return; }
   const shade2=m==='day'?[206,214,228]:[200,150,130];
-  for(let k=0;k<30;k++){ const cx=r()*w, cy=h*(0.24+r()*0.22), cw=50+r()*170, ch=cw*(0.32+r()*0.22);
+  for(let k=0;k<8;k++){ const cx=r()*w, cy=h*(0.24+r()*0.22), cw=50+r()*170, ch=cw*(0.32+r()*0.22);
     for(const off of [0,w,-w]){ if(cx+off<-cw||cx+off>w+cw) continue;
       for(let j=0;j<26;j++){ const px=cx+off+(r()-0.5)*cw, u=r(), py=cy-u*ch, rr=cw*(0.10+r()*0.16)*(1-u*0.35);
         const col=u>0.45?cloudCol:u>0.2?[(cloudCol[0]+shade2[0])/2,(cloudCol[1]+shade2[1])/2,(cloudCol[2]+shade2[2])/2]:shade2;
@@ -50,7 +50,7 @@ function drawCab(){ if(FIN.on)return; const g=hx; g.textBaseline='alphabetic'; g
   drawDesk(g); drawStopGauge(g); drawPops(g); SHIFT.guidance(g);
   if(state==='stopped'&&result&&resultT>2.6){ const rows=[['停止誤差',(result.err>=0?'+':'')+result.err.toFixed(0)+' cm'],['定時誤差',(result.late>=0?'+':'')+result.late.toFixed(1)+' 秒']];
     const r=result.ride,signed=n=>(n>0?'+':'')+n;
-    if(r)rows.push([txt('乘客舒適度','乗り心地')+'  '+txt('最低','最低')+' '+r.minimum+'%',signed(r.points)+txt(' 分  ',' 点  ')+signed(r.seconds)+' 秒',r.grade>0?'#12654e':r.grade<0?'#ac392a':'#68491c']);
+    if(r)rows.push(['乗り心地  最低 '+r.minimum+'%',signed(r.points)+' 点  '+signed(r.seconds)+' 秒',r.grade>0?'#12654e':r.grade<0?'#ac392a':'#68491c']);
     for(const q of [...result.bonus,...result.pen]){
       if(q[3]==='comfort')continue;
       rows.push([q[0],(q[1]?signed(q[1])+' 点   ':'')+signed(q[2])+' 秒',q[2]>0?'#1f7a4a':'#b8201a']);

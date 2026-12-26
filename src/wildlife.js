@@ -2,7 +2,7 @@
 const SURFACES=(()=>{
   const loader=new THREE.TextureLoader(),tex={};
   for(const key of ['coats','fauna','portraits','neighbours','interiors','streets','shopfronts','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
-    const t=loader.load('assets/detail/'+key+'.webp?v=3.4');
+    const t=loader.load('assets/detail/'+key+'.webp?v=3.5');
     t.encoding=THREE.sRGBEncoding;
     const atlas=['coats','fauna','portraits','neighbours','interiors','streets','shopfronts'].includes(key);
     if(!atlas)t.wrapS=t.wrapT=THREE.RepeatWrapping;
@@ -28,10 +28,10 @@ const WILD=(()=>{
     bear:[7,260,22,473,245,211,88,334,.63,0x684531,0x946943],
     tiger:[8,258,9,493,242,205,87,351,.39,0xb56c32,0xf2e8d8],
     lion:[9,261,14,488,232,174,82,315,.48,0xb67d43,0xe2c494],
-    deer:[10,257,65,419,127,197,97,347,.66,0xac794d,0xe7cfae],
-    horse:[11,257,15,491,115,158,112,397,.68,0x965431,0x65402d],
+    deer:[10,257,65,419,146,197,97,347,.66,0xac794d,0xe7cfae],
+    horse:[11,257,15,491,154,158,112,397,.68,0x965431,0x65402d],
     zebra:[12,259,6,506,193,147,155,411,.77,0xcfc7af,0x473f39],
-    giraffe:[13,255,4,479,184,135,165,320,.7,0xb9834f,0xe7c189],
+    giraffe:[13,255,4,479,213,135,165,320,.7,0xb9834f,0xe7c189],
     kangaroo:[14,256,8,466,213,156,134,335,.58,0xac6840,0xe7c59b],
     elephant:[15,258,4,504,241,202,178,370,.16,0x867d75,0x97887c],
     hippo:[16,255,7,498,254,105,170,251,.64,0x826254,0xa57c6f],
@@ -52,25 +52,64 @@ const WILD=(()=>{
       g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(.13*x+.04*y)*1.3,y+2+Math.random()*8);g.stroke();
     }
   },true,true);
+  // Calibrated to the centres and iris radii on the four 512 px portrait
+  // sheets. Each entry is [radius, aperture, iris tone, pupil aspect].
+  const optics=[
+    [23,.72,0,1],[31,.84,1,.44],[22,.83,0,1],[22,.71,.36,.58],[21,1.22,0,1],[23,.79,.39,1],
+    [17,.94,0,1],[16,.87,0,1],[24,.83,.46,1],[22,.76,.51,1],[19,.98,.04,1],[19,.84,.08,1],
+    [21,.88,0,1],[20,1.02,.02,1],[23,.91,0,1],[16,.78,.12,1],[17,.96,.22,1],[21,.92,.1,1],
+    [21,.89,.11,1],[21,.93,.02,1],[18,1.11,.1,1],[21,1.03,.06,1],[32,.82,1.63,.73],[21,1.13,0,1]
+  ];
+  // Render the tear line, iris fibres, two reflected light sources and the
+  // natural portrait together. No translucent eyeball meshes or extra draws.
+  const lensCode=`
+    vec2 uvEye=lens.xy;
+    float irisArea=0.;
+    float glimmer=0.;
+    if(abs(uvEye.x)<1.57 && abs(uvEye.y)<1.54 && lens.z>0.){
+      vec2 p=vec2(uvEye.x,uvEye.y*lens.z);
+      float r=length(p);
+      float aperture=length(uvEye*vec2(.84,1.02))+.081*uvEye.x*uvEye.x;
+      irisArea=(1.-smoothstep(.72,1.08,aperture))*(1.-smoothstep(.83,1.09,r));
+      float f=atan(p.y,p.x+.00001);
+      float ray=sin(42.*f+.76*sin(12.*f))*.074+sin(97.*f)*.03;
+      vec3 honey=mix(vec3(.245,.092,.027),vec3(.29,.348,.091),min(lens.w,1.));
+      honey=mix(honey,vec3(.154,.31,.365),max(0.,lens.w-1.));
+      vec3 radial=honey*(.57+.37*uvEye.y+ray+.26*sin(r*8.-3.));
+      float pupil=1.-smoothstep(.46,.59,length(p*vec2(1./slit,1.)));
+      vec3 iris=mix(radial,vec3(.003,.005,.009),pupil);
+      iris=mix(iris,vec3(.011,.008,.007),smoothstep(.76,.99,r));
+      diffuseColor.rgb=mix(diffuseColor.rgb,iris,irisArea*.71);
+      vec2 reflectAt=p+vec2(.23,.31)-clamp(normalize(vViewPosition).xy,vec2(-.7),vec2(.7))*.21;
+      float key=length(reflectAt*vec2(.89,1.23));
+      glimmer=irisArea*(1.16*(1.-smoothstep(.062,.192,key))+.17*exp(-6.*key*key)
+        +.69*(1.-smoothstep(.018,.081,length(reflectAt-vec2(.461,.112))))
+        +.082*exp(-88.*pow(abs(r-.76),2.))*smoothstep(.08,.53,p.y));
+    }`;
   const cache=new Map(),sunlight={value:1};
   const material=new THREE.MeshStandardMaterial({map:SURFACES.coats,roughness:.93,morphTargets:true,vertexColors:true,side:THREE.DoubleSide,envMapIntensity:.16});
   material.onBeforeCompile=s=>{
     s.uniforms.naturalLight=sunlight;s.uniforms.nap={value:nap};
-    s.vertexShader='attribute vec2 portraitData; varying vec2 hairMask; varying vec3 furCoord;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhairMask=portraitData;furCoord=position;');
-    s.fragmentShader='varying vec2 hairMask; varying vec3 furCoord; uniform float naturalLight; uniform sampler2D nap;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    s.vertexShader='attribute vec4 optics;attribute float pupilRatio;varying vec4 lens;varying float slit;attribute vec2 portraitData; varying vec2 hairMask; varying vec3 furCoord;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhairMask=portraitData;furCoord=position;lens=optics;slit=pupilRatio;');
+    s.fragmentShader='varying vec4 lens;varying float slit;varying vec2 hairMask; varying vec3 furCoord; uniform float naturalLight; uniform sampler2D nap;\n'+s.fragmentShader.replace('#include <color_fragment>',`
       vec2 fleece=vec2(furCoord.x+furCoord.z*.7,furCoord.y+.22*abs(furCoord.x));
       float grain=texture2D(nap,fleece*1.49).r;
       float tufts=texture2D(nap,fleece*.64).r;
       vec3 guardCoat=vColor.rgb*clamp(.99+1.32*(grain-.76)+.81*(tufts-.76),.54,1.45);
+      vec2 flow=fleece+vec2(.12*sin(fleece.y*4.),.26*abs(furCoord.x)*abs(furCoord.x));
+      float fibres=texture2D(nap,flow*vec2(3.42,1.41)).r;
       diffuseColor.rgb=mix(guardCoat,diffuseColor.rgb,hairMask.x);
+      diffuseColor.rgb*=1.+(fibres-.76)*(.68-.65*hairMask.y);
+      ${lensCode}
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
-      roughnessFactor=mix(.97,.69,hairMask.y);
+      roughnessFactor=mix(mix(.94,.57,hairMask.y),.24,irisArea);
     `).replace('#include <tonemapping_fragment>',`
       float nv=clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);
       float furEdge=pow(1.-nv,3.)*(1.-hairMask.y);
       vec3 baseCoat=diffuseColor.rgb;
       gl_FragColor.rgb=gl_FragColor.rgb*.54+naturalLight*(baseCoat*.25+vec3(1.,.62,.25)*furEdge*.32);
+      gl_FragColor.rgb+=glimmer*vec3(.93,.981,1.)*(.36+.74*naturalLight);
       #include <tonemapping_fragment>
     `);
   };
@@ -83,11 +122,25 @@ const WILD=(()=>{
   function sculpt(kind,hero){
     const [tile,mid,top,chin,wide,eye,sep,snout,reach,rust,cream]=data[kind];
     const cell=tile%6, narrow=kind==='horse'||kind==='deer'||tile===12||tile===13;
-    const P=[],UV=[],I=[],coat=[],mask=[],target=[];
+    const P=[],UV=[],I=[],coat=[],mask=[],target=[],lens=[],pupil=[],shift=[],mood=[],ears=[];
+    const [radius,aperture,tone,aspect]=optics[tile];
+    let face=true;
     const c1=C(rust),c2=C(cream),earC=C(kind==='cat'?0xcd9380:0x6a3926);
     const seg=hero?88:Q_LOW?32:46,rows=hero?62:Q_LOW?22:32;
     function v(x,y,z,px,py,c,a,gloss=0,blinkY=y){
       P.push(x,y,z);UV.push(((cell%3)*512+clamp(px,5,506))/1536,1-(Math.floor(cell/3)*512+clamp(py,5,506))/1024);
+      if(face&&z>0){
+        const dx=(Math.abs(px-mid)-sep)/radius,dy=(py-eye)/(radius*aperture);
+        lens.push(dx,dy,aperture,tone);pupil.push(aspect);
+        const orbit=Math.exp(-.21*(dx*dx+.85*dy*dy));
+        const cheek=Math.exp(-((Math.abs(x)-.39)**2*18+(py-snout-62)**2/1900));
+        const brow=Math.exp(-.39*dx*dx-.86*(dy+1.54)**2);
+        shift.push(x+.035*orbit,y-.004*orbit,z-.013*x*orbit);
+        mood.push(x+x*.026*cheek,y+.037*cheek+.043*brow,z+.024*cheek);
+      }else{
+        lens.push(8,8,0,tone);pupil.push(1);shift.push(x,y,z);mood.push(x,y,z);
+      }
+      ears.push(x,y,z);
       coat.push(c.r,c.g,c.b);mask.push(a,gloss);target.push(x,blinkY,z-.06*Math.abs(y-blinkY));
     }
     function grid(nx,ny,fn){
@@ -117,7 +170,8 @@ const WILD=(()=>{
       return {x,y,z,px,py,dy,dx,front,lid,nose};
     }
     grid(seg,rows,(u,t)=>{
-      const p=point(u,t),{x,y,z,px,py,dy,dx,front,lid,nose}=p;
+      // Spend most of the angular resolution on the muzzle and eyes.
+      const p=point(u+.043*Math.sin(2*Math.PI*u),t),{x,y,z,px,py,dy,dx,front,lid,nose}=p;
       const c=c1.clone().lerp(c2,smooth((-y-.025)*2.2)*smooth((front+.3)*1.64));
       // Continue the nape and cheek markings around the back of the head.
       if(tile===18||tile===19||tile===20||tile===23||tile===3||tile===0){
@@ -133,6 +187,7 @@ const WILD=(()=>{
       const close=smooth((54-Math.abs(dy))/22)*smooth((55-Math.abs(dx-sep))/17)*smooth(front*3);
       v(x,y,z,px,py,c,cover,smooth(Math.max(lid,nose*.81)),y+dy*1.67/(chin-top)*close);
     });
+    face=false;
     // Separate cupped pinnae. The front has a raised pale rim, the reverse
     // shares the guard coat and the dimensions follow the species.
     for(const side of [-1,1]){
@@ -151,6 +206,8 @@ const WILD=(()=>{
         const c=(kind==='panda'?C(0x191719):tile===18?C(0xffe6c1):c1.clone()).lerp(earC,floppy?0:inner*.84).multiplyScalar(1+.24*Math.cos(6*a));
         const px=floppy?32+xx*24:kind==='shiba'?67+xx*51:48+xx*24;
         v(x,y,z,px,floppy?73+341*t:136-t*129,c,floppy?.61:kind==='shiba'?inner*.91:0);
+        const f=t*t*(side<0?1:-.74);
+        ears[ears.length-3]+=.052*f;ears[ears.length-1]+=.144*f;
       });
     }
     // Anatomical extensions share the head's vertex buffer, UVs and pivot.
@@ -177,7 +234,7 @@ const WILD=(()=>{
           254+124*Math.sin(a),269+220*t,c1.clone().multiplyScalar(.8+.22*Math.cos(t*36.)),.76);
       });
     }
-    if(!hero){
+    if(!hero&&![15,16,17].includes(tile)){
       // Soft guard hairs wrap around the back of the skull. The short
       // whiskers use the muzzle surface as their root and follow head turns.
       let seed=29+tile;const r=()=>((seed=seed*16807%2147483647)/2147483647);
@@ -211,7 +268,7 @@ const WILD=(()=>{
       }
     }
     const g=new THREE.BufferGeometry();
-    for(const [key,buf,size] of [['position',P,3],['uv',UV,2],['color',coat,3],['portraitData',mask,2]])g.setAttribute(key,new THREE.Float32BufferAttribute(buf,size));
+    for(const [key,buf,size] of [['position',P,3],['uv',UV,2],['color',coat,3],['portraitData',mask,2],['optics',lens,4],['pupilRatio',pupil,1]])g.setAttribute(key,new THREE.Float32BufferAttribute(buf,size));
     g.setIndex(I);g.computeVertexNormals();
     // UV seams share a normal so a vertical crease never splits the nape.
     const normal=g.attributes.normal;
@@ -221,7 +278,7 @@ const WILD=(()=>{
       for(const i of [a,b])normal.setXYZ(i,n.x,n.y,n.z);
     }
     for(let i=0;i<=seg;i++){normal.setXYZ(i,0,1,0);normal.setXYZ(rows*(seg+1)+i,0,-1,0);}
-    g.morphAttributes.position=[new THREE.Float32BufferAttribute(target,3)];
+    g.morphAttributes.position=[target,shift,mood,ears].map(a=>new THREE.Float32BufferAttribute(a,3));
     const m=new THREE.Mesh(g,tile>=18?residents:tile>=12?extra:tile>=6?large:material);m.castShadow=true;m.receiveShadow=true;m.name='liveFace';
     return m;
   }
@@ -230,5 +287,19 @@ const WILD=(()=>{
     if(!cache.has(key))cache.set(key,sculpt(kind,hero));
     return cache.get(key).clone();
   }
-  return {head,data,sunlight,nap};
+  function express(q,time,walking){
+    const eye=q.eyes;
+    if(!eye?.morphTargetInfluences)return;
+    const m=eye.morphTargetInfluences,t=time*.001+q.t*9.7;
+    const cycle=3.13+q.t*2.42,p=t%cycle;
+    const lid=1-smooth(Math.abs(p-.12)/.104);
+    m[0]=Math.max(lid,q.t>.62?1-smooth(Math.abs(p-.421)/.086):0);
+    if(m.length<2)return;
+    const look=.46*Math.tanh(3*Math.sin(t*1.49))+.23*Math.sin(t*.62);
+    m[1]=clamp(look+(q.look||0)*1.3,-1,1);
+    if(m.length<4)return;
+    m[2]=.38+.28*Math.sin(t*1.88)+.26*(walking?1:0);
+    m[3]=Math.sin(2.96*t)*(.26+.74*Math.pow(Math.max(0,Math.sin(.81*t)),8));
+  }
+  return {head,data,sunlight,nap,express};
 })();
