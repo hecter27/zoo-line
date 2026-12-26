@@ -238,7 +238,7 @@ function buildCar(o){ const root=new THREE.Group(); const W=o.w||1.7, bev=0.05;
   // door seams and handles
   (o.doors||[]).forEach(x=>{ for(const sd of [-1,1]){ mesh(new THREE.BoxGeometry(0.012,o.doorH||0.62,0.004),mat('#1a1a1a',0.5),root,x,o.doorY||0.72,sd*(W/2+0.001)); mesh(new THREE.BoxGeometry(0.1,0.025,0.02),mat('#c8ccd0',0.3,0.8),root,x-0.18,o.handleY||0.88,sd*(W/2+0.008)); } });
   // wheel arches read as dark recesses
-  for(const wx of o.wheels){ for(const sd of [-1,1]){ const ar=mesh(new THREE.CylinderGeometry(o.wr+0.05,o.wr+0.05,0.06,20,1,false,0,Math.PI),mat('#0e0e0e',0.9),root,wx,o.wr+0.02,sd*(W/2-0.02)); ar.rotation.set(Math.PI/2,0,Math.PI/2); }
+  for(const wx of o.wheels){ for(const sd of [-1,1]){ const ar=mesh(new THREE.CylinderGeometry(o.wr+0.05,o.wr+0.05,0.026,18,1,false,-Math.PI/2,Math.PI),mat('#0e0e0e',0.9),root,wx,o.wr+0.02,sd*(W/2+.006)); ar.rotation.x=-Math.PI/2; }
     for(const sd of [-1,1]) wheel(root,wx,sd*(W/2-0.12),o.wr,0.2,o.rim); }
   (o.extras||[]).forEach(fn=>fn(root,paint,W));
   return root; }

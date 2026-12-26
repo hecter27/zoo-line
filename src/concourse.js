@@ -98,6 +98,7 @@
     .replace('#include <color_vertex>','#include <color_vertex>\nvColor.xyz=vec3(1.);');
   };
   for(const {side,edge,st,doors,wdt} of PLAT){
+    const accent=TERMINALS[st][0];
     const x=d=>edge+d*side,z0=-STATIONS[st].s-PLAT_FWD;
     const span=PLAT_BACK+PLAT_FWD,centre=z0+span/2,roof=span*.74,rz=centre-span*.05;
     const panel=(d,y,z,w,h,l,c,rx=0,rz=0)=>blocks.push([x(d),PLAT_Y+y,z,w,h,l,c,rx,0,rz]);
@@ -109,7 +110,7 @@
       panel(d,1.42,z,.233,2.721,.215,0x879598);
       panel(d-.118,1.476,z,.021,2.293,.179,0xadb4af);
       panel(d+.142,1.37,z+.15,.085,2.742,.085,steel);
-      panel(d,1.17,z,.25,.182,.24,0x197a69);
+      panel(d,1.17,z,.25,.182,.24,accent);
       panel(d,2.533,z,.49,.152,.343,black);
       panel(wdt/2,2.54,z,wdt-.52,.115,.185,steel);
       panel(d-.757,2.238,z,1.67,.092,.118,steel,0,-.446*side);
@@ -117,7 +118,7 @@
     }
     for(let z=z0+25;z<z0+span-8;z+=24){
       for(let i=-1.5;i<=1.5;i++){
-        const a=z+i*.546,colour=i===1.5?0x338c89:0x275779;
+        const a=z+i*.546,colour=i===1.5?0x587479:accent;
         chairs.push([x(3.37),PLAT_Y+.529,a,.5,.102,.497,colour]);
         chairs.push([x(3.597),PLAT_Y+.784,a,.119,.47,.497,colour,0,0,-.154*side]);
         panel(3.548,.918,a,.056,.061,.36,0x457c99);

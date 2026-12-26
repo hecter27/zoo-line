@@ -7,7 +7,6 @@ function envFromSky(){ try{ if(Q_LOW) return; skyTex.mapping=THREE.Equirectangul
       metalness:part==='side'?0.55:0.35,roughness:part==='side'?0.34:0.22,envMapIntensity:0.9}); swap.set(o,n); T[part]=n; } }
   const roofN=new THREE.MeshStandardMaterial({color:mRoof.color,metalness:0.6,roughness:0.45}); swap.set(mRoof,roofN);
   scene.traverse(o=>{ if(!o.isMesh) return; if(Array.isArray(o.material)) o.material=o.material.map(q=>swap.get(q)||q); else if(swap.has(o.material)) o.material=swap.get(o.material); });
-  for(const k in JIM) JIM[k].m.material=new THREE.MeshStandardMaterial({vertexColors:true,metalness:0.35,roughness:0.3,envMapIntensity:1.0});
   scNew.material=new THREE.MeshStandardMaterial({vertexColors:true,metalness:0.3,roughness:0.35}); }
 let CLOUDF=1;
 const NIGHT_FX=(()=>{ const head=new THREE.SpotLight(C(0xfff0d8),5,260,0.3,0.55,1.1); scene.add(head.target);

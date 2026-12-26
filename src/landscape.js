@@ -50,7 +50,7 @@ function rippleTexture(){
   return oceanTexture;
 }
 // ═══ themed scenery for the outer legs: coast, rice paddies, mountains with a tunnel, a hot-spring town, a lake, a cape ═══
-const THEME=(()=>{ const KINDS=['coast','paddy','mountain','onsen','lake','cape'], Z=[];
+const THEME=(()=>{ const machiya=[], KINDS=['coast','paddy','mountain','onsen','lake','cape'], Z=[];
   for(let k=3;k<9;k++) Z.push({k,kind:KINDS[k-3],a:STATIONS[k].s+70,b:STATIONS[k+1].s-PLAT_BACK-60});
   const zoneAt=s=>Z.find(z=>s>z.a&&s<z.b), V=new THREE.Vector3(), M4=new THREE.Matrix4(), ZERO=new THREE.Matrix4().makeScale(0,0,0), UP=new THREE.Vector3(0,1,0);
   const C2=h=>new THREE.Color(h).convertSRGBToLinear(), std=(c,r,o)=>new THREE.MeshStandardMaterial(Object.assign({color:C2(c),roughness:r==null?0.85:r},o||{}));
@@ -109,9 +109,9 @@ const THEME=(()=>{ const KINDS=['coast','paddy','mountain','onsen','lake','cape'
       let ta=z.a+L*0.4, best=1e9; for(let s0=z.a+260;s0<z.b-420;s0+=10){ const c=Math.abs(rotY(s0+300)-rotY(s0-200))+Math.abs(rotY(s0+120)-rotY(s0-200)); if(c<best){ best=c; ta=s0; } }
 const tb=ta+300; z.tunnel=[ta,tb]; }
     if(z.kind==='onsen'){ ground(z,'#7a6e5a',-300,300,0.008); hills(z,-1,'#3e5e36',90); hills(z,1,'#42623a',95);
-      const bathS=z.a+L*0.55; const mh=[]; for(let s=z.a+20;s<z.b-20;s+=11+R()*4) for(const side of [-1,1]){ if(side<0&&Math.abs(s-bathS)<24) continue; mh.push([s,side>0?24+R()*6:-12-R()*6,9,8,6.4+R()*1.6,0]); }
+      const bathS=z.a+L*0.55; const mh=machiya; for(let s=z.a+20;s<z.b-20;s+=11+R()*4) for(const side of [-1,1]){ if(nearXing(s)||side<0&&Math.abs(s-bathS)<24)continue; mh.push([s,side>0?25.17+R()*.33:-14.48-R()*.33,9,8,6.4+R()*1.6,0]); }
       houses(mh,['#6a4a32','#5a3e2a','#7a5a3a'],['#2a2c30','#34363a']);
-      const ln=[], lc=[]; mh.forEach(([s,lat])=>{ if(R()<0.6){ ln.push(mtx(s,lat>0?lat-4.6:lat+4.6,2.6,0.5,0.7,0.5)); } }); inst(new THREE.SphereGeometry(1,10,8),new THREE.MeshStandardMaterial({color:C2('#e83a2a'),emissive:C2('#c82010'),emissiveIntensity:0.9}),ln,false);
+      const ln=[]; mh.forEach(([s,lat])=>{ if(R()<0.6){ ln.push(mtx(s-1.66,lat>0?lat-4.86:lat+4.86,2.46,.122,.168,.122)); } }); inst(new THREE.SphereGeometry(1,10,8),new THREE.MeshStandardMaterial({color:C2('#e83a2a'),emissive:C2('#c82010'),emissiveIntensity:0.9}),ln,false);
       const ts=z.a+L*0.3, tor=[mtx(ts,-9,4.5,0.6,9,0.6),mtx(ts,21,4.5,0.6,9,0.6),mtx(ts,6,9.3,36,0.8,1.1),mtx(ts,6,8.2,32,0.5,0.7)]; inst(unit,std('#c8301e',0.6),tor);
       for(let i=0;i<14;i++){ const s=z.a+R()*L, lat=(R()<0.5?-1:1)*(20+R()*40); P(s,lat,3,V); const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffffff,transparent:true,opacity:0.35,depthWrite:false})); sp.position.copy(V); sp.scale.set(8,10,1); G.add(sp); sprites.push({sp,y0:V.y,ph:R()*6}); } }
     if(z.kind==='lake'){ ground(z,'#7a9a5a',16.6,26); water(z,26,1200,'#2a6a7a'); hills(z,1,'#5a7a6a',220);
@@ -128,8 +128,10 @@ const tb=ta+300; z.tunnel=[ta,tb]; }
     // waves: white foam lines rolling in toward the beach, with surfers riding the crest
     for(let i=0;i<14;i++){ const s=z.a+50+i*(L-100)/14+(R()-0.5)*30, len=55+R()*55, w=new THREE.Group(); G.add(w);
       ATM.breaker(w,len);
-      const surf=[]; const n=i<4?2:(R()<0.75?1:0); for(let k=0;k<n;k++){ const b=new THREE.Mesh(new THREE.SphereGeometry(1,14,8),std(['#f2c21a','#e85a4a','#3a8ae0','#f4f4f2'][Math.floor(R()*4)],0.4)); b.scale.set(1.5,0.08,0.45);
-        const an=animal(['shiba','dog','penguin','fox','cat'][Math.floor(R()*5)],1.1); const g=new THREE.Group(); g.add(b); an.position.y=0.06; an.rotation.y=-Math.PI/2; g.add(an); w.add(g); g.position.set(-0.6,1.15,n>1?(k-0.5)*len*0.45:(R()-0.5)*len*0.4); surf.push(g); }
+      const surf=[];
+      for(let k=0;k<(i%3?1:2);k++){
+        const rider=SURF.make(i,k);w.add(rider);surf.push(rider);
+      }
       ACT.push({type:'wave',w,s,len,ph:R(),surf}); }
     // shore break: a ribbon of tumbling foam along the waterline, and scattered whitecaps further out
     for(let s0=z.a;s0<z.b;s0+=60){ const m=new THREE.Mesh(new THREE.PlaneGeometry(60,3.8).rotateZ(Math.PI/2).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({map:ATM.foam,depthWrite:false,transparent:true,opacity:.86})); G.add(m); ACT.push({type:'swash',m,s:s0+30,ph:R()*6}); }
@@ -171,8 +173,7 @@ const tb=ta+300; z.tunnel=[ta,tb]; }
       const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.25,1.6,8),std('#f4f4f2',0.5)); neck.position.set(0,1.4,1.5); neck.rotation.x=-0.25; g.add(neck); const beak=new THREE.Mesh(new THREE.ConeGeometry(0.12,0.4,8),std('#f2a020',0.5)); beak.rotation.x=Math.PI/2; beak.position.set(0,2.1,1.85); g.add(beak);
       const a=animal(['rabbit','panda','penguin','cat','shiba','fox'][i%6],0.6); a.position.set(0,0.9,-0.3); g.add(a); ACT.push({type:'boat',g,s:z.a+R()*L,lat:45+R()*120,ph:R()*6}); } }
   function act(t,dt){ ACT.forEach(q=>{
-    if(q.type==='wave'){ const u=(t*0.07+q.ph)%1, lat=95-u*62; P(q.s,lat,0.05,q.w.position); q.w.rotation.y=rotY(q.s); const hh=0.35+0.65*Math.sin(Math.PI*Math.min(1,u*1.15)); q.w.scale.set(1,0.5+0.7*hh,1); q.w.position.y=0.02+0.4*hh;
-      q.surf.forEach((g,k)=>{ g.rotation.x=Math.sin(t*1.7+k)*0.12; g.position.y=.93+.074*Math.sin(t*2+k); }); }
+    if(q.type==='wave')SURF.wave(q,t);
     if(q.type==='swash'){ const u=Math.sin(t*0.9+q.ph); P(q.s,31.2+u*1.4,0.28,q.m.position); q.m.rotation.y=rotY(q.s); q.m.scale.x=0.7+0.5*(u*0.5+0.5); q.m.material.opacity=0.55+0.35*(0.5-0.5*u); }
     if(q.type==='tractor'){ const u=Math.sin(t*0.08+q.ph), s=q.s+u*45; P(s,q.lat,0,q.g.position); q.g.rotation.y=rotY(s)+(Math.cos(t*0.08+q.ph)>0?Math.PI:0); }
     if(q.type==='tiller'){ const u=Math.sin(t*0.06+q.ph), s=q.s+u*20; P(s,q.lat,0,q.g.position); q.g.rotation.y=rotY(s)+(Math.cos(t*0.06+q.ph)>0?Math.PI:0); LP.pose(q.f,'walk',(t*0.9)%1); }
@@ -184,9 +185,9 @@ const tb=ta+300; z.tunnel=[ta,tb]; }
     const lamp=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,1.8,12),new THREE.MeshStandardMaterial({color:0xfff4c0,emissive:0xffe080,emissiveIntensity:0.9})); lamp.position.y=19; lh.add(lamp);
     const cap=new THREE.Mesh(new THREE.ConeGeometry(1.8,1.8,12),lr); cap.position.y=20.8; lh.add(cap); }
   // keep street traffic out of the mountains, the paddies' far side, and off the water
-  const killTraffic=s=>{ const zn=zoneAt(s); return zn&&(zn.kind==='paddy'||zn.kind==='mountain'||zn.kind==='coast'||zn.kind==='lake'||zn.kind==='cape'); };
+  const killTraffic=s=>{ const zn=zoneAt(s); return zn&&(zn.kind==='onsen'||zn.kind==='paddy'||zn.kind==='mountain'||zn.kind==='coast'||zn.kind==='lake'||zn.kind==='cape'); };
   let lastT=0; function update(t){ const dt=Math.min(0.1,Math.max(0,t-lastT)); lastT=t; sprites.forEach(q=>{ q.sp.position.y=q.y0+((t*0.6+q.ph)%4); q.sp.material.opacity=0.35*(1-((t*0.6+q.ph)%4)/4); }); act(t,dt); }
-  return {Z,zoneAt,update,killTraffic,ACT}; })();
+  return {Z,zoneAt,update,killTraffic,ACT,machiya}; })();
 { const ut4=updateTraffic; updateTraffic=function(dt,p){ ut4(dt,p); THEME.update(performance.now()/1000); }; }
 // GROUNDFIX: the base ground is one 19 km quad; subdivide it so its depth stays precise at the driver's low angle
 { const p=ground.geometry.parameters; ground.geometry.dispose(); ground.geometry=new THREE.PlaneGeometry(p.width,p.height,8,120); }
@@ -296,42 +297,42 @@ const T2=(()=>{ const Z=k=>THEME.Z.find(z=>z.kind===k), UP=new THREE.Vector3(0,1
         add(p,g,u-i*2.4*Math.sign(sp),-13+(i%2?0.35:-0.35),{sp,ry:0,a,walk:true,y:0.03}); } } }
 
   // ═══ ONSEN: the old street — strollers with towels on their heads, a foot bath with bathers, a rickshaw ═══
+  // Old façades and the timber shells share the same chainage. The bath
+  // and rickshaws stay in the reserved plaza, never in the walking lanes.
   { const z=Z('onsen'), L=z.b-z.a, p=pool('onsen',300,60);
-    scene.children.forEach(gr=>{ if(!gr.isGroup||gr===G) return; gr.children.forEach(o=>{ if(!o.isInstancedMesh||o.count<=4) return; let ch=false; for(let i=0;i<o.count;i++){ o.getMatrixAt(i,M4); V.setFromMatrixPosition(M4); const s=-V.z; if(s<z.a-5||s>z.b+5) continue; const lat=V.x-tx(s), d=lat>18?3.5:lat<-7?-3.5:0; if(!d) continue; P(s,lat+d,V.y,V); M4.setPosition(V); o.setMatrixAt(i,M4); ch=true; } if(ch) o.instanceMatrix.needsUpdate=true; }); });
-    for(let i=0;i<64;i++){ const [g,a]=animal(pk(BEACH),1.1); settle(a); hat(g,a,R()<0.5?'towel':(R()<0.5?'straw':'cap')); const side=i%2; add(p,g,R()*300,side?18.6+R()*3.2:-6.2-R()*3.6,{sp:(R()<0.5?1:-1)*(0.6+R()*0.3),ry:0,a,walk:true}); }
-    // foot baths beside the street, every 300 m in the window
-    for(let j=0;j<2;j++){ const g=new THREE.Group(), u=60+j*150; const tub=new THREE.Mesh(unit,std('#6a4a32',0.8)); tub.scale.set(1.6,0.45,7); tub.position.y=0.22; g.add(tub); const w=new THREE.Mesh(unit,new THREE.MeshStandardMaterial({color:C2('#8ac8c8'),roughness:0.15})); w.scale.set(1.3,0.05,6.6); w.position.y=0.46; g.add(w);
+    const fixed=(g,offset,x,y,angle)=>{
+      const s=z.a+L*.55+offset;
+      P(s,x,y,g.position);g.rotation.y=rotY(s)+angle;
+      G.add(g);p.it.push({o:g,fixed:s});
+    };
+    for(let j=0;j<(Q_LOW?1:2);j++){ const g=new THREE.Group(); const tub=new THREE.Mesh(unit,std('#6a4a32',0.8)); tub.scale.set(1.6,0.45,7); tub.position.y=0.22; g.add(tub); const w=new THREE.Mesh(unit,new THREE.MeshStandardMaterial({color:C2('#8ac8c8'),roughness:0.15})); w.scale.set(1.3,0.05,6.6); w.position.y=0.46; g.add(w);
       const rf=new THREE.Mesh(unit,std('#2a2c30',0.7)); rf.scale.set(3.4,0.2,8.4); rf.position.y=2.8; g.add(rf); for(const dz of [-3.6,3.6]) for(const dx of [-1.4,1.4]){ const ps=new THREE.Mesh(unit,std('#5a3e2a')); ps.scale.set(0.15,2.7,0.15); ps.position.set(dx,1.35,dz); g.add(ps); }
       for(let i=0;i<5;i++){ const a=LP.build(pk(BEACH),{scale:0.85}); LP.pose(a,'sit',0); a.position.set(0.9,0.0,-2.6+i*1.3); a.rotation.y=-Math.PI/2; g.add(a); }
-      add(p,g,u,20.6,{ry:0}); }
+      fixed(g,j?6:-6,-12.1,.026,0); }
     for(let j=0;j<2;j++){ const g=new THREE.Group(); const cart=new THREE.Mesh(unit,std('#1a1a1a',0.5)); cart.scale.set(1.2,0.9,1.3); cart.position.set(0,1.1,-1.2); g.add(cart);
       const hood=new THREE.Mesh(unit,std('#b82a2a',0.6)); hood.scale.set(1.25,0.15,1.0); hood.position.set(0,2.1,-1.4); g.add(hood); for(const x of [-0.75,0.75]){ const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.75,0.75,0.08,16),std('#3a2a1a')); wh.rotation.z=Math.PI/2; wh.position.set(x,0.75,-1.2); g.add(wh); }
       const [pg,pa]=animal('shiba',0.95); pa.position.z=0.9; settle(pa); g.add(pg); const rd=LP.build(pk(['panda','cat','rabbit']),{scale:0.7}); LP.pose(rd,'sit',0); rd.position.set(0,1.0,-1.3); g.add(rd); hat(g,pa,'straw');
-      add(p,g,40+j*160,-9.6,{sp:0,ry:j?Math.PI:0}); } }
+      fixed(g,j?15:-15,-10.8,.031,j?Math.PI:0); } }
 
   // ═══ ONSEN 2: shopfronts on every machiya — lit shop, noren, lattice windows, signboards, banners, goods tables, red benches & parasols, queues ═══
-  { const z=Z('onsen'), p=pool('onsen',300,60), S=new THREE.Vector3(), Q=new THREE.Quaternion(), HS=[];
-    scene.children.forEach(gr=>{ if(!gr.isGroup||gr===G) return; gr.children.forEach(o=>{ if(!o.isInstancedMesh||o.geometry!==gr.children.find(c=>c.isInstancedMesh)?.geometry&&false) return; if(!o.isInstancedMesh) return;
-      for(let i=0;i<o.count;i++){ o.getMatrixAt(i,M4); M4.decompose(V,Q,S); const s=-V.z; if(s<z.a||s>z.b||Math.abs(S.x-9)>0.05||S.y<5.5||S.y>8.5||Math.abs(S.z-8)>0.05) continue; HS.push({s,lat:V.x-tx(s),h:S.y}); } }); });
-    const fa=[],fl=[],nr=[],nc=[],eave=[],pane=[],bar=[],tbl=[],good=[],gc=[],bench=[],pole=[],umb=[],nob=[],nobP=[]; const signs={};
+  { const p=pool('onsen',300,60),HS=THEME.machiya.map(([s,lat,w,d,h])=>({s,lat,h}));
+    const fa=[],fl=[],eave=[],pane=[],bar=[],tbl=[],good=[],gc=[],bench=[],pole=[],umb=[],nob=[],nobP=[]; const signs={};
     const SG=[['土産','#2a1a10','#f4e4c0'],['温泉饅頭','#9a2a1e','#ffffff'],['甘味処','#1e2a5a','#ffffff'],['旅館','#1a1a1a','#e8d090'],['湯','#2a4a8a','#ffffff'],['射的','#3a5a2a','#fff4c0'],['地酒','#3a2a1a','#ffffff'],['食事処','#5a3a1a','#ffe8b0'],['蕎麦','#1a1a1a','#ffffff']];
     const tex=(txt,bg,fg,w,h,vert)=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); g.fillStyle=bg; g.fillRect(0,0,w,h); g.strokeStyle=fg; g.lineWidth=6; g.strokeRect(8,8,w-16,h-16); g.fillStyle=fg;
       const F='"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","Noto Sans CJK JP",serif'; g.textAlign='center'; g.textBaseline='middle';
       if(vert){ const n=txt.length, fs=Math.min(w*0.62,(h-40)/n); g.font=`bold ${fs}px ${F}`; [...txt].forEach((ch,i)=>g.fillText(ch,w/2,20+fs*(i+0.5)+(h-40-fs*n)/2)); } else { const fs=Math.min(h*0.62,(w-40)/txt.length); g.font=`bold ${fs}px ${F}`; g.fillText(txt,w/2,h/2+2); }
       const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.anisotropy=4; return t; };
-    const NC=['#1e2a5a','#9a2a1e','#f2ede0','#2a4a3a','#5a2a4a'];
     HS.forEach((q,i)=>{ const d=q.lat>0?-1:1, F=q.lat+d*4.5, o=x=>F+d*x, ry=d>0?Math.PI/2:-Math.PI/2, s=q.s;
       fa.push(mtx(s,o(0.03),1.35,0.06,2.7,6.6)); fl.push(mtx(s,o(0.02),0.04,1.2,0.08,6.8));
-      nr.push(mtx(s,o(0.14),2.3,0.04,0.75,3.4)); nc.push(C2(NC[i%NC.length]));
       eave.push(mtx(s,o(0.85),3.15,1.8,0.14,8.6,0,0,d*0.22));
       for(const ds of [-2.1,2.1]){ pane.push(mtx(s+ds,o(0.03),q.h*0.66,0.05,1.3,2.2)); for(let b=0;b<6;b++) bar.push(mtx(s+ds-1.0+b*0.4,o(0.07),q.h*0.66,0.06,1.4,0.07)); bar.push(mtx(s+ds,o(0.07),q.h*0.66+0.7,0.06,0.08,2.3)); }
-      const k=SG[i%SG.length][0]; (signs[k]=signs[k]||[]).push(new THREE.Matrix4().compose(P(s,o(0.1),3.85,new THREE.Vector3()),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rotY(s)+ry,0,'YXZ')),new THREE.Vector3(4.2,0.95,1)));
+      const k=SG[i%SG.length][0]; (signs[k]=signs[k]||[]).push(new THREE.Matrix4().compose(P(s,o(0.28),3.85,new THREE.Vector3()),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rotY(s)+ry,0,'YXZ')),new THREE.Vector3(4.2,0.95,1)));
       if(i%2===0){ tbl.push(mtx(s-1.8,o(1.0),0.4,0.9,0.8,2.0)); for(let g2=0;g2<5;g2++){ good.push(mtx(s-2.6+g2*0.4,o(1.0),0.9,0.5,0.18,0.32)); gc.push(C2(pk(['#f4e8d0','#e85a4a','#f2c21a','#8ac85a','#d8a0c0']))); } }
-      if(i%3===1){ const bs=s+2.2; bench.push(mtx(bs,o(2.0),0.45,0.9,0.1,2.0)); pole.push(mtx(bs+1.1,o(2.6),1.4,0.06,2.8,0.06)); umb.push(mtx(bs+1.1,o(2.6),2.8,1.6,0.45,1.6)); }
+      if(i%3===1){ const bs=s+2.2; bench.push(mtx(bs,o(2.0),0.45,0.9,0.1,2.0)); pole.push(mtx(bs+1.1,o(2.39),1.4,0.06,2.8,0.06)); umb.push(mtx(bs+1.1,o(2.39),2.8,1.6,0.45,1.6)); }
       if(i%3===2){ nobP.push(mtx(s+3.6,o(1.4),1.6,0.06,3.2,0.06)); nob.push(new THREE.Matrix4().compose(P(s+3.6,o(1.42),1.75,new THREE.Vector3()),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rotY(s)+ry,0,'YXZ')),new THREE.Vector3(0.6,2.2,1))); }
       q.d=d; q.F=F; });
     inst(unit,new THREE.MeshStandardMaterial({color:C2('#3a2414'),emissive:C2('#c8781e'),emissiveIntensity:0.55,roughness:0.9}),fa,null,false); inst(unit,std('#4a3a2a',0.9),fl,null,false);
-    inst(unit,new THREE.MeshStandardMaterial({roughness:0.9}),nr,nc,false); inst(unit,std('#34363a',0.7),eave);
+    inst(unit,std('#34363a',0.7),eave);
     inst(unit,new THREE.MeshStandardMaterial({color:C2('#f4e0b0'),emissive:C2('#e8b060'),emissiveIntensity:0.45}),pane,null,false); inst(unit,std('#2a1a10',0.8),bar,null,false);
     inst(unit,std('#7a5a3a',0.8),tbl); inst(unit,new THREE.MeshStandardMaterial({roughness:0.7}),good,gc);
     inst(unit,std('#c8281e',0.8),bench); inst(unit,std('#3a2a1a'),pole,null,false); inst(new THREE.ConeGeometry(1,1,12),std('#d8281e',0.7),umb);
@@ -340,8 +341,24 @@ const T2=(()=>{ const Z=k=>THEME.Z.find(z=>z.kind===k), UP=new THREE.Vector3(0,1
     // vertical "ゆ" signs on a few inns
     { const vs=[]; HS.forEach((q,i)=>{ if(i%4===3) vs.push(new THREE.Matrix4().compose(P(q.s-3.7,q.F+q.d*0.6,4.9,new THREE.Vector3()),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rotY(q.s)+(q.d>0?Math.PI/2:-Math.PI/2),0,'YXZ')),new THREE.Vector3(0.7,2.4,1))); });
       inst(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:tex('ゆ宿','#f2ede0','#9a2a1e',96,320,true),side:THREE.DoubleSide}),vs,null,false); }
-    // customers: pooled shoppers standing at shop fronts and bench sitters (+10 and more)
-    for(let i=0;i<16;i++){ const [g,a]=animal(pk(BEACH),1.05,i<8?'sit':null); settle(a); if(R()<0.5) hat(g,a,'towel'); const side=i%2; add(p,g,R()*300,side?21.2+R()*0.8:-8.6-R()*0.8,{ry:side?Math.PI/2:-Math.PI/2}); } }
+    // Even spacing per lane keeps slow walkers out of both shop furniture
+    // and passing pedestrians. On phones build only the visible third.
+    const lanes=[-5.65,16.63,-6.65,17.52];
+    for(let j=0;j<64;j+=Q_LOW?3:1){
+      const row=j>>2,lane=j%4,dir=lane<2?1:-1;
+      let a,g;
+      if(j%8===0||j%8===3||j%8===5){
+        [g,a]=animal(pk(['cat','shiba','rabbit','fox','panda']),.94);
+        settle(a);hat(g,a,j%2?'towel':'straw');
+      }else{
+        const variant=(j*5+4)%COMMUTERS.looks.length,[kind,height]=COMMUTERS.looks[variant];
+        a=LP.build(kind,{variant,height});g=new THREE.Group();g.add(a);
+      }
+      if(Q_LOW)p.serial=j;
+      add(p,g,(row*18.75+lane*7.3+R()*5)%300,lanes[lane],
+        {y:.086,ry:0,sp:dir*(.93+.084*lane),a,walk:true,wf:.85+.065*lane});
+    }
+  }
 
   // ═══ LAKE: the lakeside promenade — joggers, strollers, picnics; swan boats pulled in closer ═══
   { const z=Z('lake'), p=pool('lake',360,70);
@@ -464,11 +481,15 @@ if(!Q_LOW){
       pl(z,Math.floor(L/4),i=>({kind:pk(ANY),pose:'stand',s:z.a+R()*L,lat:30.5+R()*1.5,ry:FACE_R+(R()-0.5)*1.2,sc:1}));
       pl(z,Math.floor(L/4),i=>({kind:pk(ANY),pose:'stand',s:z.a+R()*L,lat:-6.4-R()*1.6,ry:FACE_R+(R()-0.5)*1.4,sc:1}));
       pl(z,Math.floor(L/5),i=>({kind:pk(SMALL),pose:'sit',s:z.a+R()*L,lat:-12-R()*16,ry:R()*6.28,sc:0.9+R()*0.2})); }
-    // onsen street: shoppers standing at the shop fronts on both sides, small groups chatting along the street edge, bench sitters
-    { const z=Z('onsen'), L=z.b-z.a;
-      pl(z,Math.floor(L/2.4),i=>({kind:pk(ANY),pose:'stand',s:z.a+R()*L,lat:20.6+R()*1.4,ry:FACE_R+(R()-0.5)*0.8,sc:1.05}));
-      pl(z,Math.floor(L/2.4),i=>({kind:pk(ANY),pose:'stand',s:z.a+R()*L,lat:-8.2-R()*1.4,ry:FACE_L+(R()-0.5)*0.8,sc:1.05}));
-      pl(z,Math.floor(L/6),i=>{ const s=z.a+R()*L, side=R()<0.5; return {kind:pk(ANY),pose:'stand',s,lat:side?19.2+R()*0.8:-6.6-R()*0.8,ry:R()*6.28,sc:1.05}; }); }
+    // Keep stationary customers in the open space between shop entrances.
+    { const z=Z('onsen'), visitors=[];
+      THEME.machiya.forEach(([s,x],i)=>{
+        if(i%3===0||nearXing(s+4.6))return;
+        visitors.push({kind:pk(ANY),pose:'stand',s:s+4.6,lat:x<0?-8.44:19.22,y:.086,
+          ry:(x<0?FACE_L:FACE_R)+(R()-.5)*.81,sc:1.01});
+      });
+      CROWD.build(z,visitors);
+    }
     // lake: people sitting on the grass by the water and standing at the railing, facing the lake
     { const z=Z('lake'), L=z.b-z.a;
       pl(z,Math.floor(L/3),i=>({kind:pk(SMALL),pose:'sit',s:z.a+R()*L,lat:22.5+R()*2.4,ry:FACE_R+(R()-0.5)*1.0,sc:1}));
@@ -486,7 +507,9 @@ if(!Q_LOW){
 }
 
   function update(t){ const cp=pos; pools.forEach(p=>{ const on=cp>p.z.a-450&&cp<p.z.b+150, st=cp-p.back;
-    p.it.forEach(q=>{ if(!on){ q.o.visible=false; return; } const u=p.z.a+q.u+q.sp*t; const s=st+(((u-st)%p.W)+p.W)%p.W; if(s<p.z.a||s>p.z.b||(Q_LOW&&(s<cp-28||s>cp+126))){ q.o.visible=false; return; }
+    p.it.forEach(q=>{
+      if(q.fixed!==undefined){q.o.visible=on&&q.fixed>cp-p.back&&q.fixed<cp+(Q_LOW?126:p.W-p.back);return;}
+      if(!on){ q.o.visible=false; return; } const u=p.z.a+q.u+q.sp*t; const s=st+(((u-st)%p.W)+p.W)%p.W; if(s<p.z.a||s>p.z.b||(Q_LOW&&(s<cp-28||s>cp+126))){ q.o.visible=false; return; }
       q.o.visible=true; P(s,q.lat,q.y+(q.bob?Math.sin(t*1.5+q.ph)*q.bob:0),q.o.position); q.o.rotation.set(0,rotY(s)+q.ry+(q.sp>0?Math.PI:0),0); if(q.walk) LP.pose(q.a,'walk',(t*q.wf+q.ph)%1); }); }); }
   const n={}; pools.forEach(p=>n[p.z.kind]=p.it.length);
   return {update,pools,n};
@@ -501,7 +524,7 @@ const SCENE_RULES=(()=>{ let crowds=null;
     T2.pools.forEach(p=>{ const k=p.z.kind; p.it.forEach(q=>{ if(q.o.visible&&hidePool(k,q,night,rain)) q.o.visible=false; }); });
     if(!crowds){ crowds=[]; scene.traverse(o=>{ if(o.isInstancedMesh&&o.userData.crowd) crowds.push(o); }); }
     crowds.forEach(o=>{ o.visible=!hideCrowd(o.userData.crowd,night,rain); });
-    THEME.ACT.forEach(q=>{ const h=hideAct(q,night,rain); if(q.type==='wave'){ (q.surf||[]).forEach(g=>g.visible=!h); } else if(q.g) q.g.visible=!h; else if(q.o) q.o.visible=!h; else if(q.a) q.a.visible=!h; }); } }; })();
+    THEME.ACT.forEach(q=>{ const h=hideAct(q,night,rain); if(q.type==='wave')return; else if(q.g) q.g.visible=!h; else if(q.o) q.o.visible=!h; else if(q.a) q.a.visible=!h; }); } }; })();
 { const U1=THEME.update; THEME.update=t=>{ U1(t); SCENE_RULES.apply(); }; }
 const overheadBeam=beam;
 // ═══ TUNNEL (稲穂→杜坂): an arched concrete bore under a real hillside, wall lamps, a dark interior the eye adapts to, and headlights ═══

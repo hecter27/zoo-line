@@ -212,7 +212,7 @@ function updateEvents(prev,dt){ const lg=L(), kmh=v*3.6, now=performance.now();
         if(v<0.05&&pos>b.s-220&&pos<b.s){ EV.wait+=dt; if(EV.wait>7){ setAspect(b,'Y'); playClip('c_chui',0.8); pop('閉塞  注意  55','#ffc040'); EV.res.push(['停止信号 遵守',100,2]); } }
         if(prev<b.s&&pos>=b.s){ atsTrip=true; atsTrips++; EV.res.push(['信号冒進',-300,-10]); pop('信号冒進  ATS','#ff3a2a',true); setAspect(b,'Y'); } } }
     if(prev<EV.end&&pos>=EV.end&&b.aspect==='Y') once('ye',()=>{ playClip('c_heisoku',0.8); }); }
-  if(EV.kind==='JOKO'){ if(prev<JK.a-300&&pos>=JK.a-300) once('j1',()=>{ playClip('c_jk_yokoku',0.8); pop('徐行予告  45','#f2c21a'); });
+  if(EV.kind==='JOKO'){ const warning=Math.max(lg.startS+8,JK.a-300); if(prev<warning&&pos>=warning) once('j1',()=>{ playClip('c_jk_yokoku',0.8); pop('徐行予告  45','#f2c21a'); });
     if(prev<JK.a&&pos>=JK.a) once('j2',()=>{ playClip('c_jk',0.8); EV.jmax=0; }); if(pos>JK.a&&pos<JK.b) EV.jmax=Math.max(EV.jmax||0,kmh);
     if(prev<JK.b&&pos>=JK.b) once('j3',()=>{ playClip('c_jk_kaijo',0.8); if((EV.jmax||0)<=46) EV.res.push(['徐行 遵守',100,2]); });
     if(hornT>0&&pos>JK.a-420&&pos<JK.a) once('jh',()=>{ setTimeout(()=>playClip('c_keiteki',0.8),600); EV.res.push(['警笛 合図',50,1]); });

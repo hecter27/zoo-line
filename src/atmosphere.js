@@ -49,6 +49,8 @@ const ATM=(()=>{
     g.putImageData(im,0,0);
   },true);
   foam.repeat.x=5;
+  const whitecap=foam.clone();
+  whitecap.repeat.set(9,1);whitecap.needsUpdate=true;
   const clock={value:0},reflection={value:new THREE.Color()},dust={value:noise};
   function water(mat){
     mat.onBeforeCompile=s=>{
@@ -83,11 +85,27 @@ const ATM=(()=>{
       const a=1.03+.14*Math.sin(17*s)+.08*Math.cos(44*s);
       p.setXYZ(i,x*3.6+.51*Math.sin(21*s)+.14*Math.sin(55*s),k**.45*a*Math.exp(-6*(x+.1)**2)+(edge?.018:0)-.09,s);
     }
+    if(edge){
+      const uv=geo.attributes.uv;
+      for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),uv.getX(i));
+    }
     geo.computeVertexNormals();
   }
   shape(ridge,false);shape(band,true);
   const sea=new THREE.MeshStandardMaterial({color:C(0x388397),roughness:.43,side:THREE.DoubleSide});
-  const froth=new THREE.MeshLambertMaterial({map:foam,transparent:true,depthWrite:false,side:THREE.DoubleSide});
+  const froth=new THREE.MeshLambertMaterial({map:whitecap,transparent:true,depthWrite:false,side:THREE.DoubleSide});
+  sea.onBeforeCompile=s=>{
+    s.uniforms.tide=clock;s.uniforms.bubbles=dust;
+    s.vertexShader='varying vec2 surfUV;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsurfUV=uv;');
+    s.fragmentShader='varying vec2 surfUV;uniform sampler2D bubbles;uniform float tide;\n'+s.fragmentShader.replace('#include <tonemapping_fragment>',`
+      vec2 flow=surfUV*vec2(1.4,14.);
+      float foamPattern=texture2D(bubbles,flow+vec2(.29*tide,.043*tide)).r;
+      float crest=1.-smoothstep(.02,.197,abs(surfUV.x-.455+(foamPattern-.48)*.117));
+      gl_FragColor.rgb=mix(vec3(.021,.12,.215),gl_FragColor.rgb,crest*.76+.18);
+      gl_FragColor.rgb+=vec3(.52,.61,.61)*crest*smoothstep(.43,.76,foamPattern);
+      #include <tonemapping_fragment>
+    `);
+  };
   function breaker(group,len){
     for(const [geo,mat] of [[ridge,sea],[band,froth]]){
       const m=new THREE.Mesh(geo,mat);m.scale.z=len;group.add(m);

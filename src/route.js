@@ -227,7 +227,7 @@ function updatePools(pos){
           P(s0,lat+dl,8.9-sg(s0),a); P(s1,lat+dl,8.9-sg(s1),b); swPos.set([a.x,a.y,a.z,b.x,b.y,b.z],o); o+=6; } }); }
     [upole,uarm,trans].forEach(m=>m.instanceMatrix.needsUpdate=true); swGeo.attributes.position.needsUpdate=true; swGeo.setDrawRange(0,o/3); }
 }
-const CARS_N=Q_LOW?23:36, carCols=[0xf2f2f0,0x1c1c1e,0x9aa1a8,0xb3272a,0x2d4f7a,0xd8d2c0,0x3a3d40,0xe7e7e7];
+const CARS_N=Q_LOW?31:48, carCols=[0xf2f2f0,0x1c1c1e,0x9aa1a8,0xb3272a,0x2d4f7a,0xd8d2c0,0x3a3d40,0xe7e7e7];
 const carBody=IM(new THREE.BoxGeometry(1.8,0.72,4.3),phong(0xffffff,0x888888,60),CARS_N,true,false);
 const carCab =IM(new THREE.BoxGeometry(1.62,0.56,2.3),phong(0x1a2028,0x999999,90),CARS_N,true,false);
 const traffic=[];

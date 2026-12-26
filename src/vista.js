@@ -19,9 +19,10 @@ const VISTA=(()=>{
   }
   // Compact port towns, ridge villages and distant office buildings.
   for(let s=0;s<ROUTE_END;s+=25+random()*34){
-    const kind=THEME.zoneAt(s)?.kind;
+    const stop=STATIONS.findIndex(q=>s>q.s-256&&s<q.s+104);
+    const kind=THEME.zoneAt(s)?.kind||(stop>=4?'village':null);
     for(const side of [-1,1]){
-      if(inSea(s)||inRiver(s)||kind==='mountain'||side>0&&['coast','lake','cape'].includes(kind))continue;
+      if((stop>=0&&side>0)||stop===5||inSea(s)||inRiver(s)||kind==='mountain'||side>0&&['coast','lake','cape'].includes(kind))continue;
       if(kind&&kind!=='lake'){
         if(random()<.42)continue;
         const lat=side*(58+random()*57);
@@ -59,6 +60,140 @@ const VISTA=(()=>{
     dummy.scale.set(r,v.length(),r);dummy.updateMatrix();list.push([dummy.matrix.clone(),c]);
   }
   const up=new THREE.Vector3(0,1,0);
+  // Leave a view across the opposite platform. Scenery and steelwork use
+  // the same distance-sliced instance buffers as the surrounding town.
+  const drums=[],domes=[];
+  STATIONS.forEach(({s},i)=>{
+    for(const x of [-7.08,10.08])for(const z of [s+PLAT_FWD-3,s-PLAT_BACK+3]){
+      for(let k=0;k<3;k++)for(let a=0;a<3;a++){
+        trees.push([z+.499*(k-1),x,PLAT_Y+.76+(k===1?.12:0),1.27,.994,1,
+          a*1.047+.235*k,.19*(1-a),[0xe3d39b,0xf6ffe2,0xbaceac][(i+k)%3]]);
+      }
+    }
+    const p=s-74, pale=0xe3e4d5,iron=0x425862,red=0xb64732;
+    const pt=(z,x,h)=>P(p+z,x,h).clone();
+    const mast=(z,x,h,r,c)=>drums.push([p+z,x,h*.5,r,h,r,0,0,c]);
+    const garden=(n,x,h)=>{for(let j=0;j<n;j++)tree(p+92-j*180/n,x+random()*7,h*(.69+.52*random()));};
+    if(i===0){
+      garden(16,53,9);
+      // Tall stepped, glazed business district behind the station.
+      for(let j=0;j<4;j++){
+        const x=73+14*(j%2),z=p+j*35-37,h=[42,65,51,32][j];
+        box(z,x,h/2,20,h,24,0x496570);
+        for(let k=1;k<h/3.6;k++)box(z,x,k*3.6,20.34,.69,24.35,0xbfc4bc);
+        for(const a of [-1,1])for(const b of [-1,1])box(z+a*12,x+b*10,h/2,.83,h,.83,pale);
+        box(z,x,h+1,14,2,16,0x859291);
+      }
+    }
+    if(i===1){
+      // A wheel facing diagonally across the tracks, with hanging gondolas.
+      garden(13,38,6);
+      const at=(a,r,b)=>pt(r*Math.cos(a)*.77+b*.64,65+r*Math.cos(a)*.64-b*.77,30+r*Math.sin(a));
+      for(const side of [-1,1]){
+        for(const dir of [-1,1])segment(at(0,0,side*2.5),pt(dir*11+side*4,65+dir*9-side*5,0),1.03,iron);
+        for(let k=0;k<28;k++){
+          const a=tau*k/28,b=a+tau/28,H=side*1.35;
+          segment(at(a,24,H),at(b,24,H),.34,pale);
+          segment(at(a,24,H),at(0,0,H),.127,pale);
+          if(side<0)continue;
+          segment(at(a,24,H),at(a,24,-H),.28,iron);
+          const z=p+18.48*Math.cos(a),x=65+15.36*Math.cos(a),h=30+24*Math.sin(a);
+          const c=[red,0xfab539,0x388f86,0x2875a8][k%4];
+          box(z,x,h-1.3,2.5,1.7,2.5,c);box(z,x,h-1.06,2.56,.81,2.56,iron);
+        }
+      }
+      box(p,65,1,34,2,40,0xc6c0a4);
+    }
+    if(i===2){
+      box(p,66,.05,64,.16,163,0x8e928f);
+      for(let j=0;j<19;j++){
+        const z=p+j*8-74,x=40+random()*6;
+        for(let k=0;k<1+j%3;k++){
+          box(z,x,1.37+k*2.52,2.5,2.48,6.3,[red,0x356c7c,0x8f9a84,0xb49351][(k+j)%4]);
+          box(z,x,2.59+k*2.52,2.54,.12,6.33,iron);
+        }
+      }
+      for(let j of [-35,25]){
+        for(const e of [-1,1]){
+          for(const d of [-1,1])segment(pt(j+e*7,65+15*d,0),pt(j+e*4,65+10*d,23),1.45,red);
+          segment(pt(j+e*4,65,37),pt(j+e*4,35,22),.35,iron);
+          segment(pt(j+e*4,65,37),pt(j+e*4,99,22),.35,iron);
+          box(p+j+e*4,65,30,1.5,15,1.5,red);box(p+j+e*4,67,22,68,1.75,1.53,red);
+          box(p+j+e*4,50,15,.16,14,.16,iron);
+        }
+        box(p+j,65,22,10,4,12,pale);box(p+j,50,8,3,1,10,iron);
+      }
+    }
+    if(i===3){
+      garden(18,38,8);
+      mast(0,63,10,21,0xc1ccd0);mast(0,63,8.7,21.3,0x405369);mast(0,63,6,21.45,pale);
+      domes.push([p,63,9,19,17,19,0,0,0x628393]);
+      for(let k=0;k<26;k++)box(p+21.3*Math.sin(k*tau/26),63+21.3*Math.cos(k*tau/26),4.7,.7,9.5,.7,pale);
+      for(const z of [-36,36]){
+        mast(z,64,15,8.2,0x99a9ad);domes.push([p+z,64,15,8.1,8.1,8.1,0,0,0xbcbfb7]);
+        segment(pt(z,64,20),pt(z+3,59,28),1.35,iron);
+      }
+    }
+    if([4,8,9].includes(i)){
+      box(p-7,188,.048,300,.06,304,i===8?0x477982:i===4?0x3c9cac:0x336c82);
+      box(p-7,37,.146,9,.18,304,i===4?0xe5ce98:0xb9b49e);
+      for(let j=0;j<24;j++){
+        const z=p+random()*260-130,x=58+random()*109;
+        box(z,x,.09,.22,.02,5+random()*13,0x9fc7c7);
+      }
+      // Marina piers, small moored boats and masts.
+      for(const z of [p-67,p+45]){
+        box(z,56,.69,34,.38,3,0x7b6654);
+        for(let k=0;k<6;k++){
+          const x=43+k*5;
+          box(z,x,.68,.27,1.47,.27,iron);
+          if(k%2===0)continue;
+          domes.push([z+3.7,x,.42,3.8,.69,1.34,0,0,0xf4eee3]);
+          box(z+3.7,x,5,.1,10,.1,pale);box(z+3.7,x,1,3,.59,1.49,iron);
+        }
+      }
+      if(i===8)garden(13,33,7);
+      if(i===9){
+        // Offshore beacon on the outer breakwater.
+        box(p,74,.41,70,.8,6.1,iron);
+        mast(0,104,23,3.2,pale);
+        for(let h of [7,15,22])drums.push([p,104,h,3.23,2.25,3.23,0,0,red]);
+        for(let h of [23,27])drums.push([p,104,h,4.1,.66,4.1,0,0,iron]);
+        mast(0,104,27,2.64,0xffdf8e);
+      }
+    }
+    if(i===5){
+      for(const side of [-1,1])for(let j=0;j<7;j++){
+        const z=p+40*j-122;
+        box(z,side*94,.075,112,.14,38,[0xadab4e,0xd0ab47,0x8b9a49][j%3]);
+        for(let n=0;n<8;n++)box(z-16+4.3*n,side*94,.21,111,.19,.15,0xf4ce6b);
+      }
+      for(let k=0;k<4;k++){
+        const z=p+16+k*9;mast(z-p,56,13,4,0xc2bcab);
+        domes.push([z,56,13,4.16,2,4.16,0,0,0x586669]);
+        for(let y=4;y<=12;y+=4)drums.push([z,56,y,4.06,.2,4.06,0,0,iron]);
+      }
+      box(p+29,56,15.8,.76,1.3,32,iron);box(p+50,56,9,7,18,5,0xdcd2ae);
+    }
+    if(i===6){
+      for(let j=0;j<4;j++)garden(23,36+j*12,10+j*4);
+      for(const e of [-1,1])box(p+31+e*5,35,4.8,.87,9.6,.87,red);
+      box(p+31,35,7.1,.64,.66,14,red);box(p+31,35,9.25,1.15,.91,15,red);box(p+31,35,9.83,1.69,.29,16,iron);
+    }
+    if(i===7){
+      garden(18,39,8);garden(18,67,12);
+      for(let k=0;k<5;k++){
+        const y=k*5.6,w=14-k*1.76;
+        box(p,59,y+2.28,w,4.56,w,0xe4d1af);
+        for(const a of [-1,1])for(const b of [-1,1])box(p+a*w/2,59+b*w/2,y+2.3,.61,4.6,.61,red);
+        for(let j=0;j<6;j++)box(p,59,y+4.1+j*.37,w+6-1.43*j,.41,w+6-1.43*j,j===0?0x643a26:0x343942);
+      }
+      box(p,59,32,.52,11,.52,0xb18c44);
+      for(let j=0;j<8;j++)box(p,59,30+j*.68,2-j*.16,.17,2-j*.16,0xb18c44);
+    }
+  });
+  instances(drums,new THREE.CylinderGeometry(1,1,1,20),lam(0xffffff),Q_LOW?337:514);
+  instances(domes,new THREE.SphereGeometry(1,16,10),lam(0xffffff),Q_LOW?340:530);
   const fields=THEME.Z.find(z=>z.kind==='paddy');
   for(let s=fields.a+98,i=0;s<fields.b-50;s+=133,i++){
     const x=89+7*Math.sin(i*.86),pt=(dx,h)=>P(s,x+dx,h).clone();

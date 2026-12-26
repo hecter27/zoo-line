@@ -17,6 +17,113 @@ const COMMUTERS=(()=>{
     ['snowcat',1.74,0x213d5a,0x202938,0x4198a5,0x3b3228,'office'],
     ['hamster',1.29,0xdba449,0x46586c,0xb34033,0x4e6463,'pack']
   ];
+  // One continuous wrap for each jacket. Seams, easing, wool, pocket welts
+  // and the shirt share UVs, including the folds under the lapels.
+  const textile=ctex(2048,1536,(ctx,w,h)=>{
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+    const dye=(c,k=1)=>'rgb('+[16,8,0].map(i=>Math.round((c>>i&255)*k)).join(',')+')';
+    looks.forEach(([,height,coat,trousers,accent,leather,style],idx)=>{
+      const g=ctx,formal=style==='office',sport=style==='pack',base=dye(coat),dark=dye(coat,.56);
+      g.save();g.translate((idx%4)*512,(idx>>2)*384);g.beginPath();g.rect(0,0,512,384);g.clip();
+      g.fillStyle=base;g.fillRect(0,0,512,384);g.lineJoin='round';
+      function path(c,s,...v){
+        g.beginPath();for(let j=0;j<v.length;j+=2)g.lineTo(v[j],v[j+1]);
+        if(s){g.lineWidth=s;g.strokeStyle=c;g.stroke();}else{g.closePath();g.fillStyle=c;g.fill();}
+      }
+      const stitch=(...p)=>{g.setLineDash([2,2]);path('#fff4cf63',.8,...p);g.setLineDash([]);};
+      const shadow=(a,b,c,d,r)=>{
+        const shade=g.createLinearGradient(a,b,c,d);
+        shade.addColorStop(0,'#05070b50');shade.addColorStop(1,'#10121500');g.fillStyle=shade;g.fillRect(a,b,c-a,r);
+      };
+      for(let j=0;j<512;j+=formal?10:17){
+        path('#eef7fa13',.8,j,0,j+Math.sin(j)*5,384);
+        if(!formal&&idx%2)path('#1219281f',1,0,j,512,j);
+      }
+      for(const side of [-1,1]){
+        g.save();g.translate(256,0);g.scale(side,1);
+        const welt=formal?264:280;
+        path(dark,1.8,79,26,72,96,69,195,76,372);stitch(75,94,72,195,79,369);
+        path('#040a1430',1.4,35,150,32,220,38,375);
+        // Shallow diagonal creases between button and side seam.
+        for(const y of [199,213,310]){
+          path('#13152135',0,7,y,71,y-25,35,y-9);
+          path('#fff8dd10',0,10,y-2,72,y-27,47,y-20);
+        }
+        if(!sport){
+          path('#030a1087',4,21,welt+2,72,welt-8);
+          path(dye(coat,1.19),0,20,welt-8,72,welt-18,72,welt-8,20,welt+2);
+          stitch(21,welt,70,welt-10);
+        }else{
+          path(dark,6,37,304,64,227);path(dye(coat,1.42),2,39,304,66,227);
+          path('#ddd2bd',2,57,239,58,251);
+          for(let y=110;y<372;y+=46){path('#11213242',1,4,y,72,y-9);path('#faf6ee1a',2,4,y+2,71,y-6);}
+        }
+        if(formal){
+          path('#13192580',4,25,141,55,135);
+          path(dye(coat,1.16),4,25,138,55,132);
+        }
+        path('#17202c66',1,116,4,133,67,176,92,254,98);stitch(121,4,136,66,177,89,254,95);
+        g.restore();
+      }
+      path('#14192185',3,253,3,253,374);stitch(249,38,249,373);stitch(5,366,509,366);
+      shadow(253,170,267,170,201);
+      if(formal){
+        path('#e6e8e3',0,202,0,310,0,256,191);
+        path('#c1c6c7',0,248,79,264,79,272,168,252,188);
+        path(dye(accent),0,249,55,263,55,270,172,256,186,242,169);
+        for(let y=75;y<159;y+=14)path('#fff2ca45',2,248,y+8,264,y);
+        path(dye(accent,1.14),0,242,38,270,38,262,68,250,68);
+        path('#d6b580',3,243,125,266,124);
+        for(const sign of [1,-1]){
+          g.save();g.translate(256,0);g.scale(sign,1);
+          path('#a9b1b0',0,6,33,28,9,44,48,23,88);
+          path('#fffdf5',0,6,33,26,8,42,45,23,80);
+          path('#0a0c1080',0,0,205,61,78,44,71,56,61,26,5);
+          path(dye(coat,1.29),0,0,201,57,80,40,70,53,58,27,6,29,56);
+          path(dye(coat,1.48),0,29,56,27,6,50,56,41,65);
+          stitch(2,189,54,81,39,71);g.restore();
+        }
+      }else if(sport){
+        path('#1b242b',5,256,22,256,374);g.setLineDash([2,1]);path('#c6b288',2,256,38,256,372);g.setLineDash([]);
+        g.fillStyle='#d3cabb';g.fillRect(254,85,5,19);
+      }else{path(dye(coat,1.25),0,253,26,266,18,263,355,253,369);stitch(261,133,261,352);}
+      if(!sport)for(let j=0;j<3;j++){
+        const y=205+j*62;
+        path(dark,3,250,y,264,y);
+        for(const [r,dy,c] of [[6,2,'#141412a0'],[4.3,0,'#c6af84'],[3.4,.3,'#393127'],[1.4,-1.7,'#ffe9ac']]){
+          g.fillStyle=c;g.beginPath();g.arc(257,y+dy,r,0,6.29);g.fill();
+        }
+      }
+      const shade=g.createLinearGradient(0,0,0,384);
+      for(const [a,c] of [[0,'#090d207a'],[.24,'#ffffff08'],[.7,'#00000014'],[.95,'#ffffff04'],[1,'#00000064']])shade.addColorStop(a,c);
+      g.fillStyle=shade;g.fillRect(0,0,512,384);g.restore();
+    });
+  });
+  function coatMesh(piece,K,idx,width,office,puff){
+    const cut=[[.694,.141,.105],[.702,.159,.121],[.716,.163,.124],[.756,.162,.124],[.817,.155,.119],
+      [.866,.151,.117],[.89,.147,.109],[.912,.153,.118],[.942,.152,.114],[.982,.156,.119],
+      [1.031,.165,.121],[1.075,.176,.121],[1.123,.189,.118],[1.158,.198,.113],[1.183,.185,.102],[1.207,.144,.087],[1.235,.089,.076]];
+    const N=Q_LOW?32:44,xyz=[],uv=[],ids=[];
+    cut.forEach(([y,w,d],j)=>{
+      for(let k=0;k<=N;k++){
+        const u=k/N,t=(u-.5)*Math.PI*2,front=Math.max(0,Math.cos(t)),h=(y-.694)/.541;
+        const lapel=office&&y>.965?.012*Math.exp(-Math.pow((Math.abs(t)-2.25*(y-.965))*8,2)):0;
+        const drape=(1-h)*(.004*Math.sin(7*t+4*h)+.003*Math.sin(12*t-5*h));
+        const ripple=.003*Math.cos(5*t+y*24)*(1-h)+.003*Math.sin(13*t+h*8);
+        const extra=puff?.014+.004*Math.sin(51*y):0;
+        const fold=.006*Math.sin(t*7-h*11)*Math.exp(-Math.pow((y-.887)*18,2));
+        const r=extra+drape+ripple+fold;
+        xyz.push((w+r)*width*Math.sin(t),y+.007*Math.cos(t*3)*(1-h)+.016*Math.pow(front,36)*(1-h),Math.cos(t)*(d+r+lapel));
+        uv.push(((idx%4)+(4+504*u)/512)/4,1-((idx>>2)+(5+(1-h)*374)/384)/4);
+        const p=j*(N+1)+k;if(j&&k)ids.push(p-N-2,p-N-1,p,p-N-2,p,p-1);
+      }
+    });
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+    geo.setAttribute('cloth',new THREE.Float32BufferAttribute(uv,2));
+    geo.setIndex(ids);geo.computeVertexNormals();
+    piece(K,0xffffff,geo,0,0,0);
+  }
   function dress(variant,K,kit,bakeTo){
     const [kind,height,coat,trousers,accent,leather,style]=looks[variant];
     const office=style==='office',backpack=style==='pack',fur=WILD.data[kind][9];
@@ -49,65 +156,26 @@ const COMMUTERS=(()=>{
       m.scale.set(a,b,d);return m;
     }
     const brass=0xd9b674;
-    // Cut cloth on a curved surface so pockets, lapels, and the collar
-    // stay flush at the shoulder. The tessellated strips share the coat draw.
-    function trim(k,c,rows){
-      const geo=new THREE.BufferGeometry(),xyz=[],ix=[];
-      for(const [y,l,r,z0,z1,rise] of rows){
-        const p=xyz.length/3;
-        for(let i=0;i<=4;i++){
-          const f=i*.25;
-          xyz.push(l+(r-l)*f,y,z0+(z1-z0)*f+Math.sin(f*Math.PI)*rise);
-          if(i&&p)ix.push(p+i-6,p+i-5,p+i,p+i-6,p+i,p+i-1);
-        }
-      }
-      geo.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
-      geo.setIndex(ix);geo.computeVertexNormals();return piece(k,c,geo,0,0,0);
-    }
     const tint=(base,amount)=>new THREE.Color(base).multiplyScalar(amount).toArray().map(x=>Math.min(255,Math.round(x*255))).reduce((v,b)=>v*256+b,0);
-    const braid=tint(coat,1.29),shadow=tint(coat,.69);
     K.biped=true;
-    K.body([[0,.704,.131,.096],[0,.718,.156,.117],[0,.75,.161,.121],[0,.79,.161,.121],[0,.84,.15,.113],
-      [0,.866,.147,.11],[0,.877,.146,.107],[0,.898,.149,.112],[0,.927,.146,.108],
-      [0,1.035,.157,.119],[0,1.103,.181,.12],[0,1.162,.19,.111],[0,1.196,.174,.101],[0,1.235,.081,.067]]
-      .map(([z,y,w,d])=>[z,y,w*width,d]),coat,null,22,.003);
-    for(const sd of [-1,1]){
-      oval(K,coat,sd*.154*width,1.146,.001,.079,.061,.079,-sd*.27);
-      const row=(y,l,r,z0,z1,rise)=>[y,sd*l*width,sd*r*width,z0,z1,rise];
-      trim(K,shadow,[row(.791,.049,.136,.119,.065,.011),row(.852,.044,.134,.11,.054,.011)]);
-      trim(K,braid,[row(.814,.052,.127,.12,.074,.012),row(.82,.043,.134,.12,.063,.013),row(.851,.043,.134,.118,.062,.014)]);
-      trim(K,shadow,[row(.851,.041,.135,.119,.063,.013),row(.855,.041,.135,.118,.062,.013)]);
-      oval(K,brass,sd*.091*width,.833,.111,.0056,.0056,.003);
-      if(office){
-        trim(K,0xeee9dc,[row(1.011,0,.009,.13,.13,.002),row(1.158,0,.081,.138,.112,.004),row(1.218,0,.047,.112,.102,.002)]);
-        trim(K,0xfffbeb,[row(1.136,.04,.044,.158,.156,0),row(1.195,.017,.07,.161,.146,.006),row(1.224,.027,.046,.137,.13,.003)]);
-        trim(K,braid,[row(.977,0,.011,.122,.122,0),row(1.048,.026,.072,.138,.121,.007),row(1.144,.066,.133,.137,.082,.011),
-          row(1.161,.074,.113,.125,.094,.006)]);
-        trim(K,tint(coat,1.16),[row(1.144,.073,.104,.144,.111,.005),row(1.174,.061,.124,.138,.094,.004),row(1.218,.042,.079,.114,.091,.004)]);
-      }
-    }
+    coatMesh(piece,K,variant,width,office,backpack);
     oval(K,fur,0,1.246,.018,.09,.084,.086);
-    if(office){
-      trim(K,accent,[[.986,0,.002,.141,.141,0],[1.002,-.026,.026,.14,.14,.004],[1.171,-.013,.013,.146,.146,.003]]);
-      trim(K,tint(accent,1.22),[[1.161,-.012,.012,.159,.159,.004],[1.188,-.022,.022,.164,.164,.005],[1.198,-.018,.018,.162,.162,.005]]);
-      block(K,brass,.004,1.047,.15,.041,.005,.003,-.055);
-      block(K,0xebe6d1,-.119,1.101,.116,.052,.028,.006,.027,-.48);
-      block(K,0x214950,-.118,1.102,.12,.036,.005,.004,.027,-.48);
-      oval(K,brass,.115,1.166,.116,.009,.009,.005);
-    }else{
-      oval(K,accent,0,1.213,.044,.149,.055,.119);
-      oval(K,tint(accent,.83),.008,1.18,.051,.141,.033,.102,-.081);
-      const end=(y,z)=>[y,-.111+(y-1)*.22,-.044+(y-1)*.22,z,z-.003,.004];
-      trim(K,accent,[end(.982,.154),end(1.033,.157),end(1.088,.143),end(1.159,.152),end(1.22,.165)]);
-      for(const t of [1.008,1.024])trim(K,0xf6dcc3,[end(t,.16),end(t+.007,.16)]);
-      for(let i=0;i<9;i++)block(K,i%2?accent:tint(accent,.8),-.112+.0076*i,.974,.153,.004,.021+(i%3)*.003,.004,-.11);
-    }
-    trim(K,shadow,[[.72,-.005,.002,.121,.121,0],[.79,-.005,.002,.124,.124,0],
-      [.87,-.005,.002,.113,.113,0],[.914,-.005,.002,.116,.116,0],[.995,-.005,.002,.122,.122,0]]);
-    for(let i=0;i<3;i++){
-      const y=.786+i*.089,z=i===1?.116:.124;
-      oval(K,shadow,.012,y,z,.013,.013,.004);
-      oval(K,brass,.012,y+.002,z+.004,.008,.008,.003);
+    if(!office){
+      // Wrapped rib-knit collar and a free, tapered end, with a raised hem.
+      const loop=[];
+      for(let i=0;i<20;i++){
+        const a=i*.314159;
+        loop.push(new THREE.Vector3(.115*width*Math.sin(a),1.212+.018*Math.sin(a)-.031*Math.cos(a),.029+.105*Math.cos(a)));
+      }
+      const path=new THREE.CatmullRomCurve3(loop,true);
+      piece(K,accent,new THREE.TubeGeometry(path,32,.034,8,true),0,0,0);
+      piece(K,tint(accent,.86),new THREE.TubeGeometry(path,32,.026,8,true),0,-.03,.007);
+      if(!backpack){
+        const drop=[[.128,1.192,.033,.017,-.017],[.155,1.145,.043,.017,-.036],[.132,1.086,.043,.014,-.058],
+          [.131,1.026,.041,.014,-.069],[.129,1.012,.041,.014,-.071],[.13,.999,.042,.014,-.072],[.134,.986,.042,.014,-.073],[.135,.97,.042,.014,-.074]];
+        K.body(drop,accent,(p,n,b,i)=>i===4||i===6?C(0xf5dcb4):b,14,.003);
+        for(let i=0;i<9;i++)block(K,i%2?accent:tint(accent,.8),-.107+.0083*i,.96,.135,.004,.023+(i%3)*.004,.004,-.11);
+      }
     }
     for(const s of [-1,1]){
       const leg=K.leg(s*.086,[[0,.76,.078],[0,.64,.081],[.012,.452,.063],[.021,.405,.066],[.007,.34,.058],
@@ -124,7 +192,7 @@ const COMMUTERS=(()=>{
       leg.geometry.morphAttributes.position=[flex];leg.material=COMMUTERS.flex;leg.updateMorphTargets();
     }
     for(const s of [-1,1]){
-      const sleeve=K.leg(s*.18*width,[[0,1.173,.03],[0,1.153,.056],[0,1.12,.063],[-.018,1.01,.052],
+      const sleeve=K.leg(s*.178*width,[[0,1.18,.017],[0,1.168,.041],[0,1.145,.058],[0,1.119,.065],[-.014,1.045,.056],[-.018,1.012,.051],[-.024,.998,.055],[-.029,.985,.051],
         [-.037,.938,.051],[-.026,.902,.046],[-.02,.887,.051],[-.014,.876,.046],[.024,.8,.041],[.028,.791,.045],[.031,.786,.041],[.042,.744,.043],[.043,.729,.038]],coat,null,13);
       const arm=kit(sleeve.parent);
       oval(arm,office?0xf0eadf:accent,0,-.428,.044,.044,.019,.042);
@@ -225,10 +293,6 @@ const COMMUTERS=(()=>{
         oval(K,tail[j%2],.068+.036*j,.822-.054*j,-.165-.046*j,.085-j*.003,.083,.078);
       }
     }
-    if(variant===12||variant===9){
-      for(const side of [-1,1])block(K,0xe1dfca,.066*side,1.181,.117,.086,.05,.027,side*.5);
-      block(K,brass,.112,1.041,.112,.039,.012,.009);
-    }
     bakeTo(face);
     const skull=WILD.head(kind);skull.scale.setScalar(r);face.add(skull);
   }
@@ -291,7 +355,7 @@ const COMMUTERS=(()=>{
   let parasols;
   function rain(street){
     if(WX!=='rain'){if(parasols)parasols.visible=false;return;}
-    if(!parasols)parasols=makeParasols(street.length);
+    if(!parasols){parasols=makeParasols(street.length);parasols.setColorAt(0,C(0xffffff));}
     let n=0;
     for(const {o} of street){
       const q=o.userData.lp;
@@ -306,5 +370,5 @@ const COMMUTERS=(()=>{
     parasols.count=n;parasols.visible=n>0;
     if(n){parasols.instanceMatrix.needsUpdate=true;parasols.instanceColor.needsUpdate=true;}
   }
-  return {dress,looks,stride,rain,flex:null};
+  return {dress,textile,looks,stride,rain,flex:null};
 })();

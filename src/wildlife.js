@@ -2,7 +2,7 @@
 const SURFACES=(()=>{
   const loader=new THREE.TextureLoader(),tex={};
   for(const key of ['coats','fauna','portraits','neighbours','interiors','streets','shopfronts','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
-    const t=loader.load('assets/detail/'+key+'.webp?v=3.5');
+    const t=loader.load('assets/detail/'+key+'.webp?v=3.6');
     t.encoding=THREE.sRGBEncoding;
     const atlas=['coats','fauna','portraits','neighbours','interiors','streets','shopfronts'].includes(key);
     if(!atlas)t.wrapS=t.wrapT=THREE.RepeatWrapping;
@@ -44,12 +44,15 @@ const WILD=(()=>{
     hamster:[23,263,16,474,239,184,103,308,.185,0xc48249,0xffe8cd]
   };
   // Directional coat grain in model space. No per-frame allocation or shell layers.
-  const nap=ctex(256,256,(g,w,h)=>{
+  const nap=ctex(512,512,(g,w,h)=>{
+    let seed=8503;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
     g.fillStyle='#cdcdcd';g.fillRect(0,0,w,h);
-    for(let i=0;i<12700;i++){
-      const x=Math.random()*w,y=Math.random()*h,a=Math.round(Math.random()*127+128);
-      g.strokeStyle='rgba('+a+','+a+','+a+',.62)';g.lineWidth=.5+Math.random()*.8;
-      g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(.13*x+.04*y)*1.3,y+2+Math.random()*8);g.stroke();
+    for(let i=0;i<43500;i++){
+      const x=rand()*w,y=rand()*h,shade=Math.round(rand()*127+128),bend=Math.cos(.066*x+.02*y)*2.2;
+      const len=3+rand()*15;
+      g.lineWidth=.51+rand()*.97;g.strokeStyle='rgba('+shade+','+shade+','+shade+',.76)';
+      const fibre=(u,v)=>{g.beginPath();g.moveTo(u,v);g.quadraticCurveTo(u+bend*.24,v+len*.68,u+bend,v+len);g.stroke();};
+      fibre(x,y);if(y+len>h)fibre(x,y-h);if(x<3||x>w-3)fibre(x<3?x+w:x-w,y);
     }
   },true,true);
   // Calibrated to the centres and iris radii on the four 512 px portrait
@@ -97,9 +100,16 @@ const WILD=(()=>{
       float tufts=texture2D(nap,fleece*.64).r;
       vec3 guardCoat=vColor.rgb*clamp(.99+1.32*(grain-.76)+.81*(tufts-.76),.54,1.45);
       vec2 flow=fleece+vec2(.12*sin(fleece.y*4.),.26*abs(furCoord.x)*abs(furCoord.x));
-      float fibres=texture2D(nap,flow*vec2(3.42,1.41)).r;
+      // Comb from the bridge of the nose out across each cheek.
+      vec2 comb=flow+vec2(.037*sin(5.*flow.y+2.*flow.x),.47*abs(furCoord.x)*smoothstep(-.78,.23,furCoord.y));
+      float fibres=texture2D(nap,comb*vec2(1.83,.98)).r;
+      float down=texture2D(nap,comb*vec2(.84,.47)-vec2(.13,.36)).r;
+      float sheen=smoothstep(.75,.958,fibres);
+      float tuft=mix(down,fibres,.68);
+
       diffuseColor.rgb=mix(guardCoat,diffuseColor.rgb,hairMask.x);
-      diffuseColor.rgb*=1.+(fibres-.76)*(.68-.65*hairMask.y);
+      diffuseColor.rgb*=1.+(tuft-.759)*(1.08-1.06*hairMask.y);
+      diffuseColor.rgb+=vec3(.036,.031,.023)*sheen*(1.-hairMask.y);
       ${lensCode}
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
@@ -238,12 +248,14 @@ const WILD=(()=>{
       // Soft guard hairs wrap around the back of the skull. The short
       // whiskers use the muzzle surface as their root and follow head turns.
       let seed=29+tile;const r=()=>((seed=seed*16807%2147483647)/2147483647);
-      for(let j=0;j<(Q_LOW?129:311);j++){
-        const p=point(r()<.5?r()*.287:.713+r()*.287,.17+.657*r());
-        const c=c1.clone().multiplyScalar(.62+.57*r()),n=P.length/3;
+      for(let j=0;j<(Q_LOW?232:488);j++){
+        const side=j%2?1:-1;
+        const p=point(.5+side*(.158+r()*.326),.17+.657*r());
+        const c=c1.clone().lerp(c2,smooth((-p.y+.08)*3)*smooth((p.front+.02)*2)).multiplyScalar(.68+.54*r()),n=P.length/3;
         const f=tile===20?.084:.022+.037*r();
-        v(p.x,p.y,p.z,0,0,c,0);v(p.x+.013,p.y+.018,p.z+.007,0,0,c,0);
-        v(p.x*(1+f),p.y-.018-r()*.035,p.z*(1+f),0,0,c,0);I.push(n,n+1,n+2);
+        const pigment=.82*smooth((p.front+.09)*3);
+        v(p.x,p.y,p.z,p.px,p.py,c,pigment);v(p.x+.009,p.y+.012,p.z+.004,p.px,p.py,c,pigment);
+        v(p.x*(1+f),p.y-.018-r()*.035,p.z*(1+f),p.px,p.py,c,pigment);I.push(n,n+1,n+2);
       }
       if(![10,11,12,13,15,16,17,20].includes(tile))for(const sd of [-1,1])for(let j=0;j<7;j++){
         const p=point(.5+sd*(.047+.014*r()),Math.acos(clamp((chin+top-2*(snout+14+r()*27))/(chin-top),-.94,.94))/Math.PI);

@@ -35,8 +35,19 @@ function frame(now){ requestAnimationFrame(frame);
   if(camMode==='platform'&&!window.DBG_CAM){ cineT+=dt; const lgc=L();
     if(cineT<REPLAY){
       const u=clamp(cineT/(REPLAY-1.2),0,1); replayS=histPos(rStart+(tStop-rStart)*u)+(lgc.stopS-pos)*smooth(u); const hs=replayS;
-      if(camera.fov!==34){ camera.fov=34; camera.updateProjectionMatrix(); }
-      P(lgc.stopS+10,-3.4,PLAT_Y+1.6,camPos); P(Math.min(hs,lgc.stopS)-30,-0.6,2.2,look); camera.position.copy(camPos); camera.lookAt(look); }
+      const fov=cineT<3.25?(LY.port?62:40):34;
+      if(camera.fov!==fov){ camera.fov=fov; camera.updateProjectionMatrix(); }
+      // A short establishing shot reveals each station before the
+      // platform camera picks up the last metres of the stop.
+      if(cineT<3.25){
+        const u=smooth(cineT/3.25);
+        // Stay between the platform edge and the catenary supports.
+        P(lgc.stopS+(LY.port?18:15.3)-u*1.87,-6.86+u*1.01,4.91-u*.62,camPos);
+        P(lgc.stopS-12,LY.port?-2.17:.38,4.1,look);
+      }else{
+        P(lgc.stopS+10,-3.4,PLAT_Y+1.6,camPos);P(Math.min(hs,lgc.stopS)-30,-.6,2.2,look);
+      }
+      camera.position.copy(camPos); camera.lookAt(look); }
     else { if(replayS!=null||pendingK!=null){ replayS=null; openDoors(); camera.fov=camFov0; camera.updateProjectionMatrix(); }
       const k=clamp((cineT-REPLAY)/9,0,1), e=k*k*(3-2*k);
       const marker=pos-DOOR_F[1]*CAR_L;

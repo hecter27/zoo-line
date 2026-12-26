@@ -47,6 +47,14 @@ MAT.onBeforeCompile=shader=>{
 // shared, so a herd can walk and blink out of phase in the same shader.
 const flexible=MAT.clone();flexible.morphTargets=true;flexible.onBeforeCompile=MAT.onBeforeCompile;
 COMMUTERS.flex=flexible;
+const suiting=MAT.clone();suiting.map=COMMUTERS.textile;
+suiting.onBeforeCompile=shader=>{
+  MAT.onBeforeCompile(shader);
+  shader.fragmentShader=shader.fragmentShader.replace('diffuseColor.rgb*=clamp(.99+',`
+    float twill=sin(1250.*furP.x+480.*furP.y)*sin(1370.*furP.y);
+    diffuseColor.rgb*=1.+.067*twill*(1.-smoothstep(.65,2.7,length(vViewPosition)));
+    diffuseColor.rgb*=clamp(.99+`);
+};
 function kneeFlex(mesh,front,span){
   const g=mesh.geometry,p=g.attributes.position,b=p.clone();
   for(let i=0;i<p.count;i++){
@@ -494,9 +502,13 @@ const NAMES={shibaDriver:'運転士',shiba:'柴犬',dog:'犬',cat:'猫',rabbit:'
 const HEIGHT={shibaDriver:1.58,shiba:.59,dog:.84,cat:.425,rabbit:.385,fox:.64,wolf:.99,deer:1.6,bear:1.46,panda:1.02,horse:1.95,lion:1.25,tiger:1.15,giraffe:4.75,zebra:1.74,elephant:3.05,hippo:1.47,rhino:1.66,croc:.51,penguin:.93,kangaroo:1.68,raptor:1.26,trex:3.15,trike:2.25,stego:2.9,brachio:5.3};
 const templates=new Map();
 // merge every part of one piece (the body, or one leg) into a single vertex-coloured mesh
-function bakeTo(parent){ const meshes=parent.children.filter(o=>o.isMesh); if(meshes.length<2) return; const pos=[],nor=[],cols=[],lids=[];
+function bakeTo(parent){ const meshes=parent.children.filter(o=>o.isMesh); if(meshes.length<2) return; const pos=[],nor=[],cols=[],lids=[],uv=meshes.some(m=>m.geometry.attributes.cloth)?[]:null;
   meshes.forEach(m=>{ m.updateMatrix(); let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone(); g.applyMatrix4(m.matrix); if(!g.attributes.normal) g.computeVertexNormals();
     const P=g.attributes.position, N=g.attributes.normal, C=g.attributes.color, mc=m.material.color||new THREE.Color(1,1,1);
+    if(uv){
+      const cloth=g.attributes.cloth;
+      for(let j=0;j<P.count;j++)uv.push(cloth?cloth.getX(j):.875,cloth?cloth.getY(j):.125);
+    }
     if(m.userData.lid!=null)lids.push([pos.length/3,P.count,m.userData.lid,m.userData.gaze]);
     for(let i=0;i<P.count;i++){ pos.push(P.getX(i),P.getY(i),P.getZ(i)); nor.push(N.getX(i),N.getY(i),N.getZ(i)); if(C&&m.material.vertexColors) cols.push(C.getX(i),C.getY(i),C.getZ(i)); else cols.push(mc.r,mc.g,mc.b); }
     parent.remove(m); });
@@ -509,7 +521,8 @@ function bakeTo(parent){ const meshes=parent.children.filter(o=>o.isMesh); if(me
     }
     g.morphAttributes.position=[b,look];
   }
-  const o=new THREE.Mesh(g,lids.length?flexible:MAT);o.castShadow=o.receiveShadow=true;parent.add(o);
+  if(uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  const o=new THREE.Mesh(g,uv?suiting:lids.length?flexible:MAT);o.castShadow=o.receiveShadow=true;parent.add(o);
 }
 function build(kind,opt={}){
   if(opt.variant==null&&WILD.data[kind]?.[0]>=18){
@@ -609,7 +622,7 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
     o.visible=false;scene.add(o);return {o,kind,height:height||LP.HEIGHT[kind],rest:'stand',p:null,g:R()};
   }
   const pool=(n,scale,list)=>Array.from({length:n},(_,i)=>make(scale,list,i));
-  const plat=pool(Q_LOW?26:44,1,PLAT), street=pool(Q_LOW?16:24,1,STREET), drv=pool(10,1,SMALL), ride=pool(8,1,SMALL);
+  const plat=pool(Q_LOW?26:44,1,PLAT), street=pool(Q_LOW?22:36,1,STREET), drv=pool(10,1,SMALL), ride=pool(8,1,SMALL);
   drv.forEach(a=>a.o.scale.setScalar(.92)); ride.forEach(a=>a.o.scale.setScalar(.96));
   // the people they replace are never drawn
   [...streetCrowd.all,...xingCrowd.all,...riderCrowd.all,bkWheel,bkFrame,bkBasket].forEach(m=>{ m.visible=false; });
