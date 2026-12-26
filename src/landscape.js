@@ -76,26 +76,60 @@ const THEME=(()=>{ const machiya=[], KINDS=['coast','paddy','mountain','onsen','
       buf[i]=k+6;buf[i+1]=k;buf[i+2]=k-9;buf[i+3]=255;
     }g.putImageData(pixels,0,0);
   },true);
-  const ground=(z,color,l0,l1,y)=>{ const L=z.b-z.a, mid=(z.a+z.b)/2, w=l1-l0, c=at(mid,(l0+l1)/2,y||0.012); const g=new THREE.Mesh(new THREE.PlaneGeometry(w,L+20,l1>800?86:6,l1>800?100:52),std(color,0.95,{map:soil,polygonOffset:true,polygonOffsetFactor:-1}));
-    if(l1<800){const uv=g.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/23,uv.getY(i)*L/23);}
-    g.rotation.set(-Math.PI/2,0,rotY(mid)); g.position.copy(c); g.receiveShadow=true; G.add(g); return g; };
+  // Sample each cross section on the same curve as the beachgoers and piers.
+  // Keep the outer sea parallel to the shoreline instead of bending a kilometre
+  // of water through the inside of a tight curve. ATM displaces local Z.
+  const ground=(z,color,l0,l1,y)=>{
+    const L=z.b-z.a,mid=(z.a+z.b)/2,w=l1-l0,water=l1>800;
+    const geom=new THREE.PlaneGeometry(w,L+20,water?32:8,Math.ceil((L+20)/9));
+    const {position,uv}=geom.attributes;
+    for(let i=0;i<position.count;i++){
+      const s=mid+position.getY(i),lat=(l0+l1)/2+position.getX(i);
+      const anchor=clamp(lat,-70,70),v=P(s,anchor,0,V);
+      position.setXYZ(i,v.x+lat-anchor,-v.z-mid,0);
+      if(!water)uv.setXY(i,uv.getX(i)*w/12,uv.getY(i)*L/12);
+    }
+    const g=new THREE.Mesh(geom,std(color,.95,{map:soil,polygonOffset:true,polygonOffsetFactor:-1}));
+    g.rotation.x=-Math.PI/2;g.position.set(0,y||.012,-mid);
+    g.receiveShadow=true;G.add(g);return g;
+  };
   const R=(()=>{ let s=12345; return ()=>((s=s*16807%2147483647)/2147483647); })();
   const roofPrism=(()=>{ const g=new THREE.CylinderGeometry(0.72,0.72,1,3,1); g.rotateZ(Math.PI/2); g.rotateX(Math.PI/2); g.scale(1,0.55,1); g.translate(0,0.18,0); return g; })();
-  const coneTree=new THREE.ConeGeometry(1,1,9), hill=new THREE.SphereGeometry(1,16,10);
+  // Break up the skyline into overlapping forested ridges.
+  const hill=new THREE.SphereGeometry(1,36,16);
+  {
+    const {position,uv}=hill.attributes;
+    for(let j=0;j<position.count;j++){
+      const x=position.getX(j),z=position.getZ(j),h=position.getY(j);
+      const ridge=.18*Math.sin(6*x+3.2*z)+.094*Math.cos(14*z-1.8*x)+.065*Math.sin(21*x+9*z);
+      position.setY(j,h*(.82+ridge));
+      uv.setXY(j,4.3*x+z*1.82,7.3*z+.54*x);
+    }
+    hill.computeVertexNormals();
+  }
   // houses: a body and a pitched roof, as two instanced meshes
   const houses=(list,wall,roof)=>{ const B=[],Rf=[],cw=[],cr=[]; list.forEach(([s,lat,w,d,h,ry])=>{ B.push(mtx(s,lat,h/2,w,h,d,ry)); Rf.push(mtx(s,lat,h,w*1.12,h*0.55,d*1.12,ry)); cw.push(C2(wall[Math.floor(R()*wall.length)])); cr.push(C2(roof[Math.floor(R()*roof.length)])); });
     inst(countryHouse,new THREE.MeshStandardMaterial({map:SURFACES.streets,roughness:0.85}),B,true,cw); inst(roofPrism,new THREE.MeshStandardMaterial({roughness:0.7,flatShading:true}),Rf,true,cr); };
-  const forest=(z,l0,l1,step,hmin,hmax,col)=>{ const T=[],K=[]; for(let s=z.a;s<z.b;s+=step) for(let lat=l0;lat<l1;lat+=step){ const ss=s+(R()-0.5)*step, ll=lat+(R()-0.5)*step, h=hmin+R()*(hmax-hmin);
-      K.push(mtx(ss,ll,h*0.62,h*0.32,h*0.9,h*0.32)); T.push(mtx(ss,ll,h*0.12,0.25,h*0.25,0.25)); }
-    inst(coneTree,flat(col||'#2f5a32'),K); inst(new THREE.CylinderGeometry(1,1,1,5),flat('#5a3e28'),T); };
-  const hills=(z,side,col,big)=>{ const H=[]; for(let s=z.a-60;s<z.b+60;s+=big*0.9){ const lat=side*(big*1.5+R()*big*0.6); H.push(mtx(s,lat,-big*0.18,big*(0.6+R()*0.4),big*(0.3+R()*0.22),big*(0.6+R()*0.35))); } inst(hill,flat(col),H,false); };
+  function crown(matrices,s,x,h,w){
+    for(let j=0;j<3;j++)matrices.push(mtx(s,x,h*.65,w,h*.92,1,j*1.047+s%1));
+  }
+  const forest=(z,l0,l1,step,hmin,hmax)=>{
+    const T=[],K=[];
+    for(let s=z.a;s<z.b;s+=step)for(let lat=l0;lat<l1;lat+=step){
+      const ss=s+(R()-.5)*step,ll=lat+(R()-.5)*step,h=hmin+R()*(hmax-hmin);
+      crown(K,ss,ll,h,h*.739);T.push(mtx(ss,ll,h*.24,.214,h*.48,.214));
+    }
+    inst(leafCards.geometry,leafCards.material.clone(),K,false).userData.range=Q_LOW?275:475;
+    inst(new THREE.CylinderGeometry(.52,1,1,6),flat('#5a3e28'),T,false);
+  };
+  const hills=(z,side,col,big)=>{ const H=[]; for(let s=z.a-60;s<z.b+60;s+=big*0.9){ const lat=side*(big*1.5+R()*big*0.6); H.push(mtx(s,lat,-big*0.18,big*(0.6+R()*0.4),big*(0.3+R()*0.22),big*(0.6+R()*0.35))); } const m=inst(hill,lam(0xffffff,{color:C2(col),map:soil}),H,false);m.userData.range=Q_LOW?535:824; };
   const water=(z,l0,l1,col)=>{ const g=ground(z,col,l0,l1,0.18); g.material=new THREE.MeshStandardMaterial({map:rippleTexture(),color:C2(col).multiplyScalar(0.92),roughness:0.55,metalness:0.0,envMapIntensity:0.25,polygonOffset:true,polygonOffsetFactor:-2}); ATM.water(g.material);return g; };
   const sprites=[];
   Z.forEach(z=>{ const L=z.b-z.a;
-    if(z.kind==='coast'){ ground(z,'#d8c8a0',16.6,30); water(z,30,900,'#1c5a7a'); ground(z,'#7a9a52',-400,-4.4);
+    if(z.kind==='coast'){ ground(z,'#ffedbc',16.6,30.6,.035); water(z,30,900,'#1c5a7a'); ground(z,'#7a9a52',-400,-4.4);
       const wall=[]; for(let s=z.a;s<z.b;s+=8) wall.push(mtx(s,18.2,0.6,1.0,1.0,8.2)); inst(unit,std('#b8b4aa',0.95),wall);
-      const pine=[]; for(let s=z.a;s<z.b;s+=14+R()*10){ pine.push([s,-8-R()*14]); } const PT=pine.map(([s,l])=>mtx(s,l,5.2,2.6,2.2,2.6)), PK=pine.map(([s,l])=>mtx(s,l,2.4,0.3,4.8,0.3));
-      inst(new THREE.IcosahedronGeometry(1,0),flat('#2e5a3a'),PT); inst(new THREE.CylinderGeometry(1,1,1,5),flat('#6a4a32'),PK);
+      // The palms below own this strip. Preserve the seeded positions of the houses.
+      for(let s=z.a;s<z.b;s+=14+R()*10)R();
       const hs=[]; for(let s=z.a+40;s<z.b-40;s+=38+R()*30) hs.push([s,-30-R()*40,6+R()*3,5+R()*2,3.2+R()*1.2,R()*0.3]); houses(hs,['#c8b89a','#a89878','#d8d0c0'],['#3a4a5a','#5a3a2a','#2a3a4a']);
       const boats=[]; for(let i=0;i<5;i++) boats.push(mtx(z.a+R()*L,60+R()*300,0.5,3,1.2,8,R()*3)); inst(unit,std('#f2f0ea',0.6),boats); }
     if(z.kind==='paddy'){ ground(z,'#6f8f48',-500,500,0.008);
@@ -104,7 +138,7 @@ const THEME=(()=>{ const machiya=[], KINDS=['coast','paddy','mountain','onsen','
       const ridge=[]; for(let s=z.a;s<z.b;s+=22) for(const side of [-1,1]) for(let j=0;j<11;j++){ const lat=side>0?17+j*22:-5-j*22; ridge.push(mtx(s,lat,0.14,0.9,0.3,22)); ridge.push(mtx(s+11,lat+side*11,0.14,22,0.3,0.9)); } inst(unit,std('#5f8a3e',0.95),ridge,false);
       const fh=[]; for(let s=z.a+60;s<z.b-60;s+=160+R()*120){ const side=R()<0.5?-1:1; fh.push([s,side*(60+R()*120),9,7,3.6,R()]); } houses(fh,['#e8e0d0','#d8ccb4'],['#2a2c30','#3a3c40']);
       hills(z,-1,'#5a7a5a',140); hills(z,1,'#5f7f5c',150); }
-    if(z.kind==='mountain'){ ground(z,'#4e6a3a',-600,600,0.008); hills(z,-1,'#3e5e36',70); hills(z,1,'#42623a',80); forest(z,-60,-8,9,6,12); forest(z,22,70,9,6,12,'#2a4e2e');
+    if(z.kind==='mountain'){ ground(z,'#4e6a3a',-600,600,0.008); hills(z,-1,'#3e5e36',70); hills(z,1,'#42623a',80); forest(z,-60,-8,9,6,12); forest(z,22,70,9,6,12);
       // a tunnel through the middle third
       let ta=z.a+L*0.4, best=1e9; for(let s0=z.a+260;s0<z.b-420;s0+=10){ const c=Math.abs(rotY(s0+300)-rotY(s0-200))+Math.abs(rotY(s0+120)-rotY(s0-200)); if(c<best){ best=c; ta=s0; } }
 const tb=ta+300; z.tunnel=[ta,tb]; }
@@ -114,10 +148,10 @@ const tb=ta+300; z.tunnel=[ta,tb]; }
       const ln=[]; mh.forEach(([s,lat])=>{ if(R()<0.6){ ln.push(mtx(s-1.66,lat>0?lat-4.86:lat+4.86,2.46,.122,.168,.122)); } }); inst(new THREE.SphereGeometry(1,10,8),new THREE.MeshStandardMaterial({color:C2('#e83a2a'),emissive:C2('#c82010'),emissiveIntensity:0.9}),ln,false);
       const ts=z.a+L*0.3, tor=[mtx(ts,-9,4.5,0.6,9,0.6),mtx(ts,21,4.5,0.6,9,0.6),mtx(ts,6,9.3,36,0.8,1.1),mtx(ts,6,8.2,32,0.5,0.7)]; inst(unit,std('#c8301e',0.6),tor);
       for(let i=0;i<14;i++){ const s=z.a+R()*L, lat=(R()<0.5?-1:1)*(20+R()*40); P(s,lat,3,V); const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffffff,transparent:true,opacity:0.35,depthWrite:false})); sp.position.copy(V); sp.scale.set(8,10,1); G.add(sp); sprites.push({sp,y0:V.y,ph:R()*6}); } }
-    if(z.kind==='lake'){ ground(z,'#7a9a5a',16.6,26); water(z,26,1200,'#2a6a7a'); hills(z,1,'#5a7a6a',220);
+    if(z.kind==='lake'){ ground(z,'#91b465',16.6,26.5,.035); water(z,26,1200,'#2a6a7a'); hills(z,1,'#496c5a',144);
       const pier=[]; for(let i=0;i<4;i++){ const s=z.a+L*(0.2+i*0.2); pier.push(mtx(s,34,0.4,3,0.3,24,Math.PI/2)); } inst(unit,std('#8a6a4a',0.8),pier);
       const sw=[]; for(let i=0;i<8;i++) sw.push(mtx(z.a+R()*L,45+R()*200,0.6,1.6,1.2,2.4,R()*6)); inst(new THREE.SphereGeometry(1,10,8),std('#f4f4f2',0.6),sw);
-      const tr=[]; for(let s=z.a;s<z.b;s+=70+R()*60) tr.push(mtx(s,20+R()*4,3.5,2.8,3.2,2.8)); inst(new THREE.IcosahedronGeometry(1,1),flat('#3e7a3e'),tr); }
+      const tr=[]; for(let s=z.a;s<z.b;s+=70+R()*60) crown(tr,s,20+R()*4,6.2,5.6); inst(leafCards.geometry,leafCards.material.clone(),tr,false); }
     if(z.kind==='cape'){ ground(z,'#86a65a',-400,70); water(z,70,1200,'#1a5a7a'); hills(z,-1,'#6a8a52',120);
       const cl=[]; for(let s=z.a;s<z.b;s+=16) cl.push(mtx(s,72,-3,10,8,17)); inst(unit,flat('#9a8a72'),cl,false); }
   });
@@ -166,9 +200,25 @@ const tb=ta+300; z.tunnel=[ta,tb]; }
       const tw=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.08,0.3),std('#ffffff',0.8)); a.updateMatrixWorld(true); const bb=new THREE.Box3().setFromObject(a); tw.position.set(a.position.x-Math.cos(ang)*a.userData.lp.front*.7,bb.max.y+0.01,a.position.z-Math.sin(ang)*a.userData.lp.front*.7); G.add(tw); });
     for(let i=0;i<6;i++){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffffff,transparent:true,opacity:0.4,depthWrite:false})); sp.position.set(c.x+(R()-0.5)*8,1.5,c.z+(R()-0.5)*8); sp.scale.set(5,6,1); G.add(sp); sprites.push({sp,y0:1.2,ph:R()*6}); } }
   { const z=zk('lake'), L=z.b-z.a;
-    const ang=[]; for(let i=0;i<4;i++){ const s=z.a+L*(0.2+i*0.2); ang.push([s,44,0.7],[s+1.6,40,0.7]); } for(let i=0;i<4;i++) ang.push([z.a+R()*L,27.5,0.2]);
-    ang.forEach(([s,lat,y],i)=>{ const a=animal(['fox','bear','cat','dog','panda','wolf','shiba','rabbit','penguin','deer','fox','bear'][i%12],0.8); P(s,lat,y,a.position); a.rotation.y=rotY(s)+Math.PI/2;
-      const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.03,3,5),std('#3a2a1a')); P(s,lat+1.2,y+1.5,rod.position); rod.rotation.z=-0.9; rod.rotation.y=rotY(s); G.add(rod); });
+    // A single local frame keeps a visitor, line and rod stand together.
+    // Each pair stands inside the edge posts and faces clear water.
+    for(let j=1;j<=4;j++)for(const sd of [-1,1]){
+      const s=z.a+L*j/5+sd*.71,g=new THREE.Group();
+      P(s,sd<0?43.31:39.7,.594,g.position);g.rotation.y=rotY(s)+Math.PI/2+(sd<0?-.31:.93);G.add(g);
+      const angler=LP.build(['fox','bear','shiba','dog','panda','wolf','rabbit','penguin'][2*j-(sd<0?2:1)],{scale:.91});
+      g.add(angler);LP.pose(angler,'stand',.22);
+      const strut=(x,y,d,r,h,c,a=0)=>{
+        const o=new THREE.Mesh(new THREE.CylinderGeometry(r*.76,r,h,7),lam(c));
+        o.position.set(x,y,d);o.rotation.x=a;g.add(o);
+      };
+      strut(.31,.366,.592,.032,.736,0x6a5c43);
+      strut(.31,.761,.592,.063,.131,0xaa5023);
+      strut(.31,1.246,1.324,.022,3.47,0x332826,.987);
+      strut(.31,.588,.334,.039,.684,0x975b32,.987);
+      strut(.31,.907,2.764,.004,2.602,0xd8e3e5);
+      strut(-.48,.154,.611,.177,.304,j%2?0xf4dcca:0x569bb0);
+      ACT.push({type:'fishing',g,s});
+    }
     for(let i=0;i<12;i++){ const g=new THREE.Group(); G.add(g); const hull=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),std('#f4f4f2',0.5)); hull.scale.set(1.2,0.7,2); hull.position.y=0.5; g.add(hull);
       const neck=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.25,1.6,8),std('#f4f4f2',0.5)); neck.position.set(0,1.4,1.5); neck.rotation.x=-0.25; g.add(neck); const beak=new THREE.Mesh(new THREE.ConeGeometry(0.12,0.4,8),std('#f2a020',0.5)); beak.rotation.x=Math.PI/2; beak.position.set(0,2.1,1.85); g.add(beak);
       const a=animal(['rabbit','panda','penguin','cat','shiba','fox'][i%6],0.6); a.position.set(0,0.9,-0.3); g.add(a); ACT.push({type:'boat',g,s:z.a+R()*L,lat:45+R()*120,ph:R()*6}); } }
@@ -177,7 +227,7 @@ const tb=ta+300; z.tunnel=[ta,tb]; }
     if(q.type==='swash'){ const u=Math.sin(t*0.9+q.ph); P(q.s,31.2+u*1.4,0.28,q.m.position); q.m.rotation.y=rotY(q.s); q.m.scale.x=0.7+0.5*(u*0.5+0.5); q.m.material.opacity=0.55+0.35*(0.5-0.5*u); }
     if(q.type==='tractor'){ const u=Math.sin(t*0.08+q.ph), s=q.s+u*45; P(s,q.lat,0,q.g.position); q.g.rotation.y=rotY(s)+(Math.cos(t*0.08+q.ph)>0?Math.PI:0); }
     if(q.type==='tiller'){ const u=Math.sin(t*0.06+q.ph), s=q.s+u*20; P(s,q.lat,0,q.g.position); q.g.rotation.y=rotY(s)+(Math.cos(t*0.06+q.ph)>0?Math.PI:0); LP.pose(q.f,'walk',(t*0.9)%1); }
-    if(q.type==='hike'){ q.s+=q.sp*dt; if(q.s>THEME.Z.find(z=>z.kind==='mountain').b) q.s-=1500; if(q.s<THEME.Z.find(z=>z.kind==='mountain').a) q.s+=1500; P(q.s,-13,0.05,q.o.position); q.o.rotation.y=rotY(q.s)+(q.sp>0?Math.PI:0); LP.pose(q.o,'walk',(t*0.8)%1); }
+    if(q.type==='hike'){ q.s+=q.sp*dt; const route=zk('mountain');if(q.s>route.b)q.s=route.a;else if(q.s<route.a)q.s=route.b; P(q.s,-13,0.05,q.o.position); q.o.rotation.y=rotY(q.s)+(q.sp>0?Math.PI:0); LP.pose(q.o,'walk',(t*0.8)%1); }
     if(q.type==='boat'){ const s=q.s+Math.sin(t*0.03+q.ph)*30; P(s,q.lat,0.2,q.g.position); q.g.position.y=0.2+Math.sin(t*1.2+q.ph)*0.08; q.g.rotation.y=rotY(s)+(Math.cos(t*0.03+q.ph)>0?0:Math.PI); } }); }
   // the lighthouse at the end of the line
   { const s=STATIONS[9].s-60; P(s,48,0,V); const lh=new THREE.Group(); lh.position.copy(V); G.add(lh); const lw=std('#f4f2ec',0.6), lr=std('#c83a32',0.6);
@@ -208,14 +258,12 @@ const T2=(()=>{ const Z=k=>THEME.Z.find(z=>z.kind===k), UP=new THREE.Vector3(0,1
   const HAT={straw:[new THREE.ConeGeometry(0.42,0.2,10),std('#d8b860')],cap:[new THREE.CylinderGeometry(0.2,0.22,0.14,10),null],towel:[new THREE.BoxGeometry(0.42,0.08,0.3),std('#ffffff')],sun:[new THREE.CylinderGeometry(0.26,0.4,0.12,10),std('#f4ead0')]};
   const capM=['#e85a4a','#3a8ae0','#f2c21a','#2aa87a','#ffffff'].map(c=>std(c,0.6));
   const hat=(g,a,kind)=>{ const [geo,m]=HAT[kind]; const h=new THREE.Mesh(geo,m||pk(capM)); h.scale.setScalar(clamp(LP.HEIGHT[a.userData.lp.kind]*.72,.42,1.35)); h.position.set(a.position.x,topOf(a)+0.025,a.position.z); g.add(h); return h; };
-  const strip=(z,l0,l1,col)=>{ const L2=[]; for(let s=z.a-10;s<z.b+10;s+=8) L2.push(mtx(s,(l0+l1)/2,0.075,l1-l0,0.03,8.6)); inst(unit,std(col,0.95),L2,null,false); };
   const pools=[]; const pool=(zk,W,back)=>{ const p={z:Z(zk),W,back,it:[]}; pools.push(p); return p; };
   // one pooled item: a group (animal + props) placed at window offset u along the zone, lateral lat; sp>0 walks forward
   const add=(p,o,u,lat,opt)=>{ if(Q_LOW&&((p.serial=(p.serial||0)+1)%3!==1))return; o.visible=false; G.add(o); o.traverse(q=>{ if(q.isMesh) q.castShadow=true; }); p.it.push(Object.assign({o,u,lat,y:0,sp:0,ry:R()*6.28,bob:0,ph:R()*6,wf:0.9},opt)); };
   const animal=(kind,sc,mode)=>{ const g=new THREE.Group(), a=LP.build(kind,{scale:sc||1}); g.add(a); if(mode) LP.pose(a,mode,0); return [g,a]; };
 
   // ═══ COAST: a Waikiki-style beach — rows of parasols, sunbathers, swimmers, paddle-boarders, beach walkers, palms and hotel towers ═══
-  strip(Z('coast'),16.6,30.6,'#e2d2a8'); strip(Z('lake'),16.6,26.5,'#7a9a5a');
   { const z=Z('coast'), L=z.b-z.a, D=8, K=45, W=D*K, ROW=[20.6,23.8,27.0];
     const cell=(k,r)=>({ds:(H(k,r)-0.5)*3.4, dl:(H(k,r+3)-0.5)*1.0, on:H(k,r+7)>0.16});
     const pal=['#e8402e','#1e7ae0','#f2c21a','#14a87a','#ff5a8a','#f4f4f0','#ff8a1a','#e8402e'];
@@ -233,7 +281,15 @@ const T2=(()=>{ const Z=k=>THEME.Z.find(z=>z.kind===k), UP=new THREE.Vector3(0,1
         for(let i=0;i<7;i++){ const f=new THREE.Object3D(); o.add(f); f.position.y=h; f.rotation.set(0,i/7*6.28+R()*0.4,0); const ff=new THREE.Object3D(); f.add(ff); ff.rotation.x=-.12+R()*.62; ff.position.set(0,0,0); const fx=new THREE.Object3D(); ff.add(fx); fx.position.z=1.52; fx.scale.set(.86,1,3.04); o.updateMatrixWorld(true); pf.push(fx.matrixWorld.clone()); } };
     for(let s=z.a+10;s<z.b;s+=20+R()*14) palm(s,18.9+R()*0.4,6+R()*3,(R()-0.3)*0.25);
     for(let s=z.a;s<z.b;s+=11+R()*9) palm(s,-7-R()*16,6.5+R()*4,(R()-0.5)*0.2);
-    inst(new THREE.CylinderGeometry(0.7,1,1,6),flat('#8a6a4a'),pt); {
+    const trunk=ctex(64,256,(g,w,h)=>{
+      g.fillStyle='#80654d';g.fillRect(0,0,w,h);
+      for(let j=0;j<32;j++){
+        g.fillStyle=j%3?'#463627':'#574336';g.fillRect(0,j*8,w,2);
+        g.fillStyle='#b4996f';g.fillRect(0,j*8+2,w,1);
+        g.fillStyle='#665140';g.fillRect(43*j%59,j*8,7,5);
+      }
+    });
+    inst(new THREE.CylinderGeometry(.66,1,1,9),lam(0xffffff,{map:trunk}),pt); {
       const blade=new THREE.PlaneGeometry(1,1,2,8);
       const a=blade.attributes.position;
       for(let i=0;i<a.count;i++){
@@ -241,7 +297,16 @@ const T2=(()=>{ const Z=k=>THEME.Z.find(z=>z.kind===k), UP=new THREE.Vector3(0,1
         a.setXYZ(i,x*(.04+Math.sin(u*Math.PI)**.72),.65*Math.sin(3.9*u)-.23*Math.abs(x),z);
       }
       blade.computeVertexNormals();
-      const palmMat=std('#4b7937',.85);palmMat.side=THREE.DoubleSide;inst(blade,palmMat,pf);
+      const frond=ctex(128,256,(g,w,h)=>{
+        for(const sign of [-1,1])for(let n=0;n<48;n++){
+          const y=254-n*5.26,bend=Math.sin(n*28.174),tip=sign*(54+bend*9);
+          g.fillStyle=['#608838','#3f672d','#567831','#849e40','#4c7625'][n%5];
+          g.beginPath();g.moveTo(64,y+5);g.quadraticCurveTo(64+tip*.72,y-2,64+tip,y-17+bend*5);
+          g.quadraticCurveTo(64+tip*.67,y-9,64,y-2);g.fill();
+        }
+        g.fillStyle='#a3ab51';g.fillRect(62,0,4,256);
+      });
+      inst(blade,lam(0xffffff,{map:frond,alphaTest:.39,side:THREE.DoubleSide}),pf,false);
     }
     // lifeguard towers and hotel towers on the far side
     const lg=[],lr=[]; for(let s=z.a+150;s<z.b;s+=330){ for(const [dx,dz] of [[-0.8,-0.8],[0.8,-0.8],[-0.8,0.8],[0.8,0.8]]) lg.push(mtx(s+dx,25.4+dz,1.1,0.12,2.2,0.12)); lr.push(mtx(s,25.4,2.7,2.2,1.4,2.2)); lr.push(mtx(s,25.4,3.6,2.8,0.2,2.8)); }
@@ -367,7 +432,7 @@ const T2=(()=>{ const Z=k=>THEME.Z.find(z=>z.kind===k), UP=new THREE.Vector3(0,1
     for(let j=0;j<10;j++){ const g=new THREE.Group(); const m=new THREE.Mesh(unit,std(pk(pal),0.9)); m.scale.set(2.4,0.04,2.4); m.position.y=0.03; g.add(m);
       for(let i=0;i<3;i++){ const a=LP.build(pk(BEACH),{scale:0.95}); LP.pose(a,'sit',0); const an=i/3*6.28; a.position.set(Math.cos(an)*0.8,0,Math.sin(an)*0.8); a.rotation.y=-an-Math.PI/2; g.add(a); }
       const bs=new THREE.Mesh(unit,std('#c8a060')); bs.scale.set(0.5,0.35,0.35); bs.position.y=0.2; g.add(bs); add(p,g,j*36+R()*12,24.5+R()*1.0); }
-    THEME.ACT.filter(q=>q.type==='boat').forEach((q,i)=>{ q.lat=34+(i%6)*7+R()*5; }); }
+    THEME.ACT.filter(q=>q.type==='boat').forEach((q,i)=>{ q.lat=52+(i%6)*7+R()*5;q.s=clamp(q.s,Z('lake').a+34,Z('lake').b-34); }); }
 
   // ═══ CAPE: visitors at the lighthouse — a viewing deck, a photo crowd, walkers on the cliff path ═══
   { const z=Z('cape'), p=pool('cape',360,70), ls=z.b-260, LL=50;
@@ -519,7 +584,7 @@ if(!Q_LOW){
 const SCENE_RULES=(()=>{ let crowds=null;
   const hidePool=(k,q,night,rain)=>{ if(k==='onsen') return false; if(night) return !(k==='lake'&&q.walk); if(rain) return k==='coast'||((k==='cape'||k==='lake')&&!q.walk); return false; };
   const hideCrowd=(c,night,rain)=>{ if(c.zone==='onsen') return false; if(night) return true; if(rain) return c.zone==='coast'||c.zone==='cape'||c.zone==='lake'||(c.zone==='mountain'&&c.pose==='sit'); return false; };
-  const hideAct=(q,night,rain)=>night?q.type!=='swash':(rain&&q.type==='boat');
+  const hideAct=(q,night,rain)=>q.type==='fishing'?(night||rain||Math.abs(pos-q.s)>(Q_LOW?104:193)):night?q.type!=='swash':(rain&&q.type==='boat');
   return { apply(){ const night=TOD==='night', rain=WX==='rain';
     T2.pools.forEach(p=>{ const k=p.z.kind; p.it.forEach(q=>{ if(q.o.visible&&hidePool(k,q,night,rain)) q.o.visible=false; }); });
     if(!crowds){ crowds=[]; scene.traverse(o=>{ if(o.isInstancedMesh&&o.userData.crowd) crowds.push(o); }); }

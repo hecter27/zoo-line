@@ -16,7 +16,19 @@ function L(){ return LEGS[leg]; }
 // door chime, doors close, the door lamp lights — only then can you take power.
 let boardT=0, bseq={}, resultT=0, atsWarned=false, atsAlarmT=0, pops=[], hornedFar=false;
 function pop(txt,col,big){ pops.push({txt,col:col||'#ffd060',t:0,big:!!big}); }
-function startLeg(){ SHIFT.checkpoint(); lastA=0; comfA=0; slipT=0; comfort=100; comfMin=100; setupEvents(); CTRL.cruise=false; CTRL.ackT=0; jerkCD=0; par.done=false; par.active=false; ebShown=false; ebCine=null; t=0; hist=[]; doorsGo=false; pendingK=null; replayS=null; limitHit=0; result=null; state='boarding'; atsTrip=false; atsTrips=0; ebUsed=false; jerks=0; lastN=0; camMode='cab'; boardT=0; bseq={}; approachSaid=false; atsWarned=false; notch=Math.min(notch,0);
+const BERTH_TOLERANCE=1.5;
+const atMarker=()=>Math.abs(L().stopS-pos)<=BERTH_TOLERANCE;
+function brakeLocked(){return state==='run'&&(EV.collisionBrake||EV.missedStop||pos>L().stopS+60);}
+function repeatApproach(){
+  if(!EV.missedStop||v>0||state!=='run'||SHIFT.paused||ebCine)return;
+  // This explicitly requested second approach retains the same trip clock,
+  // minimum comfort, collision, speed and event records. No doors or scores.
+  up();CAB.center(true);pos=L().stopS-100;notch=lastN=-4;lastA=comfA=0;
+  EV.missedStop=false;hist=[[t,pos]];lifeTime=1;pops=[];
+  pop(txt('重新進站　剩 100 m','入線やり直し　残り 100 m'),'#ffda85');
+  document.getElementById('berthRetry').hidden=true;
+}
+function startLeg(){ document.getElementById('berthRetry').hidden=true; SHIFT.checkpoint(); lastA=0; comfA=0; slipT=0; comfort=100; comfMin=100; setupEvents(); CTRL.cruise=false; CTRL.ackT=0; jerkCD=0; par.done=false; par.active=false; ebShown=false; ebCine=null; t=0; hist=[]; doorsGo=false; pendingK=null; replayS=null; limitHit=0; result=null; state='boarding'; atsTrip=false; atsTrips=0; ebUsed=false; jerks=0; lastN=0; camMode='cab'; boardT=0; bseq={}; approachSaid=false; atsWarned=false; notch=Math.min(notch,0);
   SALOON.prepare();
   doorOpen=true; EXCHANGE.start(); hornedFar=false; oncoming.active=false; oncoming.passed=false; oncoming.cars.forEach(m=>m.visible=false);
   annTxt='発車準備  '+L().from.name+' → '+L().to.name; annT=3.5; }
@@ -43,7 +55,10 @@ function boarding(dt){ boardT+=dt; const i=leg;
   if(bseq.clear&&held>7.8){state='run';t=0;
     { const lk=leg; setTimeout(()=>{if(lk===leg&&state==='run')playClip('dep'+lk,0.9,true);},1400); }
     annTxt='次は  '+L().to.name; annT=3.6; } }
-function step(dt){ SHIFT.incident(dt); t+=dt; const v0=v; v=Math.max(0,v+accel(v)*dt); updComfort(v0,dt); if(v===0&&notch>0&&!SHIFT.fault) v=0.01;
+function step(dt){
+  SHIFT.incident(dt);
+  if(brakeLocked()){notch=EV.collisionBrake||v>0?-9:-5;CTRL.cruise=false;}
+  t+=dt; const v0=v; v=Math.max(0,v+accel(v)*dt); updComfort(v0,dt); if(v===0&&notch>0&&!SHIFT.fault) v=0.01;
   const prev=pos; pos+=v*dt; hist.push([t,pos]); if(hist.length>1400) hist.splice(0,200); updateEvents(prev,dt);
   if(Math.floor(pos/25)>Math.floor(prev/25)){ jointSeq(); bump=1; }
   if(onBridge(pos) && Math.floor(pos/12.5)>Math.floor(prev/12.5) && Math.floor(pos/25)===Math.floor(prev/25)) jointSeq();
@@ -66,14 +81,33 @@ function step(dt){ SHIFT.incident(dt); t+=dt; const v0=v; v=Math.max(0,v+accel(v
   const remain=lg.stopS-pos;
   if(!approachSaid && remain<380){ approachSaid=true; annTxt='まもなく  '+lg.to.name; annT=3.4;
     playClip('app'+leg,0.9,true); }
-  if(v<0.001 && remain<150 && notch<=0 && t>3){ if(notch<=-5){ comfort=Math.max(0,comfort-18); comfMin=Math.min(comfMin,comfort); pop('停車衝動','#ff8a6a'); } const err=(pos-lg.stopS)*100, late=t-lg.run, ae=Math.abs(err), al=Math.abs(late);
+  if(EV.collisionBrake){
+    notch=-9;
+    if(v===0){
+      EV.collisionBrake=false;
+      pop(txt('已停妥　確認後再起步','停車完了　安全確認後に発車'),'#ffce80');
+    }
+    return;
+  }
+  if(remain < -BERTH_TOLERANCE){
+    if(remain < -60&&!EV.severeOverrun){
+      EV.severeOverrun=true;EV.res.push(['オーバーラン',0,-15]);
+      pop('オーバーラン　−15 s','#ff6644',true);
+    }
+    if(EV.severeOverrun&&remain < -60){notch=-9;CTRL.cruise=false;}
+    if(v===0&&!EV.missedStop){
+      EV.missedStop=true;notch=-5;CTRL.cruise=false;up();
+    }
+    return;
+  }
+  if(v===0 && atMarker() && notch<=0 && t>3){ if(notch<=-5){ comfort=Math.max(0,comfort-18); comfMin=Math.min(comfMin,comfort); pop('停車衝動','#ff8a6a'); } const err=(pos-lg.stopS)*100, late=t-lg.run, ae=Math.abs(err), al=Math.abs(late);
     const stopG=ae<=10?'PERFECT':ae<=50?'GREAT':ae<=150?'GOOD':'';
     let score=Math.max(0,Math.round(1000-Math.min(600,ae*3)-Math.min(300,al*12)-Math.min(200,limitHit*40)));
     const bonus=[], pen=[];
     if(stopG==='PERFECT') bonus.push(['停車 PERFECT',300,5]); else if(stopG==='GREAT') bonus.push(['停車 GREAT',150,3]); else if(stopG==='GOOD') bonus.push(['停車 GOOD',50,1]);
     if(al<=1) bonus.push(['定時 PERFECT',200,2]); else if(al<=3) bonus.push(['定時 GREAT',100,1]);
     if(stopG==='PERFECT') perfN++; if(al<=1) perfN++;
-    if(limitHit<0.2&&!atsTrips&&!ebUsed&&jerks<3) bonus.push(['安全運転',150,1]);
+    if(!EV.collision&&limitHit<0.2&&!atsTrips&&!ebUsed&&jerks<3) bonus.push(['安全運転',150,1]);
     if(al>3) pen.push([(late<0?'早着 ':'遅延 ')+Math.round(al)+' 秒',0,-Math.min(10,Math.round(al-3))]);
     if(limitHit>=0.2) pen.push(['速度超過',-100,-Math.ceil(limitHit)]);
     if(atsTrips) pen.push(['ATS 作動 ×'+atsTrips,-150*atsTrips,-5*atsTrips]);
@@ -90,11 +124,11 @@ function step(dt){ SHIFT.incident(dt); t+=dt; const v0=v; v=Math.max(0,v+accel(v
     pop(stopG?'停車  '+stopG:'停車',stopG==='PERFECT'?'#ffe060':stopG==='GREAT'?'#8fe0ff':'#dfe7ec',true);
     pop('持ち時間  '+(dBank>=0?'+':'')+dBank+' 秒',dBank>=0?'#8fe0a0':'#ff8a6a');
     if(bank>0){ camMode='platform'; cineT=0; camFov0=camera.fov; playClip('plat',0.75);  } else openDoors(); }
-  if(pos>lg.stopS+60 && state==='run'){ result={ride:{minimum:Math.floor(comfMin),points:0,seconds:0,grade:0},err:(pos-lg.stopS)*100,late:t-lg.run,limit:limitHit,score:0,over:true,bonus:[],pen:[['オーバーラン',0,-15]],dBank:-15};
-    bank-=15; v=0; notch=-6; pos=lg.stopS; state='stopped'; resultT=0; pop('オーバーラン','#ff6a5a',true); pop('持ち時間  -15 秒','#ff8a6a'); } }
+}
 // arrival: the last seconds of the run are replayed from the platform, then the doors open
 const REPLAY=9; let rStart=0; const dtGuard=()=>0.2; let hist=[], tStop=0, pendingK=null, doorsGo=false, replayS=null, camFov0=56;
-function openDoors(){ if(pendingK==null) return; const k=pendingK, lg=L(); pendingK=null; doorsGo=true;
+function openDoors(){
+  if(pendingK!==leg+1||state!=='stopped'||v!==0||!atMarker()||brakeLocked())return; const k=pendingK, lg=L(); pendingK=null; doorsGo=true;
   // Preserve the recorded stopping error, then berth at the reference
   // point for the platform sequence. Keep opening on the simulation clock.
   pos=lg.stopS;

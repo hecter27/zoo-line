@@ -14,16 +14,31 @@ function prepareBatches(){
     fence,post,beam,regArm,insul,road,curb,upole,uarm,trans,carHead,carTail,busBody,scNew,JK.cone,hdGate,hdGlass,sgRed,sgGrn,...Object.values(JIM).flatMap(j=>[j.g,j.m])]);
   scene.traverse(m=>{
     if(!m.isInstancedMesh||!m.visible||m.count<8||dynamic.has(m)||m.userData.crowd||m.userData.dynamic)return;
-    const data=m.instanceMatrix.array.slice(),colors=m.instanceColor?.array.slice();
+    const matrices=m.instanceMatrix.array,tints=m.instanceColor?.array;
     const idx=[];
     for(let i=0;i<m.count;i++){
-      const p=i*16;if(!data[p]&&!data[p+1]&&!data[p+2])continue;
+      const p=i*16;if(!matrices[p]&&!matrices[p+1]&&!matrices[p+2])continue;
       idx.push(i);
     }
-    idx.sort((a,b)=>data[b*16+14]-data[a*16+14]);
+    idx.sort((a,b)=>matrices[b*16+14]-matrices[a*16+14]);
     const range=m.userData.range||(m.geometry.attributes.position.count>150?(Q_LOW?178:255):Q_LOW?430:710);
-    routeBatches.push({m,data,idx,colors,range});
-    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    // Keep one compact, sorted CPU copy. The GPU only needs the largest
+    // span that can be visible in either a forward or a mirror pass.
+    const data=new Float32Array(16*idx.length),colors=tints?new Float32Array(3*idx.length):null;
+    const windowSize=range+(Q_LOW?110:175);
+    let left=0,capacity=1;
+    for(let j=0;j<idx.length;j++){
+      const i=idx[j];
+      for(let k=0;k<16;k++)data[16*j+k]=matrices[16*i+k];
+      if(colors)for(let k=0;k<3;k++)colors[3*j+k]=tints[3*i+k];
+      while(data[16*left+14]-data[16*j+14]>windowSize+.001)left++;
+      capacity=Math.max(capacity,j-left+1);
+    }
+    const attribute=n=>new THREE.InstancedBufferAttribute(new Float32Array(capacity*n),n).setUsage(THREE.DynamicDrawUsage);
+    m.instanceMatrix=attribute(16);
+    if(colors)m.instanceColor=attribute(3);
+    m.count=0;
+    routeBatches.push({m,data,colors,range,first:-1});
   });
 }
 let lastSlice=-1e6,lastBehind=0;
@@ -35,29 +50,30 @@ function selectBatches(){
   if(Math.abs(lastSlice-s)<24&&lastBehind===behind)return;
   lastSlice=s;lastBehind=behind;
   for(const batch of routeBatches){
-    const {m,data,idx,colors,range}=batch;
-    // The stream is sorted by chainage. Skip past travelled kilometres.
-    let first=0,end=idx.length;
+    const {m,data,colors,range}=batch;
+    let first=0,end=data.length/16;
     while(first<end){
       const mid=(first+end)>>>1;
-      if(-data[idx[mid]*16+14]<s-behind)first=mid+1;
+      if(-data[mid*16+14]<s-behind)first=mid+1;
       else end=mid;
     }
-    batch.rearCount=0;
-    let n=0;
-    const dst=m.instanceMatrix.array;
-    for(let j=first;j<idx.length;j++){
-      const i=idx[j];
-      const offset=i*16,d=-data[offset+14]-s;
-      if(d<33)batch.rearCount=n+1;
-      if(d>range)break;
-      for(let j=0;j<16;j++)dst[n*16+j]=data[offset+j];
-      if(colors)for(let j=0;j<3;j++)m.instanceColor.array[n*3+j]=colors[3*i+j];
-      n++;
+    let last=first,rear=first;
+    while(last<data.length/16&&-data[last*16+14]<=s+range){
+      if(-data[last*16+14]<s+33)rear=last+1;
+      last++;
     }
-    m.count=n; m.visible=n>0;
-    if(n){m.instanceMatrix.updateRange.count=n*16;m.instanceMatrix.needsUpdate=true;
-      if(colors){m.instanceColor.updateRange.count=n*3;m.instanceColor.needsUpdate=true;}}
+    batch.rearCount=rear-first;
+    const n=last-first;
+    m.visible=n>0;
+    if(batch.first===first&&m.count===n)continue;
+    batch.first=first;m.count=n;
+    if(!n)continue;
+    m.instanceMatrix.array.set(data.subarray(16*first,16*last));
+    m.instanceMatrix.updateRange.count=n*16;m.instanceMatrix.needsUpdate=true;
+    if(colors){
+      m.instanceColor.array.set(colors.subarray(3*first,3*last));
+      m.instanceColor.updateRange.count=n*3;m.instanceColor.needsUpdate=true;
+    }
   }
 }
 const tunnelBounds=THEME.Z[2].tunnel;
@@ -219,14 +235,6 @@ function plantVerges(){
   tShade.forEach((p,i)=>shade.setMatrixAt(i,p));shade.count=tShade.length;scene.add(shade);
 }
 plantVerges();
-const leafNoise=ctex(128,128,(g,w,h)=>{
-  g.fillStyle='#b6c18e';g.fillRect(0,0,w,h);
-  for(let i=0;i<2700;i++){
-    g.fillStyle=i%4?'#2235254d':'#e3e89a86';
-    g.fillRect(rnd()*w,rnd()*h,2+rnd()*6,2+rnd()*4);
-  }
-},true);
-leafNoise.repeat.set(3,2);
 if(LIGHT){clip.visible=false;jointBolt.visible=false;}
 // Shrubs and windbreaks. One geometry for a clump plus one flat contact shade.
 // The same route slice as the city keeps these below a handful of draws.
@@ -249,13 +257,13 @@ function plantWindbreaks(){
         const size=.37+r()*.77;
         for(let j=0;j<3;j++){
           const h=(.34+r()*.64)*size;
-          pieces.push(at(s+j*size,x+r()*.6,.28*h,1.18*size,h,1.37*size));
-          tints.push(new THREE.Color().setHSL(.19+r()*.1,.21+r()*.23,.29+r()*.18).convertSRGBToLinear());
+          pieces.push(at(s+j*size,x+r()*.6,.44*h,2.34*size,1.24*h,1));
+          tints.push(new THREE.Color().setHSL(.15+r()*.09,.23+r()*.18,.71+r()*.19).convertSRGBToLinear());
         }
         foot.push(at(s+size,x,.116,3.65*size,.012,6*size));
         if(side>0||z.kind==='mountain'||r()>.65)continue;
         const far=-47-r()*50, k=3+r()*7;
-        twig.push(at(s,far,k*.75,k*.66,k*.63,k*1.1));bark.push(at(s,far,k*.23,k*.055,k*.46,k*.055));
+        twig.push(at(s,far,k*.71,k*1.35,k*1.21,1));bark.push(at(s,far,k*.24,k*.055,k*.48,k*.055));
       }
     }
   }
@@ -264,11 +272,18 @@ function plantWindbreaks(){
     ms.forEach((x,i)=>{o.setMatrixAt(i,x);if(colors)o.setColorAt(i,colors[i]);});
     scene.add(o);return o;
   };
-  const sprig=new THREE.IcosahedronGeometry(1,0);
-  const m=new THREE.MeshLambertMaterial({map:leafNoise});
-  set(sprig,m,pieces,tints).userData.range=185;
+  const cross=(ms,c)=>{
+    const turn=new THREE.Matrix4().makeRotationY(1.571);
+    const pair=ms.map(m=>{
+      const p=new THREE.Vector3(),q=new THREE.Quaternion(),k=new THREE.Vector3();
+      m.decompose(p,q,k);
+      return new THREE.Matrix4().makeRotationFromQuaternion(q).multiply(turn).scale(k).setPosition(p);
+    });
+    set(leafCards.geometry,c?leafCards.material:leafCards.material.clone(),ms.concat(pair),c?c.concat(c):null).userData.range=Q_LOW?168:284;
+  };
+  cross(pieces,tints);
   set(new THREE.PlaneGeometry().rotateX(-Math.PI/2),shadeMat(.63),foot).userData.range=185;
-  set(new THREE.IcosahedronGeometry(1,1),new THREE.MeshLambertMaterial({map:leafNoise,color:C(0x68895d)}),twig);
+  cross(twig);
   set(new THREE.BoxGeometry(),lam(0x584535),bark);
 }
 plantWindbreaks();

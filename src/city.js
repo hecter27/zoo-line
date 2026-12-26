@@ -633,11 +633,6 @@ function setStationClock(seconds){
   if(dialMinute===Math.floor(seconds/60))return;
   stationClock(clockTex.image.getContext('2d'),seconds);clockTex.needsUpdate=true;
 }
-const pavingTex=ctex(512,512,(g,w,h)=>{ g.fillStyle='#8e8a82'; g.fillRect(0,0,w,h);
-  for(let y=0;y<h;y+=64) for(let x=0;x<w;x+=64){ const c=150+rnd()*24|0; g.fillStyle=`rgb(${c},${c-4},${c-10})`; g.fillRect(x+1.5,y+1.5,61,61);
-    for(let k=0;k<70;k++){ const d=rnd()<0.5?-18:14; g.fillStyle=`rgba(${c+d},${c+d-4},${c+d-10},0.5)`; g.fillRect(x+2+rnd()*59,y+2+rnd()*59,1.5,1.5); } }
-  for(let i=0;i<14;i++){ const gr=g.createRadialGradient(0,0,0,0,0,30); g.save(); g.translate(rnd()*w,rnd()*h); gr.addColorStop(0,'rgba(60,55,50,0.14)'); gr.addColorStop(1,'rgba(60,55,50,0)'); g.fillStyle=gr; g.fillRect(-30,-30,60,60); g.restore(); } },true);
-pavingTex.repeat.set(1.5,(PLAT_BACK+PLAT_FWD)/4.16);
 const tactileTex=ctex(64,64,(g,w,h)=>{ g.fillStyle='#e0bf2c'; g.fillRect(0,0,w,h); g.fillStyle='#c9a81e';
   for(let y=4;y<h;y+=12) for(let x=4;x<w;x+=12){ g.beginPath(); g.arc(x+2,y+2,3,0,6.28); g.fill(); } },true);
 tactileTex.repeat.set(1,(PLAT_BACK+PLAT_FWD)/.34);
@@ -647,7 +642,7 @@ const vendTex=ctex(128,256,(g)=>{ g.fillStyle='#b8202a'; g.fillRect(0,0,128,256)
 const adTex=[['海風サイダー','#1f6fb4'],['星川病院','#1f9a78'],['環海テレコム','#8a2a8a'],['霧港水族館','#b4441f']].map(([t,c])=>ctex(128,256,(g)=>{
   g.fillStyle='#fff'; g.fillRect(0,0,128,256); g.fillStyle=c; g.fillRect(8,8,112,240); g.fillStyle='rgba(255,255,255,0.2)'; g.fillRect(8,8,112,90);
   g.fillStyle='#fff'; g.font='bold 22px '+FONT_ZH; g.textAlign='center'; [...t].forEach((ch,i)=>g.fillText(ch,64,140+i*26-(t.length*13))); }));
-const M={ side:lam(0x7d7a74), edge:lam(0xe4e1da), yel:lam(0xffffff,{map:tactileTex}), pave:lam(0xffffff,{map:pavingTex}),
+const M={ side:lam(0x7d7a74), edge:lam(0xe4e1da), yel:lam(0xffffff,{map:tactileTex}),
   roof:lam(0x5c636a), roofU:lam(0xb4b8bb), steel:lam(0x7a8187), dark:lam(0x2b3036), bench:lam(0x2f6b8a), stripe:lam(0x1f9a78),
   light:new THREE.MeshBasicMaterial({color:C(0xfff4de),toneMapped:false}), glass:phong(0x6a8090,0xffffff,80,{transparent:true,opacity:0.35}) };
 function box(w,h,d,m,x,y,z,cast,recv,parent){ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); shadowy(o,cast,recv); (parent||scene).add(o); return o; }
@@ -662,16 +657,16 @@ const ITV_M=lam(0x000000,{emissive:C(0xffffff),emissiveMap:ctex(128,96,(g,w,h)=>
   g.fillStyle='#d8c040'; g.fillRect(w*0.3,h*0.55,w*0.06,h*0.45); for(let k=0;k<9;k++){ g.fillStyle='#2a2e34'; g.fillRect(w*0.52+k*6,h*0.42+k*3,4,10+k*2); } g.fillStyle='rgba(255,255,255,0.8)'; g.font='9px Courier New'; g.fillText('CAM 3',4,10); })});
 const stationPieces=[];
 STATIONS.forEach((st,i)=>{ const start=scene.children.length;const DY=PLAT_Y-1.12;
-  const zS=-(st.s+PLAT_FWD), zE=-(st.s-PLAT_BACK), zc=(zS+zE)/2, L=zE-zS;
+  const style=PATINA.deck(i),zS=-(st.s+PLAT_FWD), zE=-(st.s-PLAT_BACK), zc=(zS+zE)/2, L=zE-zS;
   [[-1,'1'],[1,'2']].forEach(([side,num])=>{
     const edge=side<0?-1.72:5.72, wdt=side<0?6.4:5.4, cx=edge+side*wdt/2;
     box(wdt,PLAT_Y-0.04,L,M.side,cx,(PLAT_Y-0.04)/2,zc,false,true);
-    box(wdt-0.5,0.04,L,M.pave,cx+side*0.25,PLAT_Y-0.02,zc,false,true);
-    box(0.5,0.05,L,M.edge,edge+side*0.25,PLAT_Y-0.015,zc,false,true);
+    box(wdt-0.5,0.04,L,style.floor,cx+side*0.25,PLAT_Y-0.02,zc,false,true);
+    box(0.5,0.05,L,style.rim,edge+side*0.25,PLAT_Y-0.015,zc,false,true);
     box(0.34,0.05,L,M.yel,edge+side*0.75,PLAT_Y-0.01,zc,false,true);
     box(0.08,0.9,L,M.dark,edge+side*0.04,0.5,zc);
     const roofL=L*0.74, rz=zc-L*0.05, rcx=cx+side*0.1;
-    box(wdt-0.4,0.14,roofL,M.roof,rcx,4.42+DY,rz,true,false); box(wdt-0.6,0.04,roofL,M.roofU,rcx,4.33+DY,rz);
+    box(wdt-0.4,0.14,roofL,M.roof,rcx,4.42+DY,rz,true,false); box(wdt-0.6,0.04,roofL,style.ceiling,rcx,4.33+DY,rz);
     box(0.08,0.42,roofL,lam(TERMINALS[i][0]),edge+side*0.25,4.3+DY,rz,true,false);
     let n=0; for(let z=rz-roofL/2+4; NO_PILLARS?false:z<rz+roofL/2; z+=10,n++){ box(0.26,3.2,0.26,M.steel,cx+side*1.3,PLAT_Y+1.6,z,true,false);
       if(n%2===0){ const ad=tmat(adTex[(n/2+i)%adTex.length],{emissive:C(0x505050)}); ad.emissiveMap=ad.map;
@@ -686,7 +681,7 @@ STATIONS.forEach((st,i)=>{ const start=scene.children.length;const DY=PLAT_Y-1.1
     for(const zz of [-(st.s-30), -(st.s-100)]){ const bx=edge+side*1.35;
       plane(3.2,1.2,nb,bx,PLAT_Y+1.85,zz,side<0?Math.PI/2:-Math.PI/2);
       box(0.08,1.9,0.08,M.steel,bx+side*0.05,PLAT_Y+0.95,zz-1.45,true); box(0.08,1.9,0.08,M.steel,bx+side*0.05,PLAT_Y+0.95,zz+1.45,true); }
-    for(let z=zS+25; z<zE-8; z+=24){ box(0.5,0.08,2.2,M.bench,edge+side*3.4,PLAT_Y+0.46,z,true); box(0.08,0.4,2.2,M.bench,edge+side*3.66,PLAT_Y+0.72,z,true);
+    for(let z=zS+25; z<zE-8; z+=24){ const seat=PATINA.age[i]>.6?M.dark:M.bench; box(0.5,0.08,2.2,seat,edge+side*3.4,PLAT_Y+0.46,z,true); box(0.08,0.4,2.2,seat,edge+side*3.66,PLAT_Y+0.72,z,true);
       box(0.5,0.46,0.08,M.steel,edge+side*3.4,PLAT_Y+0.23,z-1.0,true); box(0.5,0.46,0.08,M.steel,edge+side*3.4,PLAT_Y+0.23,z+1.0,true);
       box(0.4,0.8,0.4,lam(0x4a5a64),edge+side*3.4,PLAT_Y+0.4,z+2.4,true); }
     const vz=rz-roofL*0.25, vm=tmat(vendTex,{emissive:C(0x555555)}); vm.emissiveMap=vendTex;

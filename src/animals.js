@@ -95,7 +95,9 @@ function kit(G){ const add=(g,m)=>{ const o=new THREE.Mesh(g,m||MAT); o.castShad
       }
       const eye=ring(0x231b15,1.39,1.09,1.01,0,0,0,12);
       ring(reptile?0xce893b:0x975b35,1.088,.909,.47,0,0,.62,12);
-      ring(0x060a0e,kind==='croc'?.237:.666,.772,.263,0,.04,.923,12);
+      ring(reptile?0x856329:0x613d22,.953,.812,.31,0,-.01,.801,12);
+      ring(0x060a0e,kind==='croc'?.237:reptile?.474:.666,.772,.263,0,.04,.923,12);
+      ring(0xd1a75c,.54,.065,.113,.065,-.627,.982,8);
       ring(0xfaf9f3,.213,.176,.123,-.28,.39,1.084,7);
       ring(0xc2dded,.092,.083,.061,.35,.218,1.137,6);
       return eye;
@@ -178,8 +180,36 @@ SP.elephant=K=>{ const c='#9098a0'; K.body([[-1.05,1.1,0.03,0.03],[-0.98,1.3,0.0
 // ── waterside & more ──
 SP.hippo=K=>{ const c='#8a7a80', p2='#c8a0a8'; K.body([[-1.0,0.66,0.08,0.08],[-0.92,0.7,0.4,0.36],[-0.4,0.74,0.48,0.42],[0.3,0.74,0.48,0.42],[0.66,0.76,0.36,0.32],[0.84,0.78,0.3,0.26],[1.04,0.72,0.34,0.22],[1.16,0.68,0.3,0.18],[1.22,0.66,0.02,0.02]],c,belly(p2,-0.3),9);
   quadLegs(K,[-0.3,0.3],0.46,-0.62,0.52,0.52,0.15,c); for(const x of [-0.14,0.14]){ K.blob(c,0.05,x,1.0,0.78); K.blob(c,0.06,x,0.9,0.98); K.eye(x,0.96,0.97,0.02); } };
-SP.rhino=K=>{ const c='#8a8c88'; K.body([[-1.0,0.9,0.04,0.04],[-0.94,0.94,0.38,0.36],[-0.4,1.0,0.44,0.42],[0.3,1.0,0.44,0.42],[0.64,0.96,0.3,0.3],[0.82,0.86,0.24,0.24],[1.0,0.76,0.2,0.18],[1.12,0.7,0.14,0.12],[1.18,0.68,0.02,0.02]],c,null,9);
-  quadLegs(K,[-0.26,0.26],0.44,-0.6,0.72,0.72,0.14,c); K.cone('#e0d8c8',0.08,0.34,0,0.9,1.1,-0.35,0,6); K.cone('#e0d8c8',0.05,0.16,0,0.96,0.92,-0.3,0,6); for(const x of [-0.12,0.12]){ K.cone(c,0.05,0.14,x,1.14,0.66); K.eye(x*1.3,0.9,0.88,0.018); } };
+SP.rhino=K=>{
+  const c='#857f77',fold='#615952';
+  K.body([[-1.05,.93,.07,.08],[-.996,.923,.263,.286],[-.783,.939,.439,.418],[-.491,.963,.48,.446],
+    [-.195,.944,.456,.464],[.141,.959,.47,.468],[.369,1.014,.442,.493],[.523,1.001,.409,.48],
+    [.641,.999,.323,.342],[.745,.934,.284,.315],[.861,.907,.287,.278],[.988,.84,.26,.234],
+    [1.136,.738,.239,.211],[1.255,.684,.223,.181],[1.32,.673,.16,.141],[1.358,.674,.043,.051]],c,null,22);
+  K.blob('#756c65',.178,0,.692,1.254,1.337,.836,.706);
+  K.blob(fold,.133,0,.603,1.278,1.51,.164,.803);
+  K.blob('#726961',.137,0,.566,1.232,1.418,.424,.956);
+  for(const sd of [-1,1]){
+    // Round the eye socket over the cheek and seat the cornea on its outer lip.
+    K.blob('#8b8176',.101,sd*.233,.934,.952,.73,.884,1.21);
+    K.blob(fold,.058,sd*.275,.946,1.009,.677,.84,1.32).rotation.y=sd*.64;
+    K.eye(sd*.265,.952,1.029,.031);
+    K.blob('#a49785',.046,sd*.281,.994,1.024,.638,.39,1.253).rotation.y=sd*.695;
+    K.blob('#999286',.082,sd*.154,.734,1.312,.813,.754,.912);
+    K.blob('#302720',.041,sd*.169,.741,1.365,.614,.866,.45).rotation.y=sd*.43;
+    const ear=K.blob(c,.105,sd*.235,1.205,.805,.725,1.37,.486);ear.rotation.z=-sd*.521;
+    const inner=K.blob('#594242',.078,sd*.245,1.213,.837,.616,1.28,.368);inner.rotation.z=-sd*.52;
+    for(const z of [-.649,.401]){
+      K.leg(sd*.282,[[z,.893,.185,.221],[z+.018,.694,.196,.224],[z-.019,.507,.144,.166],
+        [z-.032,.386,.149,.176],[z-.056,.281,.114,.141],[z-.013,.154,.138,.156],
+        [z+.04,.082,.16,.151],[z+.087,.046,.145,.096],[z+.168,.045,.118,.041]],c,hoof('#504a43',.089),14);
+    }
+  }
+  K.body([[1.199,.816,.124,.122],[1.201,.976,.088,.085],[1.218,1.091,.054,.054],
+    [1.249,1.179,.025,.027],[1.29,1.241,.004,.005]],'#c3b295',null,15);
+  K.body([[1.065,.963,.089,.083],[1.06,1.071,.068,.06],[1.065,1.163,.027,.028],
+    [1.079,1.196,.006,.007]],'#ac9c84',null,14);
+};
 SP.croc=K=>{
   const hide='#625f3e',chin='#c4aa75',scute='#464634';
   const spine=[[-1.71,.041,.004,.006,.15],[-1.51,.058,.032,.035,.124],
@@ -431,6 +461,27 @@ function wildlifeBody(kind,K){
 // Painted markings follow the moving torso in model coordinates. The material
 // is shared by every animal of this species and costs no additional draw.
 const markings={
+  shiba:`
+    float chest=smoothstep(.08,.3,p.z)*(1.-smoothstep(.355,.501,p.y));
+    float side=1.-smoothstep(.27,.334,p.y+.019*sin(p.z*14.));
+    base=mix(base,vec3(.924,.807,.62),max(side*.54,chest*.44));
+    base*=1.-.18*smoothstep(.41,.49,p.y)*smoothstep(.14,.96,1.-p.z);
+  `,
+  fox:`
+    float splash=1.-smoothstep(.21,.288,p.y+.024*sin(11.*p.z));
+    base=mix(base,vec3(.915,.863,.69),splash*.6);
+  `,
+  deer:`
+    vec2 pt=vec2(p.z*9.5,p.y*15.7);pt.x+=.5*floor(pt.y);
+    float speck=1.-smoothstep(.12,.211,length(fract(pt)-.5));
+    base=mix(base,vec3(.95,.84,.61),speck*.68*smoothstep(.84,.95,p.y)*(1.-smoothstep(.22,.32,p.z)));
+  `,
+  penguin:`
+    vec2 grid=vec2(p.x*72.+p.z*43.,p.y*84.);
+    grid.x+=.5*floor(grid.y);
+    float scale=length(fract(grid)-.5);
+    base*=.902+.19*smoothstep(.23,.56,scale);
+  `,
   panda:`
     float bib=smoothstep(.04,.067,p.z-.094*sin(4.*p.y))*smoothstep(-.355,-.312,-p.z);
     base=mix(vec3(.66,.63,.57),vec3(.016,.014,.015),bib);
@@ -466,9 +517,60 @@ const markings={
   `,
   rhino:`
     float folds=sin(56.*p.y+sin(13.*p.x)+2.2*sin(7.*p.z));
-    base*=.87+.083*folds+.19*(pile-.67);
+    float crease=abs(sin(14.*p.z+2.3*p.y+sin(4.76*p.y)));
+    if(p.z<.854)base*=.94+.059*folds+.161*(pile-.67)-.151*(1.-smoothstep(.0,.212,crease));
   `
 };
+// A second set of short tapered guard hairs sits on the *actual* curved
+// spine. Roots sample triangle colours and inherit the smoothed coat normal.
+// Added before baking, so it costs no extra draw call or moving node.
+function naturalFleece(kind,source){
+  if(!['shiba','fox','dog','cat','rabbit','wolf','bear','panda','lion','tiger','deer','kangaroo','horse','zebra','giraffe'].includes(kind))return;
+  const lengths={lion:.047,bear:.032,panda:.027,wolf:.024,fox:.018,shiba:.013,dog:.016,cat:.009,rabbit:.009};
+  const xyz=[],normals=[],rgb=[];
+  let seed=4321+kind.charCodeAt(0)*71;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  const p=new THREE.Vector3(),n=new THREE.Vector3(),c=new THREE.Vector3(),temp=new THREE.Vector3();
+  const span=new THREE.Vector3(),dir=new THREE.Vector3(),axis=new THREE.Vector3();
+  function sample(buf,k,a,b,d,out){
+    out.fromBufferAttribute(buf,k).multiplyScalar(a);
+    out.addScaledVector(temp.fromBufferAttribute(buf,k+1),b);
+    return out.addScaledVector(temp.fromBufferAttribute(buf,k+2),d);
+  }
+  for(const body of source.children){
+    if(!body.isMesh||body.geometry.index)continue;
+    const {position,normal,color}=body.geometry.attributes;
+    if(!color||position.count<160)continue;
+    const mane=kind==='lion'&&body!==source.children[0];
+    const shag=!!lengths[kind];
+    const count=Math.min(position.count,(Q_LOW?1:1.7)*(mane?720:shag?425:144));
+    for(let i=0;i<count;i++){
+      const k=3*Math.floor(rand()*(position.count/3)),u=Math.sqrt(rand()),v=rand();
+      const a=1-u,b=u*(1-v),d=u*v;
+      sample(position,k,a,b,d,p);sample(normal,k,a,b,d,n).normalize();sample(color,k,a,b,d,c);
+      if(n.lengthSq()<.9)continue;
+      axis.set(.11*p.x,-.23-.35*rand(),p.z>.25&&n.z>.46?.28:-.81);
+      dir.copy(axis).addScaledVector(n,-axis.dot(n)).normalize();
+      span.crossVectors(dir,n).normalize();
+      const length=(mane?.086:lengths[kind]||.013)*(.5+.88*rand()),r=length*(.047+.039*rand());
+      const tone=.79+.31*rand();
+      for(let j=0;j<3;j++){
+        temp.copy(p).addScaledVector(span,j===2?0:j?r:-r);
+        if(j===2)temp.addScaledVector(n,length*(mane?.8:.54)).addScaledVector(dir,length);
+        else temp.addScaledVector(n,-.00032);
+        xyz.push(temp.x,temp.y,temp.z);normals.push(n.x,n.y,n.z);
+        const t=tone*(j===2?1.27:.82);rgb.push(c.x*t,c.y*t,c.z*t);
+      }
+    }
+  }
+  if(!xyz.length)return;
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+  source.add(new THREE.Mesh(g,MAT));
+}
+
 function patternedBody(kind,source){
   const plate=['trike','trex','brachio','raptor','stego','rhino','hippo','elephant'].includes(kind);
   const pattern=markings[kind]||(plate?`
@@ -478,20 +580,33 @@ function patternedBody(kind,source){
     float scale=.79+.23*smoothstep(.6,.72,1.-scute);
     base*=mix(1.,scale,${['hippo','elephant','rhino'].includes(kind)?.41:.87});
   `:null);
-  if(!pattern)return;
+  if(!pattern&&!WILD.data[kind])return;
   const o=source.children.find(m=>m.isMesh);
   if(!o)return;
   const mat=o.material.clone();
-  mat.customProgramCacheKey=()=>'coat31'+kind;
+  mat.customProgramCacheKey=()=>'coat37'+(pattern||kind==='penguin'||kind==='croc'?kind:'fur');
   mat.onBeforeCompile=shader=>{
     MAT.onBeforeCompile(shader);
     shader.fragmentShader=shader.fragmentShader.replace('diffuseColor.rgb*=clamp(',`
       vec3 p=furP;
-      if(${kind==='panda'?'p.z<.48':kind==='giraffe'?'p.y<3.08':kind==='zebra'?'p.z<.68':kind==='tiger'?'p.z<.74':'vColor.r>.06 && vColor.r<.51'}){
+      if(${kind==='panda'?'p.z<.48':kind==='giraffe'?'p.y<3.08':kind==='zebra'?'p.z<.68':kind==='tiger'?'p.z<.74':WILD.data[kind]?'true':'vColor.r>.06 && vColor.r<.51'}){
         vec3 base=diffuseColor.rgb;
-        ${pattern}
+        ${pattern||''}
         diffuseColor.rgb=base;
       }
+      ${plate||kind==='croc'||kind==='penguin'?`
+        vec2 hideUV=vec2(p.x+.72*p.z,p.y+.34*p.z);
+        float skin=texture2D(coat,hideUV*2.627).g;
+        diffuseColor.rgb*=.962+.22*(skin-.62)+.043*sin(82.*hideUV.y+7.*skin);
+      `:`
+        vec2 lay=vec2(p.z+p.x*.56,p.y+.29*abs(p.x)-.26*p.z);
+        lay.x+=.138*sin(4.3*lay.y+2.7*lay.x);
+        float clump=texture2D(coat,lay*vec2(1.64,.45)).r;
+        float tip=texture2D(coat,lay*vec2(3.75,1.14)).r;
+        float strands=clump*.63+tip*.37;
+        diffuseColor.rgb*=1.+1.33*(strands-.755);
+        diffuseColor.rgb+=vec3(.041,.034,.027)*smoothstep(.76,.91,tip);
+      `}
       diffuseColor.rgb*=clamp(`);
   };
   o.material=mat;
@@ -550,6 +665,7 @@ function build(kind,opt={}){
     else {source.userData.softPaws=true;companion(kind,K);}
     const limbs=source.userData.legs||[];
     if(K.head)source.add(K.head);
+    if(!citizen&&!opt.distant)naturalFleece(kind,source);
     bakeTo(source);limbs.forEach(l=>bakeTo(l.g));
     if(!opt.distant&&!citizen)patternedBody(kind,source);
     delete source.userData.legs;

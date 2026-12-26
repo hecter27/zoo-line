@@ -264,7 +264,7 @@ const EMU=(()=>{
         paint(m.side.emissiveMap,1,g=>windows(g,true));
       }
     };
-    img.src='assets/detail/railcar.webp?v=3.6';
+    img.src='assets/detail/railcar.webp?v=3.7';
   }
   let leaves,interiors;
   function slide(cars,show,f){

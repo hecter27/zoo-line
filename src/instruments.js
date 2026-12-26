@@ -81,10 +81,11 @@ function drawStopGauge(g){ const lg=L(), remain=lg.stopS-pos; if(state!=='run'||
   for(let m=-(zoom?2:6);m<=range;m+=stepM){ const x=X(m); if(x<gx-2||x>gx+gw+2) continue; const big=zoom?(m%2===0):(m%20===0);
     g.fillStyle=m<0?'#ff7a5a':'#cfdbe4'; g.fillRect(x,gy+gh-(big?14:8),1.4,big?14:8);
     if(big){ g.font='9px Courier New'; g.textAlign='center'; g.fillText(String(m),x,gy+gh+10); } }
-  g.fillStyle='rgba(120,255,190,0.18)'; const band=zoom?0.5:3; g.fillRect(X(band),gy,X(-band)-X(band),gh);
+  if(zoom){g.fillStyle='#e9bc493d';g.fillRect(X(BERTH_TOLERANCE),gy,X(-BERTH_TOLERANCE)-X(BERTH_TOLERANCE),gh);}
+  g.fillStyle='rgba(120,255,190,0.18)'; const band=zoom?.5:BERTH_TOLERANCE; g.fillRect(X(band),gy,X(-band)-X(band),gh);
   g.fillStyle='#fff'; g.fillRect(X(0)-1.5,gy-2,3,gh+4);
   const mx=clamp(X(remain),gx-4,gx+gw+4), ok=Math.abs(remain)<0.5;
-  g.fillStyle=ok?'#6fffb0':remain<0?'#ff5a4a':'#ffb23a';
+  g.fillStyle=ok?'#6fffb0':remain < -BERTH_TOLERANCE?'#ff5a4a':'#ffb23a';
   g.beginPath(); g.moveTo(mx,gy+gh-2); g.lineTo(mx-7,gy+6); g.lineTo(mx+7,gy+6); g.closePath(); g.fill();
   g.fillRect(gx,gy+gh-3,Math.max(0,mx-gx),3);
   g.font='bold 17px Courier New'; g.textAlign='right';

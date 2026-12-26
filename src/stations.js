@@ -197,7 +197,7 @@ function effLim(p){ const lg=L(); let q=(p>lg.limFrom&&p<lg.limTo)?LIM_KMH:MAX_K
   if((EV.kind==='Y'||EV.kind==='R')&&EV.sig&&EV.sig.aspect==='Y'&&p>EV.sig.s-5&&p<EV.end) q=Math.min(q,55);
   if(EV.kind==='JOKO'&&p>JK.a&&p<JK.b) q=Math.min(q,45);
   return q; }
-function setupEvents(){ const lg=L(); EV.kind=SHIFT.exercise==='crossing'?'OBST':SHIFT.exercise==='red'?'R':SHIFT.practice?'free':EVK[leg]; EV.res=[]; EV.ebOK=false; EV.st='idle'; EV.said={}; EV.wait=0; EV.sig=null;
+function setupEvents(){ const lg=L(); EV.kind=SHIFT.exercise==='crossing'?'OBST':SHIFT.exercise==='red'?'R':SHIFT.practice?'free':EVK[leg]; EV.res=[]; EV.collision=EV.collisionBrake=EV.missedStop=EV.severeOverrun=false; EV.ebOK=false; EV.st='idle'; EV.said={}; EV.wait=0; EV.sig=null;
   BLK.forEach(b=>setAspect(b,'G'));
   if(EV.kind==='Y'||EV.kind==='R'){ const c=BLK.filter(b=>b.s>lg.startS+lg.dist*0.3&&b.s<lg.stopS-450); EV.sig=c.length?c[Math.floor(c.length/2)]:null;
     if(EV.sig){ setAspect(EV.sig,EV.kind); const nx=BLK.find(b=>b.s>EV.sig.s+50); EV.end=nx?nx.s:EV.sig.s+400; } }
@@ -221,9 +221,18 @@ function updateEvents(prev,dt){ const lg=L(), kmh=v*3.6, now=performance.now();
   if(EV.kind==='OBST'){ const blocked=OB.car.visible&&EV.st!=='clear', flash=blocked&&pos>OB.sp-900;
     OB.lm.forEach((q,k)=>{ const on=flash&&Math.floor(now/140)%5===k; q.m.material.color.copy(on?C(0xff2a14):C(0x331111)); q.g.material.opacity=on?1:0; });
     if(flash&&pos>OB.sp-700) once('o1',()=>{ playClip('c_tokuhatsu',0.85); pop('特殊信号  停止','#ff3a2a',true); EV.ebOK=true; });
-    if(blocked&&v<0.05&&pos<OB.x-6&&pos>OB.sp-300){ EV.wait+=dt; if(EV.wait>5){ EV.st='clear'; EV.res.push(['踏切支障 停止',150,3]); pop('障害物 除去  進行','#8fe0a0'); } }
+    if(blocked&&v===0&&pos<OB.x-5&&pos>OB.sp-300){ EV.wait+=dt; if(EV.wait>5){ EV.st='clear'; EV.res.push(['踏切支障 停止',150,3]); pop('障害物 除去  進行','#8fe0a0'); } }
+    else if(blocked)EV.wait=0;
     if(EV.st==='clear'&&OB.car.visible){ OB.car.position.x+=dt*4; if(OB.car.position.x>OB.cx0+14) OB.car.visible=false; }
-    if(blocked&&prev<OB.x-5&&pos>=OB.x-5&&v>0.5){ EV.st='clear'; OB.car.visible=false; EV.res.push(['踏切 衝突',-400,-20]); pop('踏切障害  衝突','#ff3a2a',true); thunk(0.5); burst(500,'bandpass',0.6,0.4,0); } } }
+    if(blocked&&!EV.collision&&prev<OB.x-5&&pos>=OB.x-5){
+      EV.st='clear';OB.car.visible=false;EV.collision=EV.collisionBrake=EV.ebOK=true;
+      notch=-9;CTRL.cruise=false;up();
+      EV.res.push(['踏切 衝突',-400,-20]);pop('踏切障害  衝突','#ff3a2a',true);
+      thunk(.5);burst(500,'bandpass',.6,.4,0);HAPTIC.eb();
+      if(v>1&&!ebCine){ebShown=false;startEB();}
+    }
+  }
+}
 // ═══════════════════════════════════════════════════════════════
 // ONCOMING TRAIN
 // ═══════════════════════════════════════════════════════════════

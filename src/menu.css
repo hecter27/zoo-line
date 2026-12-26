@@ -95,3 +95,7 @@ html,body{touch-action:manipulation}#hud{touch-action:none}#how,#cert,#lb{touch-
 #replay3{top:8px;right:max(10px,var(--r));color:#8af0c1}
 @media(orientation:portrait){#home3{top:max(20px,calc(var(--t) + 6px));right:calc(50% - 20px)}}
 @media(orientation:landscape) and (max-height:440px){#intro .opt{min-height:28px;padding:1px 0}#intro .b{padding:4px 8px}#intro .settings{gap:4px}#intro .tools3 button{padding:5px 9px}}
+
+#berthRetry{position:absolute;z-index:5;top:30%;left:48%;transform:translate(-50%,-50%);color:#fff5dc;background:#572819f5;border:1px solid #ffc486;border-radius:8px;box-shadow:0 3px 12px #04111566;min-height:50px;padding:9px 16px;font:700 14px/1.42 system-ui,sans-serif;white-space:pre-line;touch-action:manipulation}
+#berthRetry[hidden]{display:none}
+#berthRetry:active{background:#903e21}

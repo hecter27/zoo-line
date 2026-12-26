@@ -2,7 +2,7 @@
 const SURFACES=(()=>{
   const loader=new THREE.TextureLoader(),tex={};
   for(const key of ['coats','fauna','portraits','neighbours','interiors','streets','shopfronts','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
-    const t=loader.load('assets/detail/'+key+'.webp?v=3.6');
+    const t=loader.load('assets/detail/'+key+'.webp?v=3.7');
     t.encoding=THREE.sRGBEncoding;
     const atlas=['coats','fauna','portraits','neighbours','interiors','streets','shopfronts'].includes(key);
     if(!atlas)t.wrapS=t.wrapT=THREE.RepeatWrapping;
@@ -70,7 +70,8 @@ const WILD=(()=>{
     float irisArea=0.;
     float glimmer=0.;
     if(abs(uvEye.x)<1.57 && abs(uvEye.y)<1.54 && lens.z>0.){
-      vec2 p=vec2(uvEye.x,uvEye.y*lens.z);
+      // Keep the window reflection on the same side in both eyes.
+      vec2 p=vec2(uvEye.x*sign(slit),uvEye.y*lens.z);
       float r=length(p);
       float aperture=length(uvEye*vec2(.84,1.02))+.081*uvEye.x*uvEye.x;
       irisArea=(1.-smoothstep(.72,1.08,aperture))*(1.-smoothstep(.83,1.09,r));
@@ -79,13 +80,25 @@ const WILD=(()=>{
       vec3 honey=mix(vec3(.245,.092,.027),vec3(.29,.348,.091),min(lens.w,1.));
       honey=mix(honey,vec3(.154,.31,.365),max(0.,lens.w-1.));
       vec3 radial=honey*(.57+.37*uvEye.y+ray+.26*sin(r*8.-3.));
-      float pupil=1.-smoothstep(.46,.59,length(p*vec2(1./slit,1.)));
+      float light=clamp(naturalLight,0.,1.);
+      float radius=mix(.73,.496,light);
+      float pupil=1.-smoothstep(radius-.049,radius+.061,length(p*vec2(1./max(.29,abs(slit)),1.)));
+      radial*=.75+.39*smoothstep(-.43,.39,p.y);
+      radial+=vec3(.064,.037,.013)*exp(-49.*abs(r-radius))*smoothstep(-.2,.22,p.y);
       vec3 iris=mix(radial,vec3(.003,.005,.009),pupil);
       iris=mix(iris,vec3(.011,.008,.007),smoothstep(.76,.99,r));
       diffuseColor.rgb=mix(diffuseColor.rgb,iris,irisArea*.71);
+      float crease=abs(uvEye.y+.78-.5*uvEye.x*uvEye.x);
+      float lower=abs(uvEye.y-.78+.44*uvEye.x*uvEye.x);
+      float rim=(1.-smoothstep(.74,1.065,abs(uvEye.x)));
+      diffuseColor.rgb*=1.-.41*rim*(1.-smoothstep(.045,.27,crease));
+      diffuseColor.rgb+=vec3(.082,.063,.053)*rim*(1.-smoothstep(.012,.092,lower));
       vec2 reflectAt=p+vec2(.23,.31)-clamp(normalize(vViewPosition).xy,vec2(-.7),vec2(.7))*.21;
       float key=length(reflectAt*vec2(.89,1.23));
-      glimmer=irisArea*(1.16*(1.-smoothstep(.062,.192,key))+.17*exp(-6.*key*key)
+      float paneX=1.-smoothstep(.271,.375,abs(reflectAt.x));
+      float paneY=1.-smoothstep(.081,.153,abs(reflectAt.y-.086*reflectAt.x));
+      float divider=smoothstep(.006,.034,abs(reflectAt.x-.09));
+      glimmer=irisArea*(.19*paneX*paneY*divider+1.16*(1.-smoothstep(.062,.192,key))+.17*exp(-6.*key*key)
         +.69*(1.-smoothstep(.018,.081,length(reflectAt-vec2(.461,.112))))
         +.082*exp(-88.*pow(abs(r-.76),2.))*smoothstep(.08,.53,p.y));
     }`;
@@ -109,16 +122,25 @@ const WILD=(()=>{
 
       diffuseColor.rgb=mix(guardCoat,diffuseColor.rgb,hairMask.x);
       diffuseColor.rgb*=1.+(tuft-.759)*(1.08-1.06*hairMask.y);
-      diffuseColor.rgb+=vec3(.036,.031,.023)*sheen*(1.-hairMask.y);
+      // Shallow ridges in the undercoat. The nose has damp pebbled skin.
+      float closeUp=1.-smoothstep(1.15,4.6,length(vViewPosition));
+      float velvet=hairMask.y*(1.-smoothstep(-.22,.12,furCoord.y))*smoothstep(.73,.99,furCoord.z);
+      float ridge=texture2D(nap,comb*vec2(1.83,.98)+vec2(.0021,.0004)).r-fibres;
+      diffuseColor.rgb*=1.+closeUp*(.97*ridge*(1.-hairMask.y)+.7*(grain-.76)*velvet);
+      diffuseColor.rgb+=vec3(.039,.033,.025)*sheen*(1.-hairMask.y);
+      diffuseColor.rgb+=vec3(.027,.031,.036)*velvet*smoothstep(.768,.882,tufts);
       ${lensCode}
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
-      roughnessFactor=mix(mix(.94,.57,hairMask.y),.24,irisArea);
+      roughnessFactor=mix(mix(.93,.51,hairMask.y)-.18*velvet,.19,irisArea);
     `).replace('#include <tonemapping_fragment>',`
       float nv=clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);
       float furEdge=pow(1.-nv,3.)*(1.-hairMask.y);
       vec3 baseCoat=diffuseColor.rgb;
       gl_FragColor.rgb=gl_FragColor.rgb*.54+naturalLight*(baseCoat*.25+vec3(1.,.62,.25)*furEdge*.32);
+      vec3 Veye=normalize(vViewPosition);
+      float skySpec=pow(max(dot(normal,normalize(Veye+vec3(-.34,.83,.26))),0.),28.);
+      gl_FragColor.rgb+=vec3(.109,.118,.134)*skySpec*velvet*naturalLight;
       gl_FragColor.rgb+=glimmer*vec3(.93,.981,1.)*(.36+.74*naturalLight);
       #include <tonemapping_fragment>
     `);
@@ -136,17 +158,18 @@ const WILD=(()=>{
     const [radius,aperture,tone,aspect]=optics[tile];
     let face=true;
     const c1=C(rust),c2=C(cream),earC=C(kind==='cat'?0xcd9380:0x6a3926);
-    const seg=hero?88:Q_LOW?32:46,rows=hero?62:Q_LOW?22:32;
+    const seg=hero?88:Q_LOW?36:50,rows=hero?62:Q_LOW?26:36;
     function v(x,y,z,px,py,c,a,gloss=0,blinkY=y){
       P.push(x,y,z);UV.push(((cell%3)*512+clamp(px,5,506))/1536,1-(Math.floor(cell/3)*512+clamp(py,5,506))/1024);
       if(face&&z>0){
         const dx=(Math.abs(px-mid)-sep)/radius,dy=(py-eye)/(radius*aperture);
-        lens.push(dx,dy,aperture,tone);pupil.push(aspect);
+        lens.push(dx,dy,aperture,tone);pupil.push(px<mid?-aspect:aspect);
         const orbit=Math.exp(-.21*(dx*dx+.85*dy*dy));
         const cheek=Math.exp(-((Math.abs(x)-.39)**2*18+(py-snout-62)**2/1900));
         const brow=Math.exp(-.39*dx*dx-.86*(dy+1.54)**2);
-        shift.push(x+.035*orbit,y-.004*orbit,z-.013*x*orbit);
-        mood.push(x+x*.026*cheek,y+.037*cheek+.043*brow,z+.024*cheek);
+        shift.push(x+.045*orbit,y-.009*orbit,z-.021*x*orbit);
+        const whiskerPad=cheek*(.28+.72*smooth((Math.abs(x)-.075)*3.5));
+        mood.push(x+x*.037*cheek,y+.054*whiskerPad+.055*brow,z+.035*cheek);
       }else{
         lens.push(8,8,0,tone);pupil.push(1);shift.push(x,y,z);mood.push(x,y,z);
       }
@@ -175,7 +198,13 @@ const WILD=(()=>{
       const forehead=(py-eye+13)/70;
       let z=front*w*.828;
       if(front>0){
-        z+=smooth(front*1.52)*(reach*muzzle+.085*nose+.042*lid+.064*Math.exp(-forehead*forehead));
+        // Pair of whisker pads below the nose and a recessed bridge at
+        // the inner canthus. Preserve the flatter beak and trunk bases.
+        const whiskers=tile<=9||tile>=18;
+        const pads=whiskers?Math.exp(-(((dx-48)/38)**2+((py-snout-23)/40)**2)):0;
+        const bridge=Math.exp(-(((dx-sep*.82)/48)**2+((dy+4)/39)**2));
+        const brow=Math.exp(-(((dx-sep)/57)**2+((dy+radius*1.48)/23)**2));
+        z+=smooth(front*1.52)*(reach*muzzle+.118*nose+.072*lid-.046*bridge+.049*brow+.062*pads+.063*Math.exp(-forehead*forehead));
       }
       return {x,y,z,px,py,dy,dx,front,lid,nose};
     }
@@ -220,6 +249,27 @@ const WILD=(()=>{
         ears[ears.length-3]+=.052*f;ears[ears.length-1]+=.144*f;
       });
     }
+    // Pale recessed ear down and cheek tufts use the same UVs, normals
+    // and ear deformation as their roots. No floating transparent shells.
+    if(![15,16,17].includes(tile)){
+      let seed=939+tile;const unit=()=>((seed=seed*16807%2147483647)/2147483647);
+      const count=hero?128:Q_LOW?50:92;
+      const nx=hero?22:13,ny=hero?18:11,base=(seg+1)*(rows+1);
+      for(let k=0;k<2;k++)for(let j=0;j<count;j++){
+        const row=1+Math.floor(unit()*(ny-2)),side=k===1?1:-1;
+        const col=unit()<.5?1+Math.floor(unit()*2):nx-1-Math.floor(unit()*2);
+        const off=base+k*(nx+1)*(ny+1)+row*(nx+1)+col;
+        const n=P.length/3,l=.026+unit()*.084,dx=(col>nx*.5?1:-1)*l;
+        const r=unit(),x=P[3*off]+r*(P[3*off+3]-P[3*off]),y=P[3*off+1],z=P[3*off+2]+r*(P[3*off+5]-P[3*off+2]);
+        const c=c1.clone().lerp(c2,kind==='panda'?0:.21+.48*unit());
+        if(kind==='panda')c.copy(C(0x242122));
+        for(let b=0;b<3;b++){
+          v(x+(b===2?dx:0),y+(b===1?.017:b===2?l*.71:0),z+.006+(b===2?.028:0),0,0,c,0);
+          ears[ears.length-3]+=ears[3*off]-P[3*off];ears[ears.length-1]+=ears[3*off+2]-P[3*off+2];
+        }
+        I.push(n,n+1,n+2);
+      }
+    }
     // Anatomical extensions share the head's vertex buffer, UVs and pivot.
     if(tile===13)for(const side of [-1,1]){
       grid(8,8,(u,t)=>{
@@ -244,11 +294,11 @@ const WILD=(()=>{
           254+124*Math.sin(a),269+220*t,c1.clone().multiplyScalar(.8+.22*Math.cos(t*36.)),.76);
       });
     }
-    if(!hero&&![15,16,17].includes(tile)){
+    if(![15,16,17].includes(tile)){
       // Soft guard hairs wrap around the back of the skull. The short
       // whiskers use the muzzle surface as their root and follow head turns.
       let seed=29+tile;const r=()=>((seed=seed*16807%2147483647)/2147483647);
-      for(let j=0;j<(Q_LOW?232:488);j++){
+      for(let j=0;j<(hero?120:Q_LOW?224:440);j++){
         const side=j%2?1:-1;
         const p=point(.5+side*(.158+r()*.326),.17+.657*r());
         const c=c1.clone().lerp(c2,smooth((-p.y+.08)*3)*smooth((p.front+.02)*2)).multiplyScalar(.68+.54*r()),n=P.length/3;
@@ -257,12 +307,12 @@ const WILD=(()=>{
         v(p.x,p.y,p.z,p.px,p.py,c,pigment);v(p.x+.009,p.y+.012,p.z+.004,p.px,p.py,c,pigment);
         v(p.x*(1+f),p.y-.018-r()*.035,p.z*(1+f),p.px,p.py,c,pigment);I.push(n,n+1,n+2);
       }
-      if(![10,11,12,13,15,16,17,20].includes(tile))for(const sd of [-1,1])for(let j=0;j<7;j++){
+      if(![10,11,12,13,15,16,17,20].includes(tile))for(const sd of [-1,1])for(let j=0;j<9;j++){
         const p=point(.5+sd*(.047+.014*r()),Math.acos(clamp((chin+top-2*(snout+14+r()*27))/(chin-top),-.94,.94))/Math.PI);
         const c=C(j%3?0xe1cdb8:0x715741),n=P.length/3,len=.57+.14*r();
         for(let k=0;k<=4;k++){
-          const u=k/4,x=p.x+sd*u*len,y=p.y+(j-3)*u*.052-.106*u*u,z=p.z+u*.088-u*u*.158;
-          v(x,y,z,0,0,c,0);v(x,y+.009*(1-u),z,0,0,c,0);
+          const u=k/4,x=p.x+sd*u*len,y=p.y+(j-4)*u*.049-.106*u*u,z=p.z+u*.088-u*u*.158;
+          v(x,y,z,0,0,c,0);v(x,y+.0065*(1-u),z,0,0,c,0);
           if(k){const a=n+2*k;I.push(a-2,a-1,a,a,a-1,a+1);}
         }
       }
@@ -307,7 +357,7 @@ const WILD=(()=>{
     const lid=1-smooth(Math.abs(p-.12)/.104);
     m[0]=Math.max(lid,q.t>.62?1-smooth(Math.abs(p-.421)/.086):0);
     if(m.length<2)return;
-    const look=.46*Math.tanh(3*Math.sin(t*1.49))+.23*Math.sin(t*.62);
+    const look=.38*Math.tanh(4.2*Math.sin(t*1.11))+.20*Math.sin(t*.69)+.14*Math.tanh(11*Math.sin(t*2.7));
     m[1]=clamp(look+(q.look||0)*1.3,-1,1);
     if(m.length<4)return;
     m[2]=.38+.28*Math.sin(t*1.88)+.26*(walking?1:0);

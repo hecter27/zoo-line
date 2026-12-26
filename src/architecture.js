@@ -82,6 +82,11 @@ function buildTerminal(i,st){
         for(const y of [-1,1])block(px,top-.864+y*.224,z,.278,.045,.279,beam);
       }
     }
+    // Separate traditional timber coffers from recessed metal light rails.
+    for(const u of [.209,.49,.796]){
+      block(x(u),top-.247,cz,wood?.154:.088,.127,len,wood?beam:edge);
+      if(!wood&&i!==2)block(x(u),top-.322,cz,.051,.043,len-.05,light);
+    }
     // A freestanding entrance and a glazed waiting room on the back edge.
     for(const z of [base-3.2,base+PLAT_BACK-12]){
       const h=i===6||i===9?4.26:3.84;
@@ -108,10 +113,63 @@ function buildTerminal(i,st){
       block(x(.5),cap-.057,z,w*.46,.031,.146,light);
       block(x(.5),PLAT_Y+h,z,w*.91,w*.234,.22,beam);
       for(const a of [-1,1])plane(w*.88,w*.22,placard,x(.5),PLAT_Y+h,z+a*.118,a<0?Math.PI:0);
+      const head=PLAT_Y+h+w*.117;
       if(wood||i===2){
-        const pitch=i===6?1.26:.63;
-        for(const u of [0,1])brace(x(u),PLAT_Y+h+.713,x(.5),PLAT_Y+h+.713+pitch,z,.159,1.69,roof);
-      }else block(x(.5),PLAT_Y+h+w*.12,z,w*.99,.105,1.1,edge);
+        const pitch=i===6?1.26:i===7?.79:.63,slate=i===2?0x714431:0x474540;
+        // Batten ends, flashing, folded ridges and the open truss above the enamel.
+        const bays=i===2?2:1;
+        for(let m=0;m<bays;m++){
+          const peak=x((m+.5)/bays),low=head+.06;
+          block(peak,low+pitch*.5,z,.108,pitch,.226,beam);
+          for(const u of [m/bays,(m+1)/bays]){
+            const tip=x(u);
+            brace(tip,low,peak,low+pitch,z,.165,1.74,roof);
+            brace(tip,low-.104,peak,low+pitch-.104,z,.117,1.48,edge);
+            brace(tip,low-.016,peak,low+pitch-.016,z,.079,1.82,slate);
+            brace(peak,head,tip*.42+peak*.58,low+pitch*.55,z,.094,.18,beam);
+            for(let t=.06;t<1;t+=bays*.089){
+              const px=tip*(1-t)+peak*t,py=low+pitch*t;
+              block(px,py+.088,z,.084,.058,1.813,slate);
+              if(i===7||i===6)block(px,py-.132,z,.105,.139,1.59,beam);
+            }
+            if(i===7){
+              const wing=tip+Math.sign(tip-peak)*.17;
+              brace(tip,low,wing,low+.147,z,.16,1.79,roof);
+              block(wing,low+.199,z,.087,.119,1.83,edge);
+            }
+          }
+          block(peak,low+pitch+.079,z,.242,.201,1.918,roof);
+          for(const a of [-1,1])block(peak,low+pitch+.12,z+a*.856,.262,.235,.08,edge);
+        }
+        for(const u of [.16,.84]){
+          const k=x(u);
+          for(let n=0;n<3;n++)block(k,cap-.45+.13*n,z,.36+n*.126,.064,.373+n*.052,n%2?ink:beam);
+          for(const a of [-1,1]){
+            for(const y of [.107,.477,1.94,2.258])block(k,PLAT_Y+y,z+.181*a,.243,.042,.048,0x4b3931);
+            block(k,PLAT_Y+1.306,z+a*.12,.124,1.12,.019,wood?0xa47147:0xa45c3d);
+          }
+        }
+      }else{
+        const rib=i===9?0xa04a40:i===4?0x47acaf:ink;
+        block(x(.5),head+.08,z,w*.99,.15,1.16,edge);
+        // A ribbed sunshade shaped to the waterfront, observatory or city concourse.
+        const f=u=>head+.211+(i===1||i===4?.134*Math.cos(u*6.283):i===3||i===8?.413*Math.sin(u*3.142):i===9?.12:.09*u);
+        for(let j=0;j<16;j++){
+          const u=j/16,v=(j+1)/16;
+          brace(x(u),f(u),x(v),f(v),z,.062,1.379,rib);
+          block(x((u+v)/2),f((u+v)/2)-.03,z,.051,.145,1.415,edge);
+          if(j%4===1)block(x(u),head+(f(u)-head)*.5,z,.079,f(u)-head,.572,beam);
+        }
+        for(const u of [.16,.84]){
+          block(x(u),cap+.011,z,.29,.083,.47,rib);
+          for(const a of [-1,1]){
+            block(x(u),cap-1.17,z+a*.124,.089,1.85,.028,rib);
+            block(x(u),cap-1.23,z+a*.145,.025,1.63,.021,light);
+            block(x(u),PLAT_Y+.311,z+a*.186,.241,.48,.031,beam);
+          }
+        }
+        for(const a of [-1,1])block(x(.5),head-.004,z+a*.528,w*.942,.059,.097,light);
+      }
     }
     // Two low planters at each end, outside the walking line. Their leaves
     // are included with the trackside vegetation in VISTA.
@@ -173,7 +231,7 @@ function buildTerminal(i,st){
     block(tx,h+th+2.19,tz,5.23,.445,5.23,ink);
     block(tx,h+th+3.69,tz,.119,3,.119,beam);
   }
-  const im=new THREE.InstancedMesh(new THREE.BoxGeometry(),lam(0xffffff),pieces.length);
+  const im=new THREE.InstancedMesh(new THREE.BoxGeometry(),PATINA.finish(i),pieces.length);
   im.userData.dynamic=true;im.frustumCulled=false;im.castShadow=!Q_LOW;im.receiveShadow=true;
   pieces.forEach(([x,y,z,w,h,d,c,a,r],n)=>{
     dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(r,0,a);dummy.updateMatrix();

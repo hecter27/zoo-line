@@ -98,7 +98,7 @@
     .replace('#include <color_vertex>','#include <color_vertex>\nvColor.xyz=vec3(1.);');
   };
   for(const {side,edge,st,doors,wdt} of PLAT){
-    const accent=TERMINALS[st][0];
+    const accent=TERMINALS[st][0],old=PATINA.age[st]>.6,timber=st>=5&&st<=7;
     const x=d=>edge+d*side,z0=-STATIONS[st].s-PLAT_FWD;
     const span=PLAT_BACK+PLAT_FWD,centre=z0+span/2,roof=span*.74,rz=centre-span*.05;
     const panel=(d,y,z,w,h,l,c,rx=0,rz=0)=>blocks.push([x(d),PLAT_Y+y,z,w,h,l,c,rx,0,rz]);
@@ -107,8 +107,8 @@
     for(let z=rz-roof/2+4;z<rz+roof/2;z+=10){
       const d=wdt-.835;
       panel(d,.125,z,.48,.25,.415,black);
-      panel(d,1.42,z,.233,2.721,.215,0x879598);
-      panel(d-.118,1.476,z,.021,2.293,.179,0xadb4af);
+      panel(d,1.42,z,.233,2.721,.215,timber?0x603725:old?0x744338:0x879598);
+      panel(d-.118,1.476,z,.021,2.293,.179,timber?0x91603a:old?0x976551:0xadb4af);
       panel(d+.142,1.37,z+.15,.085,2.742,.085,steel);
       panel(d,1.17,z,.25,.182,.24,accent);
       panel(d,2.533,z,.49,.152,.343,black);
@@ -117,7 +117,13 @@
       for(const a of [-1,1])panel(d-.135,.15,z+.111*a,.084,.266,.03,0xe1b346);
     }
     for(let z=z0+25;z<z0+span-8;z+=24){
-      for(let i=-1.5;i<=1.5;i++){
+      if(old){
+        for(let k=0;k<5;k++){
+          panel(3.186+k*.099,.534,z,.092,.071,2.22,k%2?0x996341:0xb3794d);
+          panel(3.606+.015*k,.609+k*.094,z,.091,.082,2.22,k%3?0x926038:0xa46c44);
+        }
+        for(const off of [-.95,.95])panel(3.687,.773,z+off,.075,.623,.08,black);
+      }else for(let i=-1.5;i<=1.5;i++){
         const a=z+i*.546,colour=i===1.5?0x587479:accent;
         chairs.push([x(3.37),PLAT_Y+.529,a,.5,.102,.497,colour]);
         chairs.push([x(3.597),PLAT_Y+.784,a,.119,.47,.497,colour,0,0,-.154*side]);

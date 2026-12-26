@@ -365,7 +365,7 @@ function drawEBHud(){
   band.addColorStop(0,'#06101700');band.addColorStop(1,'#03121bed');g.fillStyle=band;g.fillRect(0,H-115,W,115);
   enamel(g,x,y,Math.min(262,w),45,6,'#251a1af2','#fe795b');
   enamel(g,x+7,y+7,40,31,3,'#c53928');ink(g,'EB',x+27,y+23,16);
-  ink(g,txt('緊急煞車','非常ブレーキ'),x+57,y+14,14,'#fff3e9','left');
+  ink(g,EV.collisionBrake?txt('碰撞・緊急煞車','衝突・非常制動'):txt('緊急煞車','非常ブレーキ'),x+57,y+14,14,'#fff3e9','left');
   ink(g,txt('請握緊扶手','手すりにおつかまりください'),x+57,y+32,10,'#ffccaf','left',600,115);
   ink(g,Math.round(v*3.6)+' km/h',x+248,y+23,14,'#fff','right');
   const by=H-LY.bottom-42;
