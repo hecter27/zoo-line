@@ -4,7 +4,8 @@ const levels=Object.assign({voice:1,train:1,ambient:1},lsGet('zl_levels',{}));
 const beds={}, decoding=new Map();
 const vehicleBeds=new Set(['roll','blower','motor','brake','span']);
 const loops=['platform','roll','rain','coast','blower','motor','brake','span','city'];
-const effects=new Set([...loops,'doors','passby','release','switch','dooropen']);
+const checks=['clock','platformcheck','doorscheck','sidecheck'];
+const effects=new Set([...loops,...checks,'relay','doors','passby','release','switch','dooropen']);
 const audioFile=async key=>{
   if(CLIPBUF[key])return CLIPBUF[key];
   if(decoding.has(key))return decoding.get(key);
@@ -37,7 +38,7 @@ function loadClips(){
       beds[key]={src,level,pan,tone};
     });
   }
-  ['release','switch','passby','dooropen','doors','door','c_shuppatsu','hornE','hornA','al_atsp','al_atss','al_eb','c_ats'].forEach(audioFile);
+  [...checks,'relay','release','switch','passby','dooropen','doors','door','c_shuppatsu','hornE','hornA','al_atsp','al_atss','al_eb','c_ats'].forEach(audioFile);
   voiceData.then(async j=>{
     for(const key of Object.keys(j)){
       if(!/^(dep|arr|app)\d/.test(key)){
@@ -52,11 +53,11 @@ function playClip(key,vol=.9,queue=false){
   if(!voiceData)loadClips();
   const buf=CLIPBUF[key], startLeg=leg;
   if(!buf){
-    audioFile(key).then(b=>{if(b&&startLeg===leg)playClip(key,vol,queue);});
+    audioFile(key).then(b=>{if(b&&startLeg===leg&&(!checks.includes(key)||state==='boarding'))playClip(key,vol,queue);});
     return 0;
   }
   const now=ac.currentTime, T=queue?Math.max(now,clipBusy):now;
-  const announcement=/^(dep|arr|app|door$|thanks|plat$|c_)/.test(key);
+  const announcement=checks.includes(key)||/^(dep|arr|app|door$|thanks|plat$|c_)/.test(key);
   const src=ac.createBufferSource(), gain=gn(vol*(announcement?levels.voice:1));
   src.buffer=buf;
   if(/^(dep|arr|app|door$|thanks)/.test(key)){
@@ -66,7 +67,7 @@ function playClip(key,vol=.9,queue=false){
   }else if(/^horn[AE]$/.test(key)){
     wire(src,filt('lowpass',inTunnel()?3700:6400,.65),gain,master);
     gain.connect(revSend);
-  }else if(key==='doors'||key==='dooropen'){
+  }else if(key==='relay'||key==='doors'||key==='dooropen'){
     if(hasPan()){
       const p=ac.createStereoPanner();p.pan.value=camMode==='platform'?.09:-.49;
       wire(src,gain,p,bus);

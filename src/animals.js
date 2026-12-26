@@ -9,7 +9,7 @@ function loft(st,seg,base,paint,jit,crisp=false){ const pos=[],cols=[],rings=[];
     for(let k=0;k<seg;k++){ const an=k/seg*Math.PI*2+Math.PI/seg, j=1+(jit==null?0.022:jit)*Math.sin(i*7.3+k*3.1)*Math.cos(i*2.1+k*5.7);
       ring.push(new THREE.Vector3(q[4]||0,q[1],q[0]).addScaledVector(sd,Math.cos(an)*q[2]*j).addScaledVector(u2,Math.sin(an)*q[3]*j)); } rings.push(ring); }
   let RI=0; const tri=(A,Bv,Cv)=>{ const cen=A.clone().add(Bv).add(Cv).multiplyScalar(1/3), n=new THREE.Vector3().subVectors(Bv,A).cross(new THREE.Vector3().subVectors(Cv,A)).normalize();
-    const c=(paint?paint(cen,n,b,RI):b).clone().multiplyScalar(0.94+0.09*Math.abs(Math.sin(cen.x*41+cen.y*29+cen.z*37)));
+    const c=(paint?paint(cen,n,b,RI):b).clone().multiplyScalar(0.98+0.028*Math.abs(Math.sin(cen.x*41+cen.y*29+cen.z*37)));
     for(const v of [A,Bv,Cv]){ pos.push(v.x,v.y,v.z); cols.push(c.r,c.g,c.b); } };
   for(let i=0;i<rings.length-1;i++){ RI=i; for(let k=0;k<seg;k++){ const A=rings[i][k],Bv=rings[i][(k+1)%seg],D=rings[i+1][k],E=rings[i+1][(k+1)%seg]; tri(A,D,Bv); tri(Bv,D,E); } } RI=-1;
   for(const [ri,dir] of [[0,-1],[rings.length-1,1]]){ const r=rings[ri], cen=r.reduce((m,v)=>m.add(v),new THREE.Vector3()).multiplyScalar(1/seg);
@@ -26,9 +26,9 @@ function loft(st,seg,base,paint,jit,crisp=false){ const pos=[],cols=[],rings=[];
     const n=avg.get(ids[i]).normalize();normal.setXYZ(i,n.x,n.y,n.z);
     // Soften the borders of the coat across adjoining triangles. Preserve
     // enough contrast in the small markings and the tips of paws.
-    if(crisp||base==='#182740')continue;
-    const t=tones.get(ids[i]),w=.72/t.w;
-    tint.setXYZ(i,.28*tint.getX(i)+t.x*w,.28*tint.getY(i)+t.y*w,.28*tint.getZ(i)+t.z*w);
+    if(crisp)continue;
+    const t=tones.get(ids[i]),w=.87/t.w;
+    tint.setXYZ(i,.13*tint.getX(i)+t.x*w,.13*tint.getY(i)+t.y*w,.13*tint.getZ(i)+t.z*w);
   }
   return g; }
 const MAT=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:false,roughness:.94,envMapIntensity:.28,side:THREE.DoubleSide});
@@ -64,13 +64,13 @@ const stripes=(dark,k,th,light)=>(c,n,b)=>Math.sin(c.z*k+Math.sin(c.y*9)*1.2)>th
 const patches=(dark,th)=>(c,n,b)=>Math.sin(c.x*23+c.z*17)*Math.cos(c.y*13+c.z*11)>th?col(dark):b;
 const hoof=(dark,h)=>(c,n,b)=>c.y<h?col(dark):b;
 function kit(G){ const add=(g,m)=>{ const o=new THREE.Mesh(g,m||MAT); o.castShadow=o.receiveShadow=true; G.add(o); return o; };
-  return { body:(st,base,paint,seg,jit)=>add(loft(st,Math.max(10,seg||10),base,paint,jit)),
+  return { body:(st,base,paint,seg,jit)=>add(loft(st,Math.max(14,seg||14),base,paint,jit)),
     leg:(x,pts,base,paint,seg,crisp)=>{ const [pz,py]=pts[0], g=new THREE.Bone(); g.position.set(x,py,pz); G.add(g);
-      g.userData.start=py;g.userData.type=pts[pts.length-1][1]>py?"upper":"lower";const geo=loft(pts.map(([z,y,r,ry])=>[z-pz,y-py,r,ry||r*1.1,0]),seg||6,base,paint?(c,n,b,i)=>paint(c.clone().add(g.position),n,b,i):null,0.05,crisp);
+      g.userData.start=py;g.userData.type=pts[pts.length-1][1]>py?"upper":"lower";const geo=loft(pts.map(([z,y,r,ry])=>[z-pz,y-py,r,ry||r*1.1,0]),Math.max(10,seg||10),base,paint?(c,n,b,i)=>paint(c.clone().add(g.position),n,b,i):null,.009,crisp);
       const o=new THREE.Mesh(geo,MAT); if(G.userData.paws&&py>.09&&g.userData.type==='lower')kneeFlex(o,pz>0,py);o.castShadow=o.receiveShadow=true; g.add(o); (G.userData.legs=G.userData.legs||[]).push({g,front:pz>0,y:py}); return o; },
     cone:(c,r,h,x,y,z,rx,rz,sg)=>{ const o=add(new THREE.ConeGeometry(r,h,sg||4),new THREE.MeshStandardMaterial({color:col(c),flatShading:true,roughness:0.8})); o.position.set(x,y,z); o.rotation.set(rx||0,0,rz||0); return o; },
-    blob:(c,r,x,y,z,sx,sy,sz)=>{ const o=add(new THREE.IcosahedronGeometry(r,G.userData.detail?3:1),new THREE.MeshStandardMaterial({color:col(c),flatShading:true,roughness:0.8})); o.position.set(x,y,z); o.scale.set(sx||1,sy||1,sz||1); return o; },
-    eye:(x,y,z,r)=>{ const o=add(new THREE.IcosahedronGeometry((r||0.02)*1.15,1),new THREE.MeshStandardMaterial({color:0x111111,roughness:0.3,flatShading:true})); o.position.set(x*1.08,y,z+.22*r);
+    blob:(c,r,x,y,z,sx,sy,sz)=>{ const o=add(new THREE.SphereGeometry(r,G.userData.detail?18:10,G.userData.detail?12:7),new THREE.MeshStandardMaterial({color:col(c),flatShading:true,roughness:0.8})); o.position.set(x,y,z); o.scale.set(sx||1,sy||1,sz||1); return o; },
+    eye:(x,y,z,r)=>{ const o=add(new THREE.SphereGeometry((r||0.02)*1.15,9,6),new THREE.MeshStandardMaterial({color:0x111111,roughness:0.3,flatShading:true})); o.position.set(x*1.08,y,z+.22*r);
       o.userData.lid=y; o.scale.set(1,.84,.94);const glint=add(new THREE.IcosahedronGeometry(r*.255,0),new THREE.MeshBasicMaterial({color:0xfff8ee}));
       glint.userData.lid=y;glint.position.set(x*1.08+.44*r*Math.sign(x),y+.44*r,z+1.14*r);return o; } }; }
 const quadLegs=(K,xs,fz,hz,top,h,r,base,paint,long)=>{for(const x of xs){const L=long||1;
@@ -565,29 +565,35 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
       if(!a&&steals>0){ let far=null; pool.forEach(b=>{ if(b.ref&&(!far||dOf.get(b.ref)>dOf.get(far.ref))) far=b; }); const margin=pool===plat&&q.d<12?3:25; if(far&&dOf.get(far.ref)>q.d+margin){ far.ref.__zoo=null; far.ref=null; far.o.visible=false; a=far; steals--; } }
       if(!a) return; a.ref=q.it; q.it.__zoo=a; }); }
   function nearestStation(){ let bd=1e9, k=-1; STATIONS.forEach((st,i)=>{ const d=Math.abs(st.s-60-pos); if(d<bd){ bd=d; k=i; } }); return bd>520?-1:k; }
-  // Distant platform dogs keep ears, muzzle, four legs and a curled tail,
-  // in one batch for the entire station. Tint each passenger by stable id.
+  // One shared silhouette for distant commuters. Keep the same standing
+  // height and stance when swapping to the articulated model.
   const distant=(()=>{
-    const parts=new THREE.Group();
+    const parts=new THREE.Group(),sphere=new THREE.SphereGeometry(1,7,5),small=new THREE.SphereGeometry(1,6,4);
     function piece(x,y,z,w,h,d,color,angle=0){
-      const mesh=new THREE.Mesh(new THREE.IcosahedronGeometry(1,0),lam(color));
-      mesh.scale.set(w,h,d);mesh.position.set(x,y,z);mesh.rotation.x=angle;parts.add(mesh);
+      const mesh=new THREE.Mesh(w>.12?sphere:small,lam(color));
+      mesh.scale.set(w,h,d);mesh.position.set(x,y,z);mesh.rotation.z=angle;parts.add(mesh);
     }
-    piece(0,.392,0,.172,.189,.375,0xfad9aa);
-    piece(0,.536,.242,.142,.193,.164,0xffeddb);
-    piece(0,.644,.315,.152,.167,.159,0xedc796);
-    piece(0,.607,.434,.09,.072,.108,0xfff2eb);
-    piece(0,.633,.52,.047,.033,.033,0x151413);
+    piece(0,.973,0,.207,.343,.146,0xffffff);
+    piece(0,1.385,.026,.193,.181,.194,0xecbd8a);
+    piece(0,1.334,.177,.122,.076,.101,0xf9edde);
+    piece(0,1.355,.263,.044,.031,.031,0x211811);
     for(const sd of [-1,1]){
-      piece(sd*.091,.768,.289,.052,.111,.047,0x88542d);
-      piece(sd*.061,.683,.425,.024,.022,.017,0x090909);
-      for(const z of [-.18,.22])piece(sd*.083,.211,z,.054,.235,.061,0xdfceb0);
+      piece(sd*.121,1.532,.026,.062,.107,.05,0xa3613b,-sd*.316);
+      piece(sd*.074,1.425,.195,.021,.029,.022,0x171214);
+      piece(sd*.2,.966,.016,.055,.275,.073,0xffffff,.089*sd);
+      piece(sd*.083,.395,0,.077,.411,.093,0x3e4145);
+      piece(sd*.083,.048,.052,.066,.056,.119,0x252525);
     }
-    piece(0,.523,-.304,.076,.18,.088,0xe3c8ad,-.55);
-    piece(0,.643,-.257,.06,.067,.118,0xffefdf);
-    const m=IM(bakeGroup(parts),new THREE.MeshLambertMaterial({vertexColors:true}),Math.max(...crowdsAt.map(a=>a.length)),true,true);
+    const mat=new THREE.MeshLambertMaterial({vertexColors:true});
+    mat.onBeforeCompile=s=>{
+      s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`
+        #include <color_vertex>
+        vColor.xyz=mix(color.xyz,vColor.xyz,smoothstep(.97,1.,color.b));
+      `);
+    };
+    const m=IM(bakeGroup(parts),mat,Math.max(...crowdsAt.map(a=>a.length)),true,true);
     m.userData.dynamic=true;m.frustumCulled=false;
-    const palette=[0xbc8868,0xf7eee3,0xd6975c,0x72665b,0xea9955,0xfff4e5,0x524740].map(C);
+    const palette=[0x894438,0xb7a48d,0xb8793d,0x21465b,0x55516a,0x3e7663,0x302f35].map(C);
     return {m,palette};
   })();
   const BLOB=distant.m,BD=new THREE.Object3D();
@@ -596,26 +602,29 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
     if(tA<=0){ tA=state==='stopped'?.13:.32; const k=nearestStation(); if(k!==k0){ plat.forEach(a=>{ if(a.ref) a.ref.__zoo=null; a.ref=null; a.o.visible=false; }); k0=k; }
       if(k0>=0){
         const near=[];
+        // A long view down the platform sees the whole station at once.
+        // Reserve joint animation and the fur shader for close animals.
+        const reach=Q_LOW&&OPEN.on?19:Q_LOW?42:78;
         for(const p of crowdsAt[k0]){
           if(p.mode==='gone'||(p.rush&&!RUSH))continue;
           // Preassign arriving passengers while they are still behind
           // closed doors. Keep them invisible until they own the lane.
           if(p.mode==='hidden'&&!(doorsGo&&p.st===leg+1))continue;
           const d=Math.hypot(p.x-c.x,p.z-c.z);
-          if(d<(Q_LOW?53:98))near.push({it:p,d});
+          if(d<1.25*reach)near.push({it:p,d});
         }
-        stable(plat,near,Q_LOW?42:78);
+        stable(plat,near,reach);
       }
     }
-    const hz=(OPEN.on||FIN.on)?(P(pos-5,0,0,V),V.z):null; let bUsed=0;
+    const hz=OPEN.on?-OPEN.rear():FIN.on?-pos+5:null; let bUsed=0;
     if(k0<0){BLOB.visible=false;return;}
-    crowdsAt[k0].forEach(p=>{ const i=p.id,show=!p.__zoo&&p.mode!=='hidden'&&p.mode!=='gone'&&(!p.rush||RUSH)&&!(hz!==null&&p.x<-0.5&&Math.abs(p.z-hz)<11);
-      if(show){ const sc=0.9+((i*37)%10)/40; BD.position.set(p.x,PLAT_Y,p.z); BD.rotation.set(0,p.face+Math.PI,0); BD.scale.setScalar(sc*1.15); BD.updateMatrix(); BLOB.setColorAt(bUsed,distant.palette[i%distant.palette.length]);BLOB.setMatrixAt(bUsed++,BD.matrix); } });
+    crowdsAt[k0].forEach(p=>{ const i=p.id,show=!p.__zoo&&p.mode!=='hidden'&&p.mode!=='gone'&&(!p.rush||RUSH)&&!(hz!==null&&p.x<-0.5&&Math.abs(p.z-hz)<(OPEN.on?1.2:11));
+      if(show&&Math.abs(p.z-c.z)<(Q_LOW?162:388)){ const sc=.875+((i*37)%10)/47; BD.position.set(p.x,PLAT_Y,p.z); BD.rotation.set(0,p.face+Math.PI,0); BD.scale.setScalar(sc); BD.updateMatrix(); BLOB.setColorAt(bUsed,distant.palette[i%distant.palette.length]);BLOB.setMatrixAt(bUsed++,BD.matrix); } });
     if(bUsed)BLOB.instanceColor.needsUpdate=true;
     BLOB.instanceMatrix.needsUpdate=true; BLOB.count=bUsed; BLOB.visible=bUsed>0;
     crowdsAt[k0].forEach(p=>{ const a=p.__zoo; if(!a) return;
       if(p.mode==='gone'||p.mode==='hidden'||p.rush&&!RUSH){a.o.visible=false;return;}
-      if(hz!==null&&Math.abs(p.z-hz)<11&&p.x<-0.5){ a.o.visible=false; return; }
+      if(hz!==null&&Math.abs(p.z-hz)<(OPEN.on?1.2:11)&&p.x<-0.5){ a.o.visible=false; return; }
       const d=Math.hypot(p.x-(p.ax??p.x),p.z-(p.az??p.z)); p.ax=p.x; p.az=p.z; const mv=d>0.002; a.o.visible=true;
       const sit=p.role==='sit', ry=p.face+Math.PI, fr=mv||EXCHANGE.passing(p)?0:Math.max(0,a.o.userData.lp.front*a.o.scale.x-0.3);
       const q=a.o.userData.lp;q.look=p.mode==='queue'?.13*Math.sin(p.ph*1.37):0;

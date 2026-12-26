@@ -99,6 +99,13 @@
         part(b,.8,y+.986,0,.068,.066,d,0x4c5350);
         for(const k of [-.495,-.17,.17,.495])part(b,.8,y+.784,k*d,.05,.4,.057,0x535758);
       }
+      for(const side of [-1,1]){
+        part(b,.952,h*.5,side*d*.447,.074,h,.082,0x938977);
+        for(let y=3.4;y<h-1;y+=3.2){
+          part(b,.458,y,d*.313*side,.655,.494,.934,0xe0dfcb);
+          for(let j=0;j<4;j++)part(b,.805,y+.135-.09*j,d*.313*side,.065,.038,.77,0x464c4a);
+        }
+      }
       part(b,.42,h*.5,d*.46,.8,h,.18,0xc1b7a5);
     }else{
       part(b,.13,1.96,0,.25,3.88,d*.986,0x344443);
@@ -223,6 +230,110 @@
       for(const side of [-1,1])part(building,.553,1.84,z+side*d*.502,.592,3.368,.071,tone);
     });
   }
+  // Enamel blade signs over each block and pavement menus use the same
+  // four designs as the shop windows. Keep the entrance clear.
+  const names=[['焼きたて','BAKERY','#214632','塩パン','あんぱん','食パン'],
+    ['手打そば','SOBA','#162837','ざるそば','天ぷら','山かけ'],
+    ['青空書店','BOOKS','#245067','新刊入荷','雑誌','文庫本'],
+    ['珈琲茶房','COFFEE','#692d27','ブレンド','カフェオレ','モカ']];
+  const shopSigns=[[],[]];
+  const lacquer=ctex(1024,1024,g=>{
+    g.textAlign='center';
+    for(let k=0;k<4;k++){
+      const [jp,en,c,...menu]=names[k];g.save();g.translate(k*256,0);
+      g.fillStyle=c;g.fillRect(0,0,256,612);
+      g.strokeStyle='#dfc590';g.lineWidth=4;g.strokeRect(13,14,230,582);
+      g.fillStyle='#f5eed9';g.font='bold 31px serif';g.fillText(en,128,565);
+      g.font='bold 87px '+FONT_ZH;[...jp].forEach((s,i)=>g.fillText(s,128,173+i*103));
+      g.strokeStyle='#ffdc96';g.beginPath();g.arc(128,61,28,0,6.29);g.stroke();
+      for(let j=-1;j<=1;j++){g.beginPath();g.moveTo(106,61+8*j);g.lineTo(150,61+8*j);g.stroke();}
+      g.fillStyle='#26362f';g.fillRect(0,612,256,412);g.strokeStyle='#875c3b';g.lineWidth=18;g.strokeRect(7,619,242,398);
+      g.fillStyle='#fbdb9f';g.font='italic bold 42px serif';g.fillText(en,128,698,206);
+      g.fillRect(39,730,178,2);g.fillRect(39,913,178,2);
+      g.fillStyle='#efe9d6';g.font='bold 35px '+FONT_ZH;menu.forEach((s,i)=>g.fillText(s,128,782+i*53,195));
+      g.font='italic 34px serif';g.fillText('OPEN',128,970);
+      for(let i=0;i<2100;i++){g.fillStyle=i%2?'#fff4d81f':'#0a14132c';g.fillRect((i*193)%255,(i*17.342)%1024,1+i%5,2);}
+      g.restore();
+    }
+  });
+  for(let k=0;k<4;k++)for(const {b,z,d} of groups[k]){
+    if(z>0&&b.dd>d*1.1)continue;
+    const edge=z-d*.437,trim=0x342f2c;
+    if(z<-.5*d||b.dd<d*1.1){
+      for(const y of [3.39,4.65])part(b,1.16,y,edge,2.25,.049,.075,trim);
+      part(b,1.926,4.018,edge,.77,1.746,.167,trim);
+      shopSigns[0].push([b,k,1.926,4.018,edge+.088,.715,1.69]);
+    }
+    if(z>-.64*d){
+      const at=z+d*.327;
+      for(const s of [-1,1])part(b,1.562+s*.252,.572,at,.044,1.035,.058,0x765039);
+      part(b,1.562,.63,at,.535,.884,.061,0x533924);
+      part(b,1.562,.148,at,.57,.065,.418,0x67472a);
+      shopSigns[1].push([b,k,1.562,.63,at+.034,.538,.889]);
+    }
+  }
+  shopSigns.forEach((rows,j)=>{
+    if(!rows.length)return;
+    const mat=lam(0xffffff,{map:lacquer,emissiveMap:lacquer,emissive:C(0xffffff),emissiveIntensity:j?.045:.42,side:THREE.DoubleSide});
+    const geo=new THREE.PlaneGeometry();
+    const uv=geo.attributes.uv;
+    for(let i=0;i<4;i++)uv.setXY(i,.002+uv.getX(i)*.246,(j?.003:.405)+uv.getY(i)*(j?.395:.591));
+    mat.onBeforeCompile=s=>{
+      s.vertexShader=s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvUv.x+=instanceColor.r;')
+        .replace('#include <color_vertex>','#include <color_vertex>\nvColor.xyz=vec3(1.);');
+    };
+    const mesh=IM(geo,mat,rows.length,false,true);mesh.userData.range=j?81:163;
+    rows.forEach(([b,k,x,y,z,w,h],i)=>{
+      placeL(mesh,i,b.s,b.lat,0,b.rot,-b.side*(b.hw+x),y,z,w,h,1);
+      mesh.setColorAt(i,new THREE.Color(k*.25,1,1));
+    });
+  });
+  // Streets behind the first station continue beyond the public platform.
+  // Instanced fronts and railings use the same range filter as the route.
+  {
+    const lots=IM(bldGeo(16,12.8,10),bldMats[1],12,false,true);
+    const blocks=[];
+    const fixed=(x,y,z,w,h,d,c)=>blocks.push([-z,x,0,0,0,y,0,w,h,d,0,0,c]);
+    for(let i=0;i<12;i++){
+      const x=-34+18*(i%6),z=193+Math.floor(i/6)*24+Math.sin(i*12.34)*3;
+      const h=i<6?12.8:22.4;
+      place(lots,i,-z,x,h/2,1,h/12.8,1);
+      lots.setColorAt(i,C([0xf9e9cd,0xc6ced1,0xe3d8c6,0xead1b8][i%4]));
+      fixed(x,h+.14,z,16.32,.29,10.25,0x817768);
+      fixed(x-4,h+.77,z,2.71,1.33,2.3,0xd7cec4);
+      for(let f=1;f<5;f++)fixed(x,h*f/4-.16,z-5.22,16,.134,.657,0xa19887);
+    }
+    const canopies=IM(leafCards.geometry,leafCards.material,19*10,false,true);
+    canopies.userData.range=114;
+    for(let i=0;i<19;i++){
+      const x=-19+3.46*i,z=182+Math.cos(i*5.6)*1.13,h=3.15+Math.sin(i*1.71)*.92;
+      fixed(x,h*.5,z,.21,h,.212,0x544539);
+      for(let j=0;j<10;j++){
+        const a=j*2.42+i*2;
+        const dx=Math.cos(a)*1.571,dz=Math.sin(a)*1.23;
+        place(canopies,i*10+j,-z-dz,x+dx,h+.276*j,3.8,3.45,1,a*.63,.243*Math.cos(a*2.8));
+        canopies.setColorAt(i*10+j,new THREE.Color(.621,.724,.627).multiplyScalar(.73+.068*j));
+      }
+    }
+    fixed(2,.61,178,56,1.22,.32,0x79776c);
+    fixed(10.53,3.8,180,.212,7.6,.212,0x534c47);
+    for(let j=0;j<4;j++){
+      fixed(10.53,6.15+.21*j,180,.105,.067,1.5,0x5b5147);
+      fixed(8,6.15+.21*j,180,78,.021,.025,0x403831);
+    }
+    const z=PLAT_BACK-.24;
+    for(let j=0;j<=36;j++)fixed(-7.98+j*.17,PLAT_Y+.613,z,j%6?.021:.058,1.19,.052,0x455356);
+    for(const y of [.125,1.16,1.21])fixed(-4.917,PLAT_Y+y,z,6.16,.06,.08,y>1.2?0xbbbdad:0x374643);
+    const notice=ctex(512,160,g=>{
+      g.fillStyle='#f3ede2';g.fillRect(0,0,512,160);g.fillStyle='#ae3325';g.fillRect(6,6,500,86);
+      g.textAlign='center';g.fillStyle='#fff9ea';g.font='bold 58px '+FONT_ZH;g.fillText('立入禁止',256,68);
+      g.fillStyle='#182626';g.font='bold 31px sans-serif';g.fillText('STAFF ONLY',256,137);
+    });
+    const plate=add(new THREE.Mesh(new THREE.PlaneGeometry(1.27,.397),lam(0xffffff,{map:notice})));
+    plate.position.set(-3.982,PLAT_Y+.832,z-.067);plate.rotation.y=Math.PI;
+    stream(blocks,new THREE.BoxGeometry(),lam(0xffffff),112);
+
+  }
   // Bus shelters along the service road. Route boards stand perpendicular
   // to the pavement so the station remains readable from the train.
   const stops=[];
@@ -268,7 +379,20 @@
   const boards=IM(new THREE.PlaneGeometry(2.37,.463).rotateY(-Math.PI/2),boardMat,stops.length,false,false);
   stops.forEach(({b,i},j)=>{place(boards,j,b.s,b.lat-1.68,2.6);boards.setColorAt(j,new THREE.Color(i/10,1,1));});
   stream(items,new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?135:220);
-  stream(foliage,new THREE.IcosahedronGeometry(1,1),lam(0xffffff),96);
+  const greenery=[],lanterns=[];
+  for(const a of foliage){
+    if(a[12]===0xc63d27){lanterns.push(a);continue;}
+    const b=a.slice();b[3]+=Math.PI/2;b[4]=-a[6];b[6]=a[4];b[7]*=3;b[8]*=2.8;
+    b[12]=a[12]===0x486037?0xc1d9ae:0xc9dfbc;
+    greenery.push(b);
+    const c=b.slice();c[3]-=1.18;
+    // Recompute local coordinates to keep the crossed leaf planes centred.
+    const x=b[4],z=b[6];
+    c[4]=Math.cos(1.18)*x+Math.sin(1.18)*z;c[6]=-Math.sin(1.18)*x+Math.cos(1.18)*z;
+    greenery.push(c);
+  }
+  stream(greenery,leafCards.geometry,leafCards.material,96);
+  stream(lanterns,new THREE.SphereGeometry(1,12,9),lam(0xffffff,{emissive:C(0x682409)}),96);
 })();
 
 // One baked city bus body plus batched spinning wheels and destination signs.

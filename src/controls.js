@@ -132,29 +132,11 @@ function driverPortrait(){ try{ const W=240,H=280, S=new THREE.Scene(); S.backgr
     renderer.setRenderTarget(rt); renderer.clear(); renderer.render(S,C); const px=new Uint8Array(W*H*4); renderer.readRenderTargetPixels(rt,0,0,W,H,px); renderer.setRenderTarget(prev); rt.dispose();
     const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d'), im=g.createImageData(W,H);
     for(let y=0;y<H;y++) im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4); g.putImageData(im,0,0); return cv.toDataURL('image/jpeg',0.9); }catch(e){ return ''; } }
-// ═══ opening: the shiba driver walks up the platform, points and calls, and climbs into the cab ═══
-const OPEN=(()=>{ let on=false, t=0, D=null, said=false; const V=new THREE.Vector3(), T=new THREE.Vector3(), LEN=9.4;
-  function start(){ CAB.center(true);if(!D){ D=LP.build('shibaDriver'); scene.add(D); } camFov0=W<H?58:48; on=true; t=0; said=false; camMode='platform'; cineT=99; replayS=null; D.visible=true;
-    camera.fov=LY.port?54:43; camera.updateProjectionMatrix(); }
-  function end(){ if(!on) return; on=false; if(D) D.visible=false; { const cr=ownSet[0].userData.crew; cr.m.position.z=cr.z0; } window.DBG_CAM=null; camMode='cab'; camera.fov=W<H?58:48; camera.updateProjectionMatrix(); }
-  function update(dt){ if(!on) return; t+=dt; const hp=pos, fw=rotY(hp)+Math.PI; let ds=-0.75, lat=-3.0, mode='stand', ry=fw;
-    if(t<4){ ds=-12+t*2.81; mode='walk'; }
-    else if(t<6.4){ mode=t>4.3?'point':'stand'; if(!said&&t>4.5){ said=true; playClip('c_shuppatsu',1.0); } }
-    else if(t<7.8){ const u=(t-6.4)/1.4; ry=fw-Math.PI/2*Math.min(1,u*2); lat=-3.0+Math.max(0,u-.34)/.66*2.77; mode='walk'; }
-    { const cr=ownSet[0].userData.crew, o=t<6.3?0:t<6.9?(t-6.3)/0.6:t<8.1?1:t<8.7?1-(t-8.1)/0.6:0; cr.m.position.z=cr.z0-.77*o*o*(3-2*o); }
-    D.visible=t<7.8; P(hp+ds,lat,PLAT_Y,D.position); D.rotation.y=ry; LP.pose(D,mode,(t*1.7)%1);
-    const pt=LY.port;
-    if(t<4){ P(hp-(pt?1.2:1.1),pt?-4.5:-4.3,PLAT_Y+(pt?1.3:1.1),V); P(hp+ds-0.4,lat+0.15,PLAT_Y+1.00,T); }
-    else if(t<6.4){ P(hp+(pt?1.69:.54),pt?-4.35:-3.58,PLAT_Y+(pt?1.35:1.24),V); P(hp-.83,-2.9,PLAT_Y+1.245,T); }
-    else if(t<7.8){ P(hp-(pt?5.4:4.4),pt?-5.0:-4.3,PLAT_Y+1.5,V); P(hp-0.7,-1.7,PLAT_Y+1.05,T); }
-    else { const u=clamp((t-7.8)/(LEN-7.8),0,1), e=u*u*(3-2*u), x0=-(pt?5.4:4.4), l0=pt?-5.0:-4.3; P(hp+x0+e*((pt?9:7)-x0),l0+e*(-0.3-l0),PLAT_Y+1.15+e*0.6,V); P(hp-0.7+e*0.7,-1.7+e*1.4,PLAT_Y+1.05+e*0.6,T); }
-    window.DBG_CAM={p:V.clone(),t:T.clone()}; if(t>=LEN) end(); }
-  return {start,end,update,get on(){ return on; },get t(){ return t; }}; })();
 { const uo=updateOncoming, IV=new THREE.Vector3(), IT=new THREE.Vector3(); let it=0;
   updateOncoming=function(dt){ if(state==='intro'){ it+=dt; camMode='platform'; cineT=99; replayS=null; const h=pos, sw=Math.sin(it*0.12);
       P(h-16+sw*3,-4.8,PLAT_Y+1.7,IV); P(h-3+sw*2,-1.4,PLAT_Y+0.9,IT); window.DBG_CAM={p:IV.clone(),t:IT.clone()}; }
     OPEN.update(dt); uo(dt); };
-  const bo=boarding; boarding=function(dt){ if(OPEN.on) return; bo(dt); }; }
+}
 // the three-page guide
 { const how=document.getElementById('how'), pgs=[...how.querySelectorAll('.pg')], show=k=>pgs.forEach((q,i)=>q.classList.toggle('on',i===k));
   const stop=e=>{ e.stopPropagation(); e.preventDefault&&e.preventDefault(); };
@@ -231,12 +213,12 @@ let drag=false;
 function pt(e){ const q=e.touches&&e.touches[0]||e.changedTouches&&e.changedTouches[0]||e; return {x:q.clientX,y:q.clientY}; }
 function down(e){ e.preventDefault&&e.preventDefault(); if(state==="intro"&&document.getElementById("intro").classList.contains("loading"))return; audioInit();
   if(state==='intro'){ SHIFT.depart(); document.getElementById('intro').style.display='none'; if(DEV.on&&DEV.start>0){ leg=DEV.start; pos=STATIONS[leg].s; } window.DBG_CAM=null; startLeg(); if(!(DEV.on&&DEV.skip)&&!SHIFT.practice&&!SHIFT.resuming) OPEN.start(); return; }
+  if(ebCine){ebCine=null;return;}
   if(OPEN.on){ OPEN.end(); return; }
   if(FIN.on){ if(FIN.t>1.5) FIN.skip(); return; }
   const p=pt(e);
   if(CAB.begin(p))return;
   { const k=CTRL.hit(p); if(k){ CTRL.press_(k); return; } }
-  if(ebCine){ ebCine=null; return; }
   if(camMode==='platform'){  camMode='cab'; replayS=null; camera.fov=camFov0; camera.updateProjectionMatrix(); openDoors(); resultT=Math.max(resultT,2.7); return; }
   if(state==='stopped'&&resultT>2.6){ nextLeg(); return; } if(state==='done'||state==='over') return;
   const lv=LY.lever; if(p.x>lv.x-11 && p.y>lv.y-15){ drag=true; const n0=notch; notch=notchAt(p.y); notchFX(n0,notch); } }

@@ -26,6 +26,12 @@ function updateLight(now){ if(TOD==='night'||WX==='rain'){ CLOUDF=WX==='rain'?0.
   const n=0.5+0.5*Math.sin(t*0.043)*Math.cos(t*0.027+0.7); CLOUDF=0.8+0.2*n; sun.intensity=SUN_BASE*CLOUDF; }
 // ═══ passenger comfort, weather and the rush hour ═══
 let comfort=100, comfMin=100, comfA=0, lastA=0, slipT=0, WX='clear', RUSH=false;
+function comfortMark(minimum,rush){
+  const grade=minimum>=80?1:minimum<50?-1:0;
+  return {minimum:Math.floor(minimum),grade,points:grade*(rush?250:150),seconds:grade>0?2:grade<0?-3:0};
+}
+const comfortColor=value=>value>=80?'#75efc6':value>=50?'#ffd27a':'#ff8066';
+function doorsSecured(){return !doorOpen&&ownOpen<.001&&hdOpen<.001&&!EXCHANGE.occupied();}
 function updComfort(v0,dt){ const a=(v-v0)/dt; const j=(a-lastA)*Math.min(12,1/dt); lastA+=j*dt; comfA=a;
   if(state!=='run') return; const k=RUSH?1.5:1;
   comfort-=(Math.max(0,Math.abs(j)-1.2)*dt*4+Math.max(0,Math.abs(a)-1.05)*dt*22)*k; if(notch===-9&&v>2) comfort-=dt*12*k;
@@ -46,12 +52,18 @@ function setWeather(w){ WX=w; setTOD(TOD); }
 function applyWeather(){ const rain=WX==='rain';
   if(rain){ paintSky(TOD==='night'?'night':'rain'); sun.intensity=SUN_BASE=TOD==='night'?0.2:0.55; hemiLight.intensity=TOD==='night'?0.3:1.05; hemiLight.color.copy(TOD==='night'?C(0x2a3446):C(0xb8c0c8));
     scene.fog.color.copy(TOD==='night'?C(0x10141a):C(0x9aa2aa)); scene.fog.near=25; scene.fog.far=TOD==='night'?300:380; renderer.toneMappingExposure=TOD==='night'?1.25:1.0; sunSpr.material.opacity=0; } }
-function drawRainGlass(g){ if(WX!=='rain') return; const yTop=LY.yTop,yDash=LY.indicators.y-4, pw=W*(LY.port?0.075:0.055), wp=RAIN.wiper(), px=W*0.14, py=yDash-2, Lw=(yDash-yTop)*0.95;
-  const ang=-Math.PI*0.08-wp*Math.PI*0.72; g.save(); g.beginPath(); g.moveTo(pw,yTop); g.lineTo(W-pw,yTop); g.lineTo(W-pw*0.62,yDash); g.lineTo(pw*0.62,yDash); g.closePath(); g.clip();
+function bladeAngle(){return -.094-(WX==='rain'?RAIN.wiper()*2.46:0);}
+function bladePose(){
+  return {x:W*.143,y:LY.yDash-H*.09,len:Math.min(W*.675,H*.387)};
+}
+function drawRainGlass(g){
+  if(WX!=='rain')return;
+  const yTop=LY.yTop,yDash=LY.indicators.y-4,pw=W*(LY.port?.075:.055);
+  const {x:px,y:py,len:Lw}=bladePose(),ang=bladeAngle();
+  g.save(); g.beginPath(); g.moveTo(pw,yTop); g.lineTo(W-pw,yTop); g.lineTo(W-pw*0.62,yDash); g.lineTo(pw*0.62,yDash); g.closePath(); g.clip();
   g.fillStyle='rgba(180,190,200,0.08)'; g.fillRect(0,yTop,W,yDash-yTop);
   RAIN.drops.forEach(d=>{ const x=pw+d.x*(W-2*pw), y=yTop+d.y*(yDash-yTop), dx=x-px, dy=y-py, a=Math.atan2(dy,dx);
     if(Math.hypot(dx,dy)<Lw&&a<ang+0.06&&a>ang-0.06) d.a=0; if(d.a<=0) return;
     g.fillStyle=`rgba(210,220,230,${0.35*d.a})`; g.beginPath(); g.ellipse(x,y,d.r,d.r*1.25,0,0,6.28); g.fill(); g.fillStyle=`rgba(255,255,255,${0.5*d.a})`; g.fillRect(x-d.r*0.3,y-d.r*0.5,1,1); });
   for(let i=RAIN.drops.length-1;i>=0;i--) if(RAIN.drops[i].a<=0) RAIN.drops.splice(i,1);
-  g.strokeStyle='#0a0a0a'; g.lineWidth=5; g.lineCap='round'; g.beginPath(); g.moveTo(px,py); g.lineTo(px+Math.cos(ang)*Lw,py+Math.sin(ang)*Lw); g.stroke();
-  g.strokeStyle='#2a2a2a'; g.lineWidth=2; g.beginPath(); g.moveTo(px+Math.cos(ang)*Lw*0.2,py+Math.sin(ang)*Lw*0.2); g.lineTo(px+Math.cos(ang)*Lw,py+Math.sin(ang)*Lw); g.stroke(); g.restore(); }
+  g.restore(); }

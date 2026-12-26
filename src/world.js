@@ -63,6 +63,8 @@ function selectBatches(){
 const tunnelBounds=THEME.Z[2].tunnel;
 function inTunnel(){return pos>tunnelBounds[0]&&pos<tunnelBounds[1];}
 function updateWorld(){
+  const timetable=LEGS[leg];
+  if(timetable)setStationClock(timetable.dep+t);
   if(camMode==="cab"&&!window.DBG_CAM){
     camera.projectionMatrix.elements[9]=LY.port?-.19:-.347;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();

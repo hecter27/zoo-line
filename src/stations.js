@@ -35,7 +35,7 @@ STATIONS.forEach((st,i)=>{ for(const side of [-1,1]){ const edge=side<0?-1.72:5.
   if(side<0) ops=PLAT.find(q=>q.st===i&&q.side<0).doors.slice(); else for(let c=0;c<CAR_N;c++) for(const f of DOOR_F) ops.push(-(st.s-PLAT_BACK+6+c*CAR_PITCH+f*CAR_L));
   ops.sort((a,b)=>a-b); const zS=-(st.s+PLAT_FWD)+2, zE=-(st.s-PLAT_BACK)-1.5, OW=2.0; let z=zS;
   const h0=HD.length; ops.forEach(oz=>{ if(oz-OW/2<zS||oz+OW/2>zE) return; if(oz-OW/2-z>0.3) HD.push({x,z0:z,z1:oz-OW/2}); HG.push({x,oz,st:i,side}); z=oz+OW/2; }); if(zE-z>0.3) HD.push({x,z0:z,z1:zE});
-  if(side<0){ const cz=-(st.s-0.75), g=0.5; for(let k=HD.length-1;k>=h0;k--){ const q=HD[k]; if(q.z0<cz-g&&q.z1>cz+g){ HD.splice(k,1,{x,z0:q.z0,z1:cz-g},{x,z0:cz+g,z1:q.z1}); } } } } });
+  if(side<0)for(const offset of [.75,TRAIN_LEN-.75]){ const cz=-st.s+offset, g=0.5; for(let k=HD.length-1;k>=h0;k--){ const q=HD[k]; if(q.z0<cz-g&&q.z1>cz+g){ HD.splice(k,1,{x,z0:q.z0,z1:cz-g},{x,z0:cz+g,z1:q.z1}); } } } } });
 const hdBody=IM(new THREE.BoxGeometry(0.16,0.8,1),lam(0xc9cdd1),HD.length,true,true), hdTop=IM(new THREE.BoxGeometry(0.26,0.1,1),lam(0x7a8288),HD.length,false,false), hdBand=IM(new THREE.BoxGeometry(0.17,0.08,1),lam(0x1f9a78),HD.length,false,false);
 HD.forEach((q,k)=>{ const L=q.z1-q.z0, zc=(q.z0+q.z1)/2; for(const [m,y] of [[hdBody,0.4],[hdTop,0.85],[hdBand,0.68]]){ dummy.position.set(q.x,PLAT_Y+y,zc); dummy.rotation.set(0,0,0); dummy.scale.set(1,1,L); dummy.updateMatrix(); m.setMatrixAt(k,dummy.matrix); } });
 const hdGate=IM(new THREE.BoxGeometry(0.1,0.74,0.97),lam(0xdfe2e5),HG.length*2,false,false), hdGlass=IM(new THREE.BoxGeometry(0.11,0.3,0.7),lam(0x8aa0b0),HG.length*2,false,false);
@@ -73,11 +73,16 @@ function compactFigure(root){ root.updateMatrixWorld(true); const by=new Map();
   return root; }
 const platformLook=new THREE.Vector3();
 let stopClock=-1;
+function departureClear(k){
+  if(k>=LEGS.length||state==='stopped'&&k===leg+1)return false;
+  if(state==='boarding'&&k===leg)return !!bseq.ready&&doorsSecured();
+  return true;
+}
 function drawPeople(dt){
   const lg=L(), destK=lg.to===STATIONS[leg+1]?leg+1:-1, remain=lg.stopS-pos, arriving=state==='run'&&remain<380&&remain>-5;
   updateScreenDoors(dt);
   EXCHANGE.tick(dt,arriving);
-  START_SIG.forEach(q=>{ const red=state==='stopped'&&q.k===leg+1; q.lr.material.color.copy(red?C(0xff3020):C(0x331111)); q.lg.material.color.copy(red?C(0x113322):C(0x40ff90));
+  START_SIG.forEach(q=>{ const red=!departureClear(q.k); q.lr.material.color.copy(red?C(0xff3020):C(0x331111)); q.lg.material.color.copy(red?C(0x113322):C(0x40ff90));
     q.gw.material.color.copy(red?C(0xff3020):C(0x40ff90)); q.gw.position.set(0,red?0.22:-0.22,0.18); });
   const k=remain<540?leg+1:leg;
   if(Math.abs(STATIONS[k].s-pos)>540)return;
@@ -269,7 +274,7 @@ const TMAT={}; for(const k in TRAIN_TYPES){ const T=TRAIN_TYPES[k], fr=jpFront(T
     front:phong(0xffffff,0xeeeeee,110,{map:fr[0],emissiveMap:fr[1],emissive:C(0xffffff)}), tail:phong(0xffffff,0xeeeeee,110,{map:tl[0],emissiveMap:tl[1],emissive:C(0xffffff)}) }; }
 EMU.glaze(TMAT,TRAIN_TYPES);
 function makeCar(type,front,tail,panto,own=false){ const g=new THREE.Group(), M=TMAT[type];
-  const body=new THREE.Mesh(EMU.shell(own,front),[M.side,front?M.front:mEnd,tail?M.tail:mEnd]);
+  const body=new THREE.Mesh(EMU.shell(own,front,tail),[M.side,front?M.front:mEnd,tail?M.tail:mEnd]);
   body.position.y=2.395; shadowy(body,true,true); g.add(body);
   const roof=new THREE.Mesh(roofGeo,mRoof); roof.position.y=3.77; shadowy(roof,true,false); g.add(roof);
   EMU.assemble(g,[type==='exp',front,tail,panto,own].join('/'),body,roof,()=>{
@@ -308,15 +313,30 @@ function updateStanding(){ const k=leg+1, st=STATIONS[k], show=STAND_AT.includes
   standSet.forEach((m,j)=>{ m.visible=show; if(!show) return; const s=st.s-PLAT_BACK+6+j*CAR_PITCH+CAR_L/2; P(s,4,Y_RT,m.position); m.rotation.set(0,rotY(s),0); }); }
 // our own train, seen only from the platform during the arrival scene: sliding doors and a lit interior
 
-const leafTex=ctex(64,192,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,w,0); gr.addColorStop(0,'#b8bdc2'); gr.addColorStop(0.5,'#dfe2e5'); gr.addColorStop(1,'#aeb3b8');
-  g.fillStyle=gr; g.fillRect(0,0,w,h); g.fillStyle='#101418'; g.fillRect(10,26,44,78); const gl=g.createLinearGradient(0,26,0,104); gl.addColorStop(0,'#2a3644'); gl.addColorStop(1,'#5a6e80'); g.fillStyle=gl; g.fillRect(13,29,38,72);
-  g.fillStyle='#e8c21a'; g.fillRect(8,120,10,10); g.fillStyle='rgba(0,0,0,0.25)'; g.fillRect(0,0,3,h); });
+const leafTex=ctex(256,512,(g,w,h)=>{
+  const metal=g.createLinearGradient(0,0,w,0);
+  ['#7f868a','#dddeda','#bfbfbc','#e6e6e2','#b2b7b5','#7c8184'].forEach((c,i)=>metal.addColorStop(i*.2,c));
+  g.fillStyle=metal;g.fillRect(0,0,w,h);
+  for(let n=0;n<1050;n++){g.fillStyle=n%2?'#ffffff19':'#24251e14';g.fillRect((n*131)%256,n*1.034%512,37+n%89,.66);}
+  g.fillStyle='#1c2226';g.fillRect(35,56,186,208);
+  g.fillStyle='#677579';g.fillRect(42,63,172,194);
+  const gl=g.createLinearGradient(0,59,68,247);
+  for(const [t,c] of [[0,'#17212b'],[.44,'#394e5e'],[.46,'#4c6473'],[.63,'#455865'],[1,'#16232c']])gl.addColorStop(t,c);
+  g.fillStyle=gl;g.fillRect(46,67,164,186);
+  g.fillStyle='#c8dce72b';g.beginPath();g.moveTo(52,68);g.lineTo(92,68);g.lineTo(160,251);g.lineTo(120,251);g.fill();
+  g.fillStyle='#faf5e4';g.fillRect(42,286,172,55);g.fillStyle='#a52118';g.fillRect(42,286,172,21);
+  g.fillStyle='#fff';g.textAlign='center';g.font='bold 15px '+FONT_ZH;g.fillText('立入禁止',128,302);
+  g.font='bold 22px '+FONT_ZH;g.fillStyle='#222623';g.fillText('乗務員室',128,332);
+  for(const x of [5,245]){g.fillStyle='#252d30';g.fillRect(x,0,5,h);g.fillStyle='#e8d394';g.fillRect(x+4,0,2,h);}
+  g.fillStyle='#197f66';g.fillRect(0,379,w,54);g.fillStyle='#234d43';g.fillRect(0,428,w,6);
+  for(let j=0;j<4;j++){g.fillStyle='#3b4343';g.fillRect(49,451+j*11,154,5);g.fillStyle='#cfd2cd';g.fillRect(49,456+j*11,154,2);}
+});
 const leafMat=phong(0xffffff,0xdddddd,80,{map:leafTex});
 const ownSet=[]; let ownOpen=0;
 for(let j=0;j<CAR_N;j++){ const c=makeCar('local',j===0,j===CAR_N-1,j===1?1:(j===CAR_N-3?-1:0),true); c.visible=false; c.userData.leaves=[];
   DOOR_F.forEach(f=>{ const z=CAR_L/2-f*CAR_L;
     for(const sg of [-1,1])c.userData.leaves.push({z0:z+sg*DOOR_HALF*.5,sg}); });
-  if(j===0){ const z=CAR_L/2-0.75;
+  if(j===0||j===CAR_N-1){ const z=(j===0?1:-1)*(CAR_L/2-.75);
     const lf=new THREE.Mesh(new THREE.BoxGeometry(0.03,1.98,0.76),leafMat); lf.position.set(CAR_W/2+0.024,2.05,z); lf.castShadow=true; c.add(lf); c.userData.crew={m:lf,z0:z}; }
   if(j===0) for(const lx of [-1.05,1.05]){ const hl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0xfff4dc),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false}));
     hl.material.opacity=.56; hl.scale.set(.91,.91,1); hl.position.set(lx,1.72,CAR_L/2+0.3); c.add(hl); const fl=hl.clone(); fl.material=hl.material.clone(); fl.material.opacity=.12; fl.scale.set(3.75,2.5,1); c.add(fl); }

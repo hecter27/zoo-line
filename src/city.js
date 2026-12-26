@@ -604,10 +604,25 @@ function hangTex(i,num){ const st=STATIONS[i]; return ctex(512,160,(g,w,h)=>{ g.
   g.fillStyle='#f2c21a'; g.fillRect(18,34,62,62); g.fillStyle='#111'; g.font='bold 50px Helvetica'; g.fillText(num,49,84); }); }
 function plainTex(txt,bg,fg,fs,w,h){ return ctex(w||128,h||128,(g,W2,H2)=>{ g.fillStyle=bg; g.fillRect(0,0,W2,H2); g.lineWidth=6; g.strokeStyle='#222'; g.strokeRect(3,3,W2-6,H2-6);
   g.fillStyle=fg; g.textAlign='center'; g.textBaseline='middle'; g.font='bold '+(fs||64)+'px '+FONT_ZH; g.fillText(txt,W2/2,H2/2+4); }); }
-const clockTex=ctex(128,128,(g)=>{ g.fillStyle='#fafaf6'; g.beginPath(); g.arc(64,64,60,0,6.28); g.fill(); g.lineWidth=6; g.strokeStyle='#222'; g.stroke(); g.fillStyle='#222';
-  for(let k=0;k<12;k++){ const a=k/12*6.283; g.fillRect(64+Math.cos(a)*48-2,64+Math.sin(a)*48-2,4,4); }
-  g.lineWidth=5; g.beginPath(); g.moveTo(64,64); g.lineTo(64+Math.cos(-2.2)*28,64+Math.sin(-2.2)*28); g.stroke();
-  g.lineWidth=3; g.beginPath(); g.moveTo(64,64); g.lineTo(64+Math.cos(0.8)*42,64+Math.sin(0.8)*42); g.stroke(); });
+let dialMinute=-1;
+function stationClock(g,seconds){
+  dialMinute=Math.floor(seconds/60);
+  g.fillStyle='#fafaf6';g.fillRect(0,0,128,128);g.save();g.translate(64,64);
+  g.beginPath();g.arc(0,0,60,0,6.29);g.lineWidth=6;g.strokeStyle='#212827';g.stroke();
+  g.fillStyle='#192725';
+  for(let i=0;i<60;i++){
+    g.save();g.rotate(i*Math.PI/30);if(i%5)g.fillRect(-.7,-55,1.4,3);else g.fillRect(-2,-55,4,9);g.restore();
+  }
+  for(const [unit,len,w] of [[43200,31,6],[3600,44,3.5]]){
+    g.save();g.rotate(seconds*2*Math.PI/unit);g.fillRect(-w*.5,-len,w,len+6);g.restore();
+  }
+  g.beginPath();g.arc(0,0,4,0,6.29);g.fillStyle='#ae4233';g.fill();g.restore();
+}
+const clockTex=ctex(128,128,g=>stationClock(g,LEGS[0].dep));
+function setStationClock(seconds){
+  if(dialMinute===Math.floor(seconds/60))return;
+  stationClock(clockTex.image.getContext('2d'),seconds);clockTex.needsUpdate=true;
+}
 const pavingTex=ctex(512,512,(g,w,h)=>{ g.fillStyle='#8e8a82'; g.fillRect(0,0,w,h);
   for(let y=0;y<h;y+=64) for(let x=0;x<w;x+=64){ const c=150+rnd()*24|0; g.fillStyle=`rgb(${c},${c-4},${c-10})`; g.fillRect(x+1.5,y+1.5,61,61);
     for(let k=0;k<70;k++){ const d=rnd()<0.5?-18:14; g.fillStyle=`rgba(${c+d},${c+d-4},${c+d-10},0.5)`; g.fillRect(x+2+rnd()*59,y+2+rnd()*59,1.5,1.5); } }

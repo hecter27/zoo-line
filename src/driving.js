@@ -17,15 +17,31 @@ function L(){ return LEGS[leg]; }
 let boardT=0, bseq={}, resultT=0, atsWarned=false, atsAlarmT=0, pops=[], hornedFar=false;
 function pop(txt,col,big){ pops.push({txt,col:col||'#ffd060',t:0,big:!!big}); }
 function startLeg(){ SHIFT.checkpoint(); lastA=0; comfA=0; slipT=0; comfort=100; comfMin=100; setupEvents(); CTRL.cruise=false; CTRL.ackT=0; jerkCD=0; par.done=false; par.active=false; ebShown=false; ebCine=null; t=0; hist=[]; doorsGo=false; pendingK=null; replayS=null; limitHit=0; result=null; state='boarding'; atsTrip=false; atsTrips=0; ebUsed=false; jerks=0; lastN=0; camMode='cab'; boardT=0; bseq={}; approachSaid=false; atsWarned=false; notch=Math.min(notch,0);
+  SALOON.prepare();
   doorOpen=true; EXCHANGE.start(); hornedFar=false; oncoming.active=false; oncoming.passed=false; oncoming.cars.forEach(m=>m.visible=false);
   annTxt='発車準備  '+L().from.name+' → '+L().to.name; annT=3.5; }
 function boarding(dt){ boardT+=dt; const i=leg;
   if(!bseq.mel){ bseq.mel=melody(i); }
   if(EXCHANGE.occupied()&&boardT>bseq.mel+.28){boardT=bseq.mel+.28;return;}
   if(!bseq.chime && boardT>bseq.mel+0.3){ bseq.chime=true; doorChime(); playClip('door',0.9,true); annTxt='ドアが閉まります'; annT=2.4; }
-  if(!bseq.slide&&boardT>bseq.mel+.98){bseq.slide=true;playClip('doors',.74);}
-  if(!bseq.close && boardT>bseq.mel+2.1){ bseq.close=true; thunk(0.11); hiss(0.10,0.9); doorOpen=false; }
-  if(boardT>bseq.mel+3.15&&ownOpen<.01&&hdOpen<.01){ state='run'; t=0; callOut('出發，進行！'); { const lk=leg; setTimeout(()=>{if(lk===leg&&state==='run')playClip('dep'+lk,0.9,true);},1400); }
+  const since=boardT-bseq.mel;
+  if(!bseq.close&&since>3.64&&!EXCHANGE.occupied()){
+    bseq.close=true;doorOpen=false;playClip('doors',.74);hiss(.083,.74);
+  }
+  if(!doorsSecured())return;
+  if(bseq.latched==null){bseq.latched=boardT;thunk(.12);playClip('relay',.68);}
+  const held=boardT-bseq.latched;
+  if(!bseq.checked&&held>.12){bseq.checked=true;playClip('doorscheck',.81);}
+  if(!bseq.platform&&held>1.78){bseq.platform=true;playClip('sidecheck',.81);}
+  if(!bseq.ready&&held>5.43){
+    bseq.ready=true;note(825,0,.16,.055);note(825,.245,.16,.055);
+  }
+  if(held>=5.95&&OPEN.on)OPEN.end();
+  if(!bseq.clear&&held>6.21&&bseq.ready&&departureClear(leg)){
+    bseq.clear=true;callOut('出發，進行！');annTxt='出発　進行';annT=1.55;
+  }
+  if(bseq.clear&&held>7.8){state='run';t=0;
+    { const lk=leg; setTimeout(()=>{if(lk===leg&&state==='run')playClip('dep'+lk,0.9,true);},1400); }
     annTxt='次は  '+L().to.name; annT=3.6; } }
 function step(dt){ SHIFT.incident(dt); t+=dt; const v0=v; v=Math.max(0,v+accel(v)*dt); updComfort(v0,dt); if(v===0&&notch>0&&!SHIFT.fault) v=0.01;
   const prev=pos; pos+=v*dt; hist.push([t,pos]); if(hist.length>1400) hist.splice(0,200); updateEvents(prev,dt);
@@ -43,7 +59,7 @@ function step(dt){ SHIFT.incident(dt); t+=dt; const v0=v; v=Math.max(0,v+accel(v
   const kmhN=v*3.6; if(!atsTrip&&kmhN>effLim(pos)+10&&!(CTRL.ackT>0&&notch<0&&kmhN<effLim(pos)+15)){ atsTrip=true; atsTrips++; pop('ATS  非常ブレーキ','#ff5a4a',true); callOut('ATS作動！'); }
   if(atsTrip){ notch=-9; if(v<0.05) atsTrip=false; }
   if(notch===-9&&!atsTrip&&kmhN>5&&!ebUsed){ ebUsed=true; }
-  if(notch===-9&&kmhN>30) startEB();
+  if(notch===-9&&kmhN>12) startEB();
   jerkCD-=dt; if(Math.abs(notch-lastN)>=7&&kmhN>3&&jerkCD<=0){ jerks++; jerkCD=2; } lastN=notch;
   if(!oncoming.active && !oncoming.passed && pos>lg.startS+lg.dist*0.22){ oncoming.active=true; oncoming.head=pos+620;
     oncoming.type=Math.random()<0.3?'exp':'local'; SETS.local.concat(SETS.exp).forEach(m=>m.visible=false); oncoming.cars=SETS[oncoming.type]; }
@@ -62,18 +78,19 @@ function step(dt){ SHIFT.incident(dt); t+=dt; const v0=v; v=Math.max(0,v+accel(v
     if(limitHit>=0.2) pen.push(['速度超過',-100,-Math.ceil(limitHit)]);
     if(atsTrips) pen.push(['ATS 作動 ×'+atsTrips,-150*atsTrips,-5*atsTrips]);
     if(ebUsed&&!EV.ebOK) pen.push(['非常ブレーキ',-50,-2]);
-    if(comfMin>=80) bonus.push(['乗り心地 良好',RUSH?250:150,2]); else if(comfMin<50) pen.push(['乗り心地 不良',RUSH?-250:-150,-3]);
+    const ride=comfortMark(comfMin,RUSH);
+    if(ride.grade)(ride.grade>0?bonus:pen).push([ride.grade>0?'乗り心地 良好':'乗り心地 不良',ride.points,ride.seconds,'comfort']);
     EV.res.forEach(q=>(q[2]>0?bonus:pen).push(q));
     if(jerks>=3) pen.push(['衝動 ×'+jerks,-20*jerks,-1]);
     const all=bonus.concat(pen); all.forEach(q=>score+=q[1]); score=Math.max(0,score);
     const dBank=all.reduce((a,q)=>a+q[2],0); bank+=dBank;
-    result={err,late,limit:limitHit,score,bonus,pen,dBank}; total+=score; state='stopped'; resultT=0; annT=0; callOut('停車，好！');
+    result={err,late,limit:limitHit,score,bonus,pen,dBank,ride}; total+=score; state='stopped'; resultT=0; annT=0; callOut('停車，好！');
     thunk(0.22); hiss(0.14,1.3); tStop=t; pendingK=leg+1;
     { let i=hist.length-1; while(i>0&&hist[i][1]>lg.stopS-110) i--; rStart=Math.max(hist[i]?hist[i][0]:tStop-9,tStop-16); }
     pop(stopG?'停車  '+stopG:'停車',stopG==='PERFECT'?'#ffe060':stopG==='GREAT'?'#8fe0ff':'#dfe7ec',true);
     pop('持ち時間  '+(dBank>=0?'+':'')+dBank+' 秒',dBank>=0?'#8fe0a0':'#ff8a6a');
     if(bank>0){ camMode='platform'; cineT=0; camFov0=camera.fov; playClip('plat',0.75);  } else openDoors(); }
-  if(pos>lg.stopS+60 && state==='run'){ result={err:(pos-lg.stopS)*100,late:t-lg.run,limit:limitHit,score:0,over:true,bonus:[],pen:[['オーバーラン',0,-15]],dBank:-15};
+  if(pos>lg.stopS+60 && state==='run'){ result={ride:{minimum:Math.floor(comfMin),points:0,seconds:0,grade:0},err:(pos-lg.stopS)*100,late:t-lg.run,limit:limitHit,score:0,over:true,bonus:[],pen:[['オーバーラン',0,-15]],dBank:-15};
     bank-=15; v=0; notch=-6; pos=lg.stopS; state='stopped'; resultT=0; pop('オーバーラン','#ff6a5a',true); pop('持ち時間  -15 秒','#ff8a6a'); } }
 // arrival: the last seconds of the run are replayed from the platform, then the doors open
 const REPLAY=9; let rStart=0; const dtGuard=()=>0.2; let hist=[], tStop=0, pendingK=null, doorsGo=false, replayS=null, camFov0=56;

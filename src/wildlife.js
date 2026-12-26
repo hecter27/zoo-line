@@ -2,7 +2,7 @@
 const SURFACES=(()=>{
   const loader=new THREE.TextureLoader(),tex={};
   for(const key of ['coats','fauna','portraits','neighbours','interiors','streets','shopfronts','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
-    const t=loader.load('assets/detail/'+key+'.webp?v=3.3');
+    const t=loader.load('assets/detail/'+key+'.webp?v=3.4');
     t.encoding=THREE.sRGBEncoding;
     const atlas=['coats','fauna','portraits','neighbours','interiors','streets','shopfronts'].includes(key);
     if(!atlas)t.wrapS=t.wrapT=THREE.RepeatWrapping;
@@ -85,7 +85,7 @@ const WILD=(()=>{
     const cell=tile%6, narrow=kind==='horse'||kind==='deer'||tile===12||tile===13;
     const P=[],UV=[],I=[],coat=[],mask=[],target=[];
     const c1=C(rust),c2=C(cream),earC=C(kind==='cat'?0xcd9380:0x6a3926);
-    const seg=hero?88:Q_LOW?24:36,rows=hero?62:Q_LOW?18:26;
+    const seg=hero?88:Q_LOW?32:46,rows=hero?62:Q_LOW?22:32;
     function v(x,y,z,px,py,c,a,gloss=0,blinkY=y){
       P.push(x,y,z);UV.push(((cell%3)*512+clamp(px,5,506))/1536,1-(Math.floor(cell/3)*512+clamp(py,5,506))/1024);
       coat.push(c.r,c.g,c.b);mask.push(a,gloss);target.push(x,blinkY,z-.06*Math.abs(y-blinkY));
@@ -140,7 +140,7 @@ const WILD=(()=>{
       const floppy=kind==='dog',long=kind==='rabbit'||kind==='kangaroo',cat=kind==='cat';
       const round=(tile>=6&&tile<=9)||tile===16||tile>=20, deer=kind==='deer'||tile===13;
       const len=tile===21?.27:tile===20?.66:tile===23?.48:tile===18?.72:tile===14?.89:tile===16?.45:round?.52:deer?.37:narrow?.51:floppy?1.32:kind==='rabbit'?1.63:long?1.23:cat?.63:hero?.94:.68;
-      grid(hero?18:9,hero?16:9,(u,t)=>{
+      grid(hero?22:13,hero?18:11,(u,t)=>{
         const a=u*Math.PI*2,xx=Math.sin(a),front=Math.cos(a);
         const baseRound=hero?smooth((t+.07)*5.):1;
         const r=tile===16?.155*Math.sin(Math.PI*t)**.5:round?(tile===20?.388:tile===21?.155:.262)*Math.sin(Math.PI*t)**.55:narrow?.19*Math.sin(Math.PI*t)**.6:floppy?.24*(.36+Math.sin(Math.PI*t)**.68):long?.18*Math.sin(Math.PI*t)**.65:.32*(1-t)**.61*baseRound;
@@ -212,7 +212,16 @@ const WILD=(()=>{
     }
     const g=new THREE.BufferGeometry();
     for(const [key,buf,size] of [['position',P,3],['uv',UV,2],['color',coat,3],['portraitData',mask,2]])g.setAttribute(key,new THREE.Float32BufferAttribute(buf,size));
-    g.setIndex(I);g.computeVertexNormals();g.morphAttributes.position=[new THREE.Float32BufferAttribute(target,3)];
+    g.setIndex(I);g.computeVertexNormals();
+    // UV seams share a normal so a vertical crease never splits the nape.
+    const normal=g.attributes.normal;
+    for(let j=0;j<=rows;j++){
+      const a=j*(seg+1),b=a+seg;
+      const n=new THREE.Vector3().fromBufferAttribute(normal,a).add(new THREE.Vector3().fromBufferAttribute(normal,b)).normalize();
+      for(const i of [a,b])normal.setXYZ(i,n.x,n.y,n.z);
+    }
+    for(let i=0;i<=seg;i++){normal.setXYZ(i,0,1,0);normal.setXYZ(rows*(seg+1)+i,0,-1,0);}
+    g.morphAttributes.position=[new THREE.Float32BufferAttribute(target,3)];
     const m=new THREE.Mesh(g,tile>=18?residents:tile>=12?extra:tile>=6?large:material);m.castShadow=true;m.receiveShadow=true;m.name='liveFace';
     return m;
   }

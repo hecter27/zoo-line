@@ -25,13 +25,41 @@ const COMMUTERS=(()=>{
       const m=k.cone(c,1,1,x,y,z);
       m.geometry.dispose();m.geometry=geo;m.rotation.set(0,ry,rz);return m;
     }
-    const block=(k,c,x,y,z,w,h,d,rz=0,ry=0)=>piece(k,c,new THREE.BoxGeometry(w,h,d),x,y,z,rz,ry);
-    const oval=(k,c,x,y,z,a,b,d,rz=0)=>k.blob(c,1,x,y,z,a,b,d).rotateZ(rz);
+    function block(k,c,x,y,z,w,h,d,rz=0,ry=0){
+      // Sweep a rounded seam around all twelve edges including the short
+      // end of a briefcase. Only the leather panels need this topology.
+      const r=Math.min(.032,w*.298,h*.298,d*.298);
+      if(r<.011)return piece(k,c,new THREE.BoxGeometry(w,h,d),x,y,z,rz,ry);
+      const geo=new THREE.BoxGeometry(w,h,d,5,5,5),p=geo.attributes.position,n=geo.attributes.normal;
+      const v=new THREE.Vector3(),q=new THREE.Vector3(),core=new THREE.Vector3(w/2-r,h/2-r,d/2-r);
+      for(let i=0;i<p.count;i++){
+        v.fromBufferAttribute(p,i);
+        for(const axis of ['x','y','z']){
+          const u=v[axis],t=Math.round(Math.abs(u)/(core[axis]+r)*5);
+          q[axis]=Math.sign(u)*core[axis];v[axis]=Math.sign(u)*(t-1);
+        }
+        v.normalize();n.setXYZ(i,v.x,v.y,v.z);
+        q.addScaledVector(v,r);p.setXYZ(i,q.x,q.y,q.z);
+      }
+      return piece(k,c,geo,x,y,z,rz,ry);
+    }
+    function oval(k,c,x,y,z,a,b,d,rz=0){
+      const small=Math.max(a,b,d)<.048;
+      const m=piece(k,c,new THREE.SphereGeometry(1,small?7:12,small?5:8),x,y,z,rz);
+      m.scale.set(a,b,d);return m;
+    }
     const brass=0xd9b674;
     K.biped=true;
     K.body([[0,.704,.132,.094],[0,.731,.161,.115],[0,.79,.16,.122],[0,.861,.145,.107],
       [0,1.035,.15,.117],[0,1.153,.184,.11],[0,1.19,.178,.098],[0,1.235,.081,.067]]
-      .map(([z,y,w,d])=>[z,y,w*width,d]),coat,null,14,.002);
+      .map(([z,y,w,d])=>[z,y,w*width,d]),coat,null,20,.001);
+    // Woven hems, a tailored shoulder, lapels and a cuff break up the
+    // straight coat outline. Bake all trim with its garment.
+    for(const sd of [-1,1]){
+      oval(K,coat,sd*.154*width,1.147,.001,.076,.062,.079,-sd*.27);
+      for(let j=0;j<3;j++)oval(K,coat,sd*.112*width,.778+.018*j,.08,.047,.008,.012,-sd*.14);
+      if(office)oval(K,0xd0cac1,sd*.041,1.186,.121,.017,.051,.01,sd*.384);
+    }
     oval(K,fur,0,1.246,.018,.09,.084,.086);
     if(office){
       oval(K,0xf4efdb,0,1.143,.107,.073,.107,.019);
@@ -51,7 +79,7 @@ const COMMUTERS=(()=>{
       block(K,coat,.112*width*s,.844,.091,.069,.028,.039,s*.18);
       const leg=K.leg(s*.086,[[0,.76,.078],[0,.64,.081],[.012,.452,.063],[.021,.405,.066],[.007,.34,.058],
         [0,.164,.05],[0,.116,.055],[-.005,.095,.042],[-.016,.063,.051],[.011,.04,.055,.04],[.079,.043,.054,.039],[.128,.036,.046,.029],[.147,.028,.026,.02]],
-        trousers,(p,n,b)=>p.y<.101?C(p.y<.027?0x16191a:office?0x302723:0xece1c9):b,8);
+        trousers,(p,n,b)=>p.y<.101?C(p.y<.027?0x16191a:office?0x302723:0xece1c9):b,13);
       // Knee flex is an independent morph. This leaves the shoe planted
       // during the weight-bearing half of a step.
       const p=leg.geometry.attributes.position,flex=p.clone();
@@ -64,9 +92,11 @@ const COMMUTERS=(()=>{
     }
     for(const s of [-1,1]){
       const sleeve=K.leg(s*.18*width,[[0,1.16,.041],[0,1.125,.06],[-.018,1.01,.052],
-        [-.037,.938,.051],[-.026,.902,.046],[.031,.786,.041],[.042,.744,.043],[.043,.729,.038]],coat,null,8);
+        [-.037,.938,.051],[-.026,.902,.046],[.031,.786,.041],[.042,.744,.043],[.043,.729,.038]],coat,null,13);
       const arm=kit(sleeve.parent);
       oval(arm,office?0xf0eadf:accent,0,-.428,.044,.044,.019,.042);
+      for(let i=0;i<3;i++)oval(arm,fur,s*(i-1)*.016,-.514,.071,.013,.023,.014);
+      if(office)for(let i=0;i<2;i++)oval(arm,brass,.04*s,-.373-i*.026,.035,.005,.008,.008);
       oval(arm,fur,0,-.48,.049,.041,.061,.044);
       oval(arm,fur,-s*.023,-.479,.081,.018,.037,.018);
       if(!backpack&&s===1){
@@ -75,8 +105,14 @@ const COMMUTERS=(()=>{
         for(const dz of [-.045,.139])block(arm,l,0,-.535,dz,.017,.11,.018);
         block(arm,leather,0,-.70,.045,.106,.254,.368);
         block(arm,l,0,-.644,.045,.114,.104,.375);
-        block(arm,brass,.059,-.692,.045,.011,.033,.054);
-        for(const dz of [-.10,.19])block(arm,0xb2855b,.056,-.70,dz,.007,.247,.018);
+        for(const side of [-1,1]){
+          for(const dz of [-.088,.178]){
+            block(arm,0x905938,.056*side,-.70,dz,.009,.202,.019);
+            oval(arm,brass,.061*side,-.655,dz,.003,.006,.006);
+          }
+          block(arm,brass,.06*side,-.692,.045,.009,.032,.048);
+          block(arm,0x3c2718,.061*side,-.661,.045,.009,.011,.259);
+        }
       }
       if(backpack){
         oval(K,leather,.121*s,1.112,.099,.021,.139,.024,-s*.15);

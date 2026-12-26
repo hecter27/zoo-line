@@ -40,23 +40,21 @@ function setTOD(m){ TOD=m; paintSky(m);
    }
 // ═══════════════════════════════════════════════════════════════
 let TOD='day';
-function drawEBHud(){ const g=hx; g.setTransform(DPR,0,0,DPR,0,0); g.clearRect(0,0,W,H); const t=ebCine?ebCine.t:0, a=clamp(Math.min(t*4,(3.6-t)*2),0,1);
-  const vg=g.createRadialGradient(W/2,H/2,Math.min(W,H)*0.25,W/2,H/2,Math.max(W,H)*0.7); vg.addColorStop(0,'rgba(200,20,10,0)'); vg.addColorStop(1,'rgba(200,20,10,'+(0.55*a)+')'); g.fillStyle=vg; g.fillRect(0,0,W,H);
-  g.globalAlpha=a; g.fillStyle='rgba(0,0,0,0.45)'; g.fillRect(0,H*0.06,W,46); g.fillStyle='#fff'; g.font='bold 24px '+FONT_ZH; g.textAlign='center'; g.fillText('非常ブレーキ',W/2,H*0.06+32);
-  g.font='11px '+FONT_ZH; g.fillStyle='#ddd'; g.fillText('タップでスキップ',W/2,H-18); g.globalAlpha=1; }
 function drawCab(){ if(FIN.on)return; const g=hx; g.textBaseline='alphabetic'; g.setTransform(DPR,0,0,DPR,0,0); g.clearRect(0,0,W,H); const lg=L();
   if(state==='intro') return;
-  if(camMode==='platform'&&OPEN.on){ const a=clamp(Math.min(OPEN.t*2,(9.4-OPEN.t)*2),0,1); g.globalAlpha=a; g.fillStyle='rgba(0,0,0,0.55)'; g.fillRect(0,H-64,W,64);
-    g.fillStyle='#fff'; g.font='bold 18px '+FONT_ZH; g.textAlign='left'; g.fillText(STATIONS[leg].name+'駅  出発準備',18,H-36); g.fillStyle='#aab8c4'; g.font='12px '+FONT_ZH; g.fillText(OPEN.t<4?'運転士 乗務':OPEN.t<6.4?'指差喚呼':'乗務員室へ',18,H-16);
-    g.textAlign='right'; g.fillStyle='#8a9aa6'; g.fillText('タップでスキップ',W-16,H-16); g.globalAlpha=1;
-    if(OPEN.t>8.7){ g.fillStyle=`rgba(0,0,0,${clamp((OPEN.t-8.7)/0.7,0,1)})`; g.fillRect(0,0,W,H); } return; }
+  if(OPEN.on){OPEN.caption(g);return;}
   if(camMode==='platform'){ const a=clamp(Math.min(cineT,REPLAY+9.5-cineT),0,1); g.globalAlpha=a;
     g.fillStyle='rgba(0,0,0,0.55)'; g.fillRect(0,H-64,W,64); g.fillStyle='#fff'; g.font='bold 18px '+FONT_ZH; g.textAlign='left'; g.fillText(lg.to.name+'駅  到着',18,H-36);
     g.fillStyle='#aab8c4'; g.font='12px '+FONT_ZH; g.fillText(cineT<REPLAY?'入線  リプレイ':doorOpen?'ドア開 · 乗降中':'停車',18,H-16);
     g.textAlign='right'; g.fillStyle='#8a9aa6'; g.fillText('タップで運転台へ',W-16,H-16); g.globalAlpha=1; drawPops(g); return; }
   drawDesk(g); drawStopGauge(g); drawPops(g); SHIFT.guidance(g);
   if(state==='stopped'&&result&&resultT>2.6){ const rows=[['停止誤差',(result.err>=0?'+':'')+result.err.toFixed(0)+' cm'],['定時誤差',(result.late>=0?'+':'')+result.late.toFixed(1)+' 秒']];
-    result.bonus.forEach(q=>rows.push([q[0],'+'+q[1]+' 点   +'+q[2]+' 秒','#1f7a4a'])); result.pen.forEach(q=>rows.push([q[0],(q[1]?q[1]+' 点   ':'')+q[2]+' 秒','#b8201a']));
+    const r=result.ride,signed=n=>(n>0?'+':'')+n;
+    if(r)rows.push([txt('乘客舒適度','乗り心地')+'  '+txt('最低','最低')+' '+r.minimum+'%',signed(r.points)+txt(' 分  ',' 点  ')+signed(r.seconds)+' 秒',r.grade>0?'#12654e':r.grade<0?'#ac392a':'#68491c']);
+    for(const q of [...result.bonus,...result.pen]){
+      if(q[3]==='comfort')continue;
+      rows.push([q[0],(q[1]?signed(q[1])+' 点   ':'')+signed(q[2])+' 秒',q[2]>0?'#1f7a4a':'#b8201a']);
+    }
     rows.push(['持ち時間',(result.dBank>=0?'+':'')+result.dBank+' 秒  →  '+Math.max(0,bank)+' 秒',result.dBank>=0?'#1f7a4a':'#b8201a']);
     panel(result.over?'オーバーラン':'到着  '+lg.to.name,rows,result.score,SHIFT.practice?txt('輕觸查看練習結果','タップで練習結果へ'):bank<=0?'持ち時間切れ · タップ':leg<LEGS.length-1?'タップで発車':'タップで結果へ'); }
 }
@@ -90,8 +88,8 @@ function panel(title,rows,score,foot){ const g=hx, pw=Math.min(W*0.86,360), rh=M
   g.fillStyle='rgba(0,0,0,0.04)'; for(let y=py;y<py+phh;y+=3) g.fillRect(px,y,pw,1); g.fillStyle=LINE.color; g.fillRect(px,py,pw,6);
   g.fillStyle='#222'; g.textAlign='center'; g.font='bold 17px '+FONT_ZH; g.fillText(title,W/2,py+32);
   g.font='10px '+FONT_ZH; g.fillStyle='#777'; g.fillText('運転記録 · '+LINE.name+' '+LINE.train+'M',W/2,py+48);
-  rows.forEach((r,i)=>{ const y=py+72+i*rh; g.font='13px '+FONT_ZH; g.fillStyle='#555'; g.textAlign='left'; g.fillText(r[0],px+18,y);
-    g.fillStyle=r[2]||'#111'; g.textAlign='right'; g.fillText(r[1],px+pw-18,y); });
+  rows.forEach((r,i)=>{ const y=py+72+i*rh; g.font=Math.min(13,rh-.4)+'px '+FONT_ZH; g.fillStyle='#414749'; g.textAlign='left'; g.fillText(r[0],px+15,y,pw*.53-15);
+    g.fillStyle=r[2]||'#111'; g.textAlign='right'; g.fillText(r[1],px+pw-15,y,pw*.47-19); });
   g.textAlign='center'; g.fillStyle='#b8201a'; g.font='bold 30px Courier New'; g.fillText(score,W/2-14,py+phh-18);
   g.strokeStyle='#b8201a'; g.lineWidth=2; g.beginPath(); g.arc(W/2+60,py+phh-28,17,0,6.28); g.stroke(); g.font='bold 12px '+FONT_ZH; g.fillText('検',W/2+60,py+phh-24);
   g.fillStyle='#ddd'; g.font='12px '+FONT_ZH; g.fillText(foot,W/2,Math.min(H-8,py+phh+24)); }
@@ -158,12 +156,4 @@ document.getElementById('lbAgain').addEventListener('click',e=>{ e.stopPropagati
 // ═══════════════════════════════════════════════════════════════
 // EMERGENCY BRAKE — a cut to the passenger saloon: straps swing, people are thrown forward
 // ═══════════════════════════════════════════════════════════════
-let ebCine=null, ebScene=null, ebCam=null, ebCast=[], ebStraps=[], ebShown=false, ebFly=[];
-let buildEB;
-function startEB(){ if(ebShown||ebCine||camMode!=='cab') return; ebShown=true; if(!ebScene) buildEB(); ebCine={t:0}; thunk(0.3); burst(700,'bandpass',0.5,0.25,0); }
-function updateEB(dt){ const c=ebCine; c.t+=dt; const t=c.t, k=clamp(t/0.9,0,1), e=1-Math.pow(1-k,3);
-  ebStraps.forEach(st=>{ const sw=st.userData.sw?0.35:0.42; st.rotation.x=(sw*e+Math.sin(t*6+st.userData.ph||0)*0.12*Math.exp(-t*1.2))*(st.userData.sw?1:1); if(st.userData.sw) st.rotation.x+=0.45; });
-  ebFly.forEach(f=>{ const tt=Math.min(t,1.1); f.m.position.set(f.p0[0]+f.v[0]*tt,Math.max(0.05,f.p0[1]+f.v[1]*tt-4.9*tt*tt),f.p0[2]+f.v[2]*tt); f.m.rotation.set(f.r[0]*tt,f.r[1]*tt,f.r[2]*tt); });
-  const sh=Math.max(0,0.5-t)*0.08; ebCam.aspect=W/H; ebCam.fov=W<H?72:58; ebCam.updateProjectionMatrix();
-  ebCam.position.set(-0.6+(Math.random()-0.5)*sh,1.6+(Math.random()-0.5)*sh,W<H?6.6:5.6); ebCam.lookAt(0.1,1.0,0);
-  if(t>3.6) ebCine=null; }
+let ebCine=null,ebScene=null,ebCam=null,ebShown=false;

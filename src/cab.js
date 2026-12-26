@@ -118,6 +118,45 @@ const CAB=(()=>{
     for(const x of [28,161,319,480]){g.fillStyle='#47463994';g.fillRect(x,75,1.6,402);}
     g.strokeStyle='#963923';g.lineWidth=4;g.beginPath();g.ellipse(327,52,30,21,.12,0,Math.PI*2);g.stroke();
   })});
+  // Nickel-cased railway watch. The winding crown, bezel and clip are
+  // part of the main casting. Only the three hands need to move.
+  let hands=[],wiper;
+  const watchMat=new THREE.MeshBasicMaterial({map:ctex(256,256,g=>{
+    g.translate(128,128);
+    const enamel=g.createRadialGradient(-38,-52,11,0,0,127);
+    enamel.addColorStop(0,'#fffef0');enamel.addColorStop(.84,'#eee6cc');enamel.addColorStop(1,'#aba089');
+    g.fillStyle=enamel;g.fillRect(-128,-128,256,256);
+    g.fillStyle='#171b1f';g.textAlign='center';g.textBaseline='middle';
+    for(let i=0;i<60;i++){
+      g.save();g.rotate(i*Math.PI/30);
+      if(i%5)g.fillRect(-1,-117,2,7);
+      else g.fillRect(-2.4,-118,4.8,13);
+      g.restore();
+    }
+    g.font='bold 32px serif';
+    for(let j=1;j<=12;j++)g.fillText(j,84*Math.sin(j*Math.PI/6),-84*Math.cos(j*Math.PI/6)+2);
+    g.font='bold 13px serif';g.fillText('KANKAI',0,-39);g.font='10px sans-serif';g.fillText('1742',0,44);
+  })});
+  const handMat=[0x142021,0x172224,0xb43927].map(color=>new THREE.MeshBasicMaterial({color}));
+  const brassPlate=lam(0xffffff,{map:ctex(512,128,(g,w,h)=>{
+    const grad=g.createLinearGradient(0,0,512,122);
+    ['#958974','#e1d0a6','#ada48e','#ebe0be','#aaa189'].forEach((c,i)=>grad.addColorStop(i*.25,c));
+    g.fillStyle=grad;g.fillRect(0,0,w,h);
+    for(let j=0;j<460;j++){g.fillStyle=j%2?'#40302119':'#fffde723';g.fillRect((j*147)%507,(j*153.3)%128,26+j%85,.7);}
+    g.fillStyle='#1d2928';g.strokeStyle=g.fillStyle;g.lineWidth=4;g.strokeRect(9,8,494,112);
+    g.textAlign='center';g.font='bold 47px '+FONT_ZH;g.fillText('指差確認  喚呼徹底',256,69);
+    g.font='bold 23px '+FONT_ZH;g.fillText('環 海 線   •   青 嵐 乗 務 区',256,103);
+    for(const x of [30,482]){g.fillStyle='#514d41';g.beginPath();g.arc(x,64,9,0,6.29);g.fill();g.fillStyle='#cfbf9e';g.fillRect(x-7,62,14,3);}
+  })});
+  alloy.onBeforeCompile=s=>{
+    s.uniforms.casting={value:SURFACES.rough_concrete};
+    s.vertexShader='varying vec2 stipple;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      stipple=(position.xy+position.zz*vec2(.537,.874))*vec2(2.9,5.2);`);
+    s.fragmentShader='uniform sampler2D casting; varying vec2 stipple;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      diffuseColor.rgb*=.74+.57*texture2D(casting,stipple).g;`);
+  };
   function construct(){
     shell.traverse(q=>{if(q.geometry)q.geometry.dispose();if(q.material?.userData.unique){q.material.map.dispose();q.material.dispose();}});
     shell.clear();
@@ -232,6 +271,50 @@ const CAB=(()=>{
       for(let i=0;i<uv.count;i++)uv.setXY(i,(x+(uv.getX(i)-.5)*(r+2.15)*2)/W,1-(y-offsetY+(.5-uv.getY(i))*(r+2.15)*2)/(H-offsetY));
       layers(geo,face,[px(x,z),py(y,z),-z]);
     }
+    // A recessed demister, rubber lip and clamps on the lower windshield.
+    const leftEnd=led.x+led.w+16,rightEnd=lever.x-16,span=rightEnd-leftEnd;
+    hands=[];
+    if(span>61){
+      const z=.906,scale=z*unit,R=Math.min(H*.044,span*.294,34),xc=rightEnd-R-11,yc=top-R-8;
+      const x=px(xc,z),v=py(yc,z),r=scale*R;
+      box(x,v-r*.88,-z-.022,r*2.77,r*.63,.029,0x171a19);
+      box(x,v-r*.957,-z-.016,r*2.51,r*.131,.028,0x9a9182);
+      pipe(x,v,-z-.013,r*1.142,.026,0x21292a,Math.PI/2);
+      bake(new THREE.TorusGeometry(r*1.043,.087*r,8,48),0xb8ac8a,x,v,-z+.0005);
+      bake(new THREE.TorusGeometry(r*1.105,.026*r,6,48),0x76716b,x,v,-z+.001);
+      layers(new THREE.CircleGeometry(r,48),watchMat,[x,v,-z+.0011]);
+      pipe(x,v+r*1.16,-z,r*.145,r*.194,0x958465);
+      for(let i=0;i<3;i++){
+        const length=r*[.542,.842,.897][i],back=r*[.16,.174,.312][i];
+        const shape=new THREE.PlaneGeometry(r*[.119,.076,.044][i],length+back).translate(0,(length-back)/2,0);
+        hands.push(layers(shape,handMat[i],[x,v,-z+.0014+i*.00033]));
+      }
+      pipe(x,v,-z+.0025,.088*r,.00055,0x94774d,Math.PI/2);
+      const available=span-R*2-28;
+      if(available>55){
+        const plaque=Math.min(H*.216,available*.81,167),xx=leftEnd+available-.5*plaque-1,yy=top-7-.14*plaque;
+        box(px(xx,.932),py(yy,.932),-.936,unit*.932*(plaque+6),unit*.932*(plaque*.25+6),.011,0x142220);
+        layers(new THREE.PlaneGeometry(unit*.928*plaque,unit*.928*plaque*.25),brassPlate,[px(xx,.928),py(yy,.928),-.928]);
+        const gap=available-plaque-22;
+        if(gap>40){
+          const cx=leftEnd+gap*.5,vz=.929,vx=px(cx,vz),vy=py(top-H*.031,vz),s=unit*vz;
+          box(vx,vy,-vz-.011,gap*s,H*.041*s,.02,0x646b65);
+          box(vx,vy,-vz-.006,(gap-6)*s,H*.037*s,.014,0x131a1b);
+          for(let j=-1;j<=1;j++)box(vx,vy+j*.0097*H*s,-vz+.001,(gap-11)*s,H*.0038*s,.004,0x49524f,.33);
+          for(let j=1,n=Math.ceil(gap/50);j<n;j++)box(vx+gap*s*(j/n-.5),vy,-vz+.003,.005,.033*H*s,.004,0x6d736f);
+        }
+      }
+    }
+    const blade=bladePose(),front=1.262,bs=unit*front;
+    wiper=new THREE.Group();wiper.position.set(px(blade.x,front),py(blade.y,front),-front);shell.add(wiper);
+    function strut(from,to,dy,h,z,m){
+      const o=new THREE.Mesh(new THREE.BoxGeometry((to-from)*blade.len*bs,h*bs,.006),m);
+      o.position.set((from+to)*blade.len*.5*bs,dy*bs,z);wiper.add(o);
+    }
+    strut(0,.66,0,3.79,0,handMat[0]);strut(.02,.64,.86,1.04,.0036,sheen);
+    strut(.46,1,-2.5,3.15,.001,handMat[0]);strut(.553,.863,-2,1.7,.001,handMat[1]);
+    strut(.622,.683,-1,5.4,.004,handMat[0]);
+    for(const [r,c,dz] of [[.014,0x1a2324,.008],[.008,0x797866,.011]])pipe(wiper.position.x,wiper.position.y,-front+dz,r,.005,c,Math.PI/2);
     const casing=new THREE.BufferGeometry();
     for(const [k,a] of [['position',verts],['normal',ns],['color',cs]])casing.setAttribute(k,new THREE.Float32BufferAttribute(a,3));
     layers(casing,alloy);
@@ -326,6 +409,9 @@ const CAB=(()=>{
       pen.setTransform(screen.width/W,0,0,screen.height/(H-offsetY),0,-offsetY*screen.height/(H-offsetY));
       writeDeskTexture(pen);tex.needsUpdate=true;
     }
+    const seconds=L().dep+t;
+    for(let i=0;i<hands.length;i++)hands[i].rotation.z=-Math.PI*2*seconds/[43200,3600,60][i];
+    wiper.rotation.z=-bladeAngle();
     const ly=LY.lever;
     const target=ly.y+10+(ly.h-20)*(notch+9)/14;
     const z=.772;

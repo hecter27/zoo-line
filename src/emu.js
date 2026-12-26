@@ -2,8 +2,8 @@
 const EMU=(()=>{
   const shells=new Map(),hardware=new Map();
   const R=CAR_W/2,L=CAR_L/2,H=1.375;
-  function shell(own,front){
-    const id=own?(front?'cab':'open'):'closed';
+  function shell(own,front,tail){
+    const id=own?(front?'cab':tail?'guard':'open'):'closed';
     if(shells.has(id))return shells.get(id);
     const g=new THREE.BufferGeometry(),xyz=[],uv=[],indices=[];
     function quad(p,a,b,c,d){
@@ -18,6 +18,7 @@ const EMU=(()=>{
     if(own){
       const holes=DOOR_F.map(f=>[f*CAR_L,DOOR_HALF]);
       if(front)holes.unshift([.75,.371]);
+      if(tail)holes.push([CAR_L-.75,.371]);
       let last=0;
       for(const [z,r] of holes){
         panel(last,z-r);panel(z-r,z+r,.7);panel(z-r,z+r,-H,-1.342);
@@ -83,6 +84,29 @@ const EMU=(()=>{
     }
     for(const z of [-5,0,5])for(let n=-3;n<=3;n++)boxAt(-1.158,.813,z+n*.244,.034,.19,.062,belt);
     if(!own)return;
+    if(front||tail){
+      const z=(front?1:-1)*(L-.75);
+      boxAt(1.537,1.045,z,.369,.042,.769,0xbba262);
+      // Guard compartment and switch cabinet visible through the open
+      // crew door. Leave a clear passage to the cab floor.
+      const end=(tail?-1:1)*(L-.209);
+      boxAt(.218,2.349,end,1.204,1.822,.126,0x525d5f);
+      boxAt(.218,2.349,end*.995,1.143,1.765,.098,0x969d95);
+      boxAt(.218,2.494,end*.989,.874,.507,.031,0x17222a);
+      for(let j=0;j<5;j++){
+        boxAt(.218,2.006+j*.034,end*.989,.85,.016,.044,0x2f3b3a);
+        boxAt(.224+j*.145,2.327,end*.986,.084,.05,.018,j===3?0xf5b741:0x53b485);
+      }
+      for(let j=0;j<3;j++)boxAt(.218,2.474+j*.063,end*.986,.706,.019,.019,0x788a88);
+      for(const a of [-1,1]){
+        boxAt(1.483,2.085,z+.395*a,.038,2.099,.025,0x172022);
+        boxAt(1.508,2.126,z+.404*a,.049,1.111,.041,0xa8aaa0);
+        for(const y of [1.59,2.658])boxAt(1.489,y,z+.404*a,.086,.047,.056,0x636b69);
+      }
+      boxAt(1.501,3.15,z,.148,.061,.919,0x485456);
+      boxAt(1.506,3.116,z,.092,.018,.835,0x929890);
+      for(const a of [-1,1])boxAt(1.442,2.079,z+.393*a,.075,2.042,.037,0x636764);
+    }
     // The floor bridges the gap. Passengers turn along the aisle behind
     // a solid partition, so there is no painted wall across the entrance.
     for(const end of [-1,1])boxAt(0,2.258,(L-.087)*end,2.897,2.329,.153,0x96948d);
@@ -159,7 +183,7 @@ const EMU=(()=>{
         paint(m.side.emissiveMap,1,g=>windows(g,true));
       }
     };
-    img.src='assets/detail/railcar.webp?v=3.3';
+    img.src='assets/detail/railcar.webp?v=3.4';
   }
   let leaves,interiors;
   function slide(cars,show,f){

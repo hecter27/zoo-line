@@ -178,9 +178,17 @@ function paintDesk(){
 }
 function sweep(g,q,f,c){
   const {x,y,r}=q;g.save();g.translate(x,y);g.rotate(dialAngle(clamp(f,0,1)));
-  g.fillStyle='#0009';g.fillRect(-r*.16,0,r,r*.067);
-  g.beginPath();g.moveTo(-r*.2,r*.04);g.lineTo(r*.89,0);g.lineTo(-r*.2,-r*.04);g.fillStyle=c;g.fill();
-  g.restore();disc(g,x,y,r*.108,'#10191f');disc(g,x,y,r*.071,'#89989b');
+  g.scale(r,r);
+  function pointer(colour){
+    g.beginPath();g.moveTo(-.214,.046);g.lineTo(.28,.031);g.lineTo(.893,.01);g.lineTo(.893,-.011);
+    g.lineTo(.28,-.029);g.lineTo(-.214,-.046);g.closePath();g.fillStyle=colour;g.fill();
+  }
+  g.save();g.translate(.023,.031);pointer('#070c10b3');g.restore();
+  pointer(c);g.fillStyle='#fff5cbac';g.fillRect(.108,-.021,.55,.012);
+  g.fillStyle='#575e61';g.fillRect(-.235,-.056,.128,.112);
+  g.restore();disc(g,x+1,y+1,r*.131,'#030609a6');disc(g,x,y,r*.124,'#121715');
+  disc(g,x,y,r*.09,finish(g,y-.09*r,r*.18,'#f0ede0','#9d9988','#544e42'));
+  disc(g,x,y,r*.053,'#1d292b');disc(g,x-r*.019,y-r*.017,r*.022,'#cbcdc3');
 }
 function liveTims(g,q){
   const lg=L(),r=lg.stopS-pos,port=LY.port;
@@ -227,7 +235,7 @@ function annunciator(g,dim){
   const {x,y,w,h}=LY.indicators;
   const trip=atsTrip||notch===-9,fault=SHIFT.fault;
   const lights=[
-    [txt('門閉','戸閉'),!doorOpen,'#81f7be'],
+    [txt('門閉','戸閉'),doorsSecured(),'#81f7be'],
     ['ATS',true,atsTrip?'#ff6b47':atsWarned&&pos<=L().limTo?'#ffca64':'#9de3ae'],
     [txt('煞車','制動'),bc>.22||notch<0,'#ffc268'],
     [txt('定速','定速'),CTRL.cruise,'#95dafa'],
@@ -303,10 +311,22 @@ function drawDesk(g){
   const {left,right,port}=LY,limit=effLim(pos),over=v*3.6>limit+.5;
   g.save(); CAB.glass(g);
   const y=LY.yTop+5, x=Math.max(left+12,port?25:32),c=comfort;
-  enamel(g,x,y,115,41,6,'#08141dee','#60747a');
-  ink(g,'持ち時間',x+8,y+10,9,'#b1c3ce','left');ink(g,DEV.on&&DEV.inf?'∞':Math.max(0,bank)+' 秒',x+8,y+26,16,bank<=5?'#ff7156':'#fff','left');
-  ink(g,'得点',x+106,y+10,9,'#b1c3ce','right');ink(g,total,x+106,y+26,14,'#ffd68c','right');
-  g.fillStyle='#3b464e';g.fillRect(x+6,y+36,103,2);g.fillStyle=c>80?'#62e5b5':c>=50?'#ffc163':'#ff6548';g.fillRect(x+6,y+36,c*1.03,2);
+  const short=port||right-left<655,wide=short?147:170;
+  enamel(g,x,y,wide,65,7,'#07171ff0','#778e91');
+  const end=x+wide-9;
+  ink(g,txt('時間','残り'),x+9,y+12,10,'#b5c7cf','left');
+  ink(g,DEV.on&&DEV.inf?'∞':Math.max(0,bank)+'s',x+35,y+12,14,bank<=5?'#ff7156':'#fff','left');
+  ink(g,txt('得分','得点'),end-42,y+12,10,'#c6d4da','right');
+  ink(g,total,end,y+12,13,'#ffd68c','right',700,40);
+  g.fillStyle='#3c5155';g.fillRect(x+9,y+23,wide-18,1);
+  ink(g,txt('乘客舒適度','乗り心地'),x+9,y+36,short?11:12,'#e0e9e9','left');
+  ink(g,Math.floor(c)+'%',x+(short?99:116),y+36,short?14:16,comfortColor(c),'right',700);
+  ink(g,txt('最低','最低'),end-12,y+31,8.5,'#b2c8cc');
+  ink(g,Math.floor(comfMin),end-12,y+43,12,comfortColor(comfMin));
+  const bar=wide-18;
+  enamel(g,x+9,y+52,bar,5,2,'#384850');
+  if(c>0)enamel(g,x+9,y+52,c*bar/100,5,2,comfortColor(c));
+  for(const t of [.5,.8]){g.fillStyle='#102127';g.fillRect(x+8+bar*t,y+51,2,7);}
   const rx=right-(port?74:82);
   enamel(g,rx,y,62,41,6,'#0a151be6',over?'#ff6148':'#667c80');
   ink(g,'制限 km/h',rx+31,y+10,9,'#c9dcdf');ink(g,limit,rx+31,y+28,21,over?'#ff6b57':'#fff');
@@ -314,12 +334,12 @@ function drawDesk(g){
   if(warn||over||atsTrip){
     const d=warn?Math.max(0,Math.round(warn.s-pos)):0;
     const text=atsTrip?'ATS 作動　非常ブレーキ':over?'速度超過　減速してください':warn.name+'   '+warn.sub+'    ／    '+d+' m';
-    const bw=Math.min(W-56,275), by=y+(port||right-left<596?50:1), hot=over||atsTrip||warn?.kmh===0;
+    const bw=Math.min(W-56,275), by=y+(short?71:1), hot=over||atsTrip||warn?.kmh===0;
     enamel(g,(W-bw)/2,by,bw,31,6,hot?'#7e2119f5':'#19242bf2',hot?'#ffa187':'#ffcb72');
     ink(g,text,W/2,by+16,13,hot?'#fff':'#ffda8c');
   }
   if(annT>0){
-    const by=y+(port||right-left<596?89:42);
+    const by=y+(short?106:39);
     enamel(g,W/2-110,by,220,22,5,'#06151dd6');
     ink(g,annTxt,W/2,by+11,12);
   }
