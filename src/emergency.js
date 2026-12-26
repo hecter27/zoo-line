@@ -150,6 +150,16 @@ const SALOON=(()=>{
         const uv=pane.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,.33*uv.getX(i)+z*.1);
         plane(pane,glass,sd*1.418,1.39,z,-sd*Math.PI/2);
         for(const off of [-1.596,0,1.596])box(sd*1.405,1.393,z+off,.064,.89,.048,steel,metal);
+        for(const y of [.972,1.785]){
+          box(sd*1.392,y,z,.051,.021,3.18,0x373f43);
+          box(sd*1.371,y+.014,z,.016,.011,3.18,chrome,metal);
+        }
+        for(const edge of [-1,1]){
+          const u=z+.776*edge;
+          box(sd*1.381,1.644,u,.038,.046,.158,0x4c5657,metal);
+          box(sd*1.354,1.653,u,.033,.021,.109,chrome,metal);
+          for(const r of [-1,1])box(sd*1.346,1.642,u+r*.057,.012,.016,.016,0x414445);
+        }
         box(sd*1.405,1.638,z,.066,.031,3.19,steel,metal);
         box(sd*1.23,.221,z,.435,.416,3.225,0x8b9498);
         box(sd*1.079,.086,z,.143,.164,3.245,0x313336);
@@ -159,6 +169,13 @@ const SALOON=(()=>{
           const b=part(shell,back,0xffffff,sd*1.358,.735,z+.456*i,0,0,-sd*.086);b.updateMatrix();group.push(b.matrix);shell.remove(b);
         }
         for(let j=0;j<6;j++)pipe(sd*(1.025+j*.075),1.878,z,.009,3.29,Math.PI/2);
+        for(let j=-3;j<=3;j++){
+          const u=z+.456*j;
+          box(sd*.945,.391,u,.029,.019,.436,steel,metal);
+          box(sd*.936,.363,u,.019,.012,.382,0x384854);
+          box(sd*1.195,1.879,u,.436,.021,.023,chrome,metal);
+          for(const edge of [-1,1])box(sd*.944,.455,u+.201*edge,.016,.058,.01,red?0xe0865d:0x69959e);
+        }
         box(sd*1.011,1.891,z,.032,.046,3.37,chrome,metal);
         if(z<=0){
           const base=z+(sd===1?-.702:.447);
@@ -206,6 +223,12 @@ const SALOON=(()=>{
         box(sd*1.379,2.156,z,.127,.279,1.466,dark);
         plane(new THREE.PlaneGeometry(1.31,.219),screen,sd*1.302,2.152,z,-sd*Math.PI/2);
       }
+      for(let i=-8;i<=8;i++){
+        const z=i*1.09;
+        box(sd*.862,2.311,z,.181,.032,1.021,0xabb6b5,metal);
+        for(let n=0;n<4;n++)box(sd*(.806+n*.037),2.287,z,.015,.018,.993,0x495259);
+        box(sd*.502,2.305,z,.017,.017,1.081,chrome,metal);
+      }
       pipe(sd*.669,2.177,0,.017,19.33,Math.PI/2);
     }
     for(let i=0;i<2;i++){
@@ -232,6 +255,11 @@ const SALOON=(()=>{
     const h=new THREE.Group();box(0,-.142,0,.03,.274,.012,white,h);
     part(h,new THREE.TorusGeometry(.074,.013,7,20),white,0,-.35,0,0,Math.PI/2);
     box(0,-.018,0,.048,.048,.052,dark,h);
+    box(0,-.247,0,.038,.056,.021,0x86634a,h);
+    for(const sd of [-1,1]){
+      box(0,-.077,sd*.008,.021,.079,.006,0xc9bca4,h);
+      box(0,-.244,sd*.012,.013,.012,.006,chrome,h);
+    }
     handles=new THREE.InstancedMesh(bakeGroup(h),new THREE.MeshPhongMaterial({vertexColors:true,shininess:29}),64);
     handles.frustumCulled=false;room.add(handles);
     warning=new THREE.PointLight(0xff6c37,0,4);warning.position.set(.58,2.2,1.25);room.add(warning);
@@ -254,12 +282,21 @@ const SALOON=(()=>{
   function addPassengers(){
     const people=[];
     for(let i=0;i<8;i++)people.push([seating[i],i%2?1.148:-1.148,[.98,1.17,.04,-.27,-.935,-1.129,-3.65,-4.15][i],true]);
-    people.push([0,-.35,1.725],[8,.319,.48],[10,-.382,-1.179],[13,.225,-2.53],[12,-.24,-3.83],[3,.34,-5.31],[11,-.15,-6.56]);
-    people.push([5,.483,2.38],[2,-.41,-2.39]);
+    people.push([0,-.47,1.61],[8,.264,1.17],[10,-.382,-1.179],[13,.225,-2.53],[12,-.24,-3.83],[3,.34,-5.31],[11,-.15,-6.56]);
+    people.push([5,.49,-.293],[2,-.41,-2.39]);
     for(const [i,x,z,sit] of people){
       const [kind,height]=COMMUTERS.looks[i],o=LP.build(kind,{variant:i,height:sit?1.574:height});
       const q=o.userData.lp;if(sit)seated(q);
-      const angle=sit?-Math.sign(x)*Math.PI/2:-x*.887;
+      // Bags are on the racks. Mirror the empty sleeve without cloning
+      // the entire character or changing the street and platform meshes.
+      const left=q.legs[2].g.children[0],right=q.legs[3].g.children[0];
+      right.geometry=left.geometry;right.scale.x=-1;
+      if(!sit&&i===8){
+        hinge(q.legs[0].g,-.35,.017,2.18);
+        hinge(q.legs[1].g,-.35,.017,2.18);
+      }
+      for(const arm of q.legs.slice(2))hinge(arm.g,-.238,-.037,-1.2);
+      const angle=sit?-Math.sign(x)*Math.PI/2:i===8?0:i===0?.15:-x*.887;
       o.rotation.y=angle;o.position.set(x,sit?.497-.733*q.k:0,z);room.add(o);
       const blob=new THREE.Mesh(new THREE.PlaneGeometry(.89,.78).rotateX(-Math.PI/2),shadeMat(.81));
       blob.position.set(sit?.727*Math.sign(x):x,.012,z);room.add(blob);
@@ -275,19 +312,80 @@ const SALOON=(()=>{
     exterior.material.color.copy(C(night?0x39455b:TOD==='dusk'?0xe2ab8e:0xbac9d7));
     ebCine={t:0,at:pos,entrySpeed:v,phi:0,omega:0};
   }
-  const shoulder=new THREE.Vector3(),grasp=new THREE.Vector3(),palm=new THREE.Vector3(0,-.48,.049);
-  const length=palm.length();palm.normalize();
-  function holdRail(arm){
-    // The outer arm stays on the seat-end pole as the shoulder pitches.
-    // Solve the height of a reachable point on the vertical cylinder.
+  // Smoothly weight the sleeve and trouser fabric across the joint.
+  // Reuse each morph on both sides and only allocate during cabin setup.
+  const joints=new WeakMap();
+  function hinge(limb,y,z,angle){
+    const m=limb.children[0],source=m.geometry;
+    if(!joints.has(source)){
+      const g=source.clone(),p=g.attributes.position,b=p.clone();
+      for(let i=0;i<p.count;i++){
+        const dy=p.getY(i)-y,dz=p.getZ(i)-z,k=angle*smooth((.058-dy)/.117);
+        b.setY(i,y+dy*Math.cos(k)-dz*Math.sin(k));
+        b.setZ(i,z+dy*Math.sin(k)+dz*Math.cos(k));
+      }
+      g.morphAttributes.position=[b];g.computeBoundingSphere();joints.set(source,g);
+    }
+    m.geometry=joints.get(source);m.material=COMMUTERS.flex;m.updateMorphTargets();
+  }
+  const hand=new THREE.Vector3(),goal=new THREE.Vector3(),shoulder=new THREE.Vector3();
+  const grip=new THREE.Quaternion(),offset=new THREE.Vector3();
+  // The same elbow rotation used in hinge() gives the palm's rest vector
+  // at any morph weight. The shoulder only supplies the remaining rotation.
+  function aim(arm,x,y,z,bend,weight=1){
+    const dy=-.242,dz=.086,c=Math.cos(-1.2),s=Math.sin(-1.2);
+    hand.set(0,-.48+bend*(dy*c-dz*s-dy),.049+bend*(dy*s+dz*c-dz));
+    const m=arm.children[0];m.morphTargetInfluences[0]=bend;
     arm.parent.updateWorldMatrix(true,false);
-    const frame=arm.parent.matrixWorld;
-    shoulder.copy(arm.position).applyMatrix4(frame);
-    const span=length*arm.parent.scale.y;
-    const x=-.899,z=1.65,r2=(x-shoulder.x)**2+(z-shoulder.z)**2;
-    grasp.set(x,shoulder.y+Math.sqrt(Math.max(.0001,span*span-r2)),z);
-    arm.parent.worldToLocal(grasp).sub(arm.position);
-    arm.quaternion.setFromUnitVectors(palm,grasp.normalize());
+    shoulder.copy(arm.position).applyMatrix4(arm.parent.matrixWorld);
+    if(y===null){
+      const span=hand.length()*arm.parent.scale.y;
+      y=shoulder.y+Math.sqrt(Math.max(0,span*span-(x-shoulder.x)**2-(z-shoulder.z)**2));
+    }
+    goal.set(x,y,z);arm.parent.worldToLocal(goal).sub(arm.position);
+    const extension=clamp(goal.length()/hand.length(),.96,1.05);
+    grip.setFromUnitVectors(hand.normalize(),goal.normalize());
+    arm.quaternion.slerp(grip,weight);arm.scale.setScalar(1+(extension-1)*weight);
+  }
+  // Solve the knee against the actual shoe in world space. Animated
+  // vertex heights are linear in the morph weight, so the largest required
+  // weight puts the lowest point on the floor without iterative IK.
+  function plant(leg,lift){
+    const m=leg.children[0],g=m.geometry,p=g.attributes.position,b=g.morphAttributes.position[0];
+    m.updateWorldMatrix(true,false);
+    const e=m.matrixWorld.elements;
+    let bend=0;
+    for(let j=0;j<p.count;j++){
+      const y=p.getY(j),z=p.getZ(j),rise=(b.getY(j)-y)*e[5]+(b.getZ(j)-z)*e[9];
+      if(rise<=.0001)continue;
+      const h=e[13]+p.getX(j)*e[1]+y*e[5]+z*e[9];
+      bend=Math.max(bend,(lift-h)/rise);
+    }
+    m.morphTargetInfluences[0]=Math.min(1,bend);
+  }
+  function stumble(a,t){
+    const {q,o,x,z,blob}=a,k=q.k;
+    const step=smooth((t-.12)/.49),drop=smooth((t-.39)/.666),rise=smooth((t-2.12)/1.52);
+    const down=drop*(1-rise),catching=smooth((t-.42)/.561)*(1-smooth((t-2.14)/.76));
+    const lurch=step*(1-smooth((t-2.48)/1.34)),press=.037*Math.exp(-(((t-1.096)*10)**2));
+    const pitch=.269*lurch+1.093*down+press-.013*Math.sin(6*t)*down;
+    const hipY=q.base+k*(.76-.067*lurch-.262*down-.51*press);
+    const hipZ=z+.158*step+.236*down;
+    o.rotation.set(pitch,0,.039*lurch*(1-drop));
+    offset.set(0,q.base+.76*k,0).applyQuaternion(o.quaternion);
+    o.position.set(x,hipY,hipZ).sub(offset);
+    q.head.rotation.x=-.59*down+.143*lurch;
+    q.head.rotation.y=-.21*down-.22*smooth((t-2.1)/.8);
+    for(let i=0;i<2;i++){
+      const side=i?1:-1,leg=q.legs[i].g,arm=q.legs[i+2].g;
+      const split=i?Math.sin(Math.PI*step)*.323:0;
+      leg.rotation.x=-pitch-.41*down+split-.165*lurch;
+      leg.scale.y=1-.074*lurch;
+      plant(leg,.003+(i?.061*Math.sin(Math.PI*step):.057*Math.sin(Math.PI*rise)));
+      arm.rotation.x=-1.36*lurch-.079;arm.rotation.z=side*.26*lurch;
+      aim(arm,x+side*.223,.064,hipZ+.489*k+side*.027,.123+.022*down,catching);
+    }
+    blob.position.z=hipZ+.211*down;blob.scale.set(1+.16*down,1+.51*down,1);
   }
   function update(dt){
     const b=ebCine;b.t+=dt;const t=b.t;
@@ -314,32 +412,40 @@ const SALOON=(()=>{
       LP.pose(o,'stand',0);
       q.head.rotation.y=-sd*((sit?.82:.286)*effort+.13*Math.sin(t+phase));
       q.head.rotation.x=.093*effort+.074*Math.sin(t*5)*pulse;
-      if(sit){
+      if(!sit&&q.variant===8&&b.entrySpeed>=7){
+        stumble(a,t);
+      }else if(sit){
+        for(const j of [2,3])q.legs[j].g.children[0].morphTargetInfluences[0]=.57+.19*effort;
         o.rotation.z=-sd*pitching*.44;
         q.legs[2].g.rotation.x=-.72-.34*effort;q.legs[3].g.rotation.x=-.58-.141*effort;
       }else{
-        o.rotation.x=-pitching;o.position.z=a.z-.077*effort;
+        o.rotation.x=pitching;o.rotation.z=0;o.position.set(x,0,a.z+.047*effort);
+        a.blob.scale.setScalar(1);
+        q.legs[2].g.scale.setScalar(1);q.legs[3].g.scale.setScalar(1);
         for(let i=0;i<2;i++){
           const leg=q.legs[i].g,bracing=(i===0)===(sd<0);
-          leg.rotation.x=bracing?.339*effort:-.184*effort;
-          leg.scale.y=1/Math.max(.87,Math.cos(leg.rotation.x-pitching));
+          leg.rotation.x=bracing?-.295*effort:.103*effort;
+          leg.scale.y=1/Math.max(.87,Math.cos(leg.rotation.x+pitching));
         }
         const arm=q.legs[2].g;
         const reach=.6+.4*Math.cos(phase*14.85);
-        arm.rotation.x=-.28-(.59+reach*.831)*effort;
+        arm.rotation.x=-.125-(.461+reach*.421)*effort;
         arm.rotation.z=-.089-(.075+reach*.313)*effort;
         arm.rotation.y=(.24-reach*.55)*effort;
         q.legs[3].g.rotation.z=.066+.214*effort;
         q.legs[3].g.rotation.x=-.023-.42*effort;
-        if(q.variant===0)holdRail(arm);
+        arm.children[0].morphTargetInfluences[0]=.19+.26*effort;
+        q.legs[3].g.children[0].morphTargetInfluences[0]=.12+.59*effort;
+        if(q.variant===0)aim(arm,-.899,null,1.65,.42-.37*effort);
         a.blob.position.z=o.position.z;
       }
       if(q.eyes)q.eyes.morphTargetInfluences[0]=Math.max(0,1-Math.abs(age-.209)*12);
     }
     const kick=.057*Math.sin(t*12)*Math.exp(-t*2.25);
-    ebCam.aspect=W/H;ebCam.fov=W<H?67:55;ebCam.updateProjectionMatrix();
-    ebCam.position.set(.024+.122*Math.sin(.66*t),1.38-.133*pulse+kick,(W<H?4.66:3.56)-.238*pulse-.15*t);
-    ebCam.lookAt(-.117,1.16+kick,-.42);ebCam.rotateZ(kick*.32);
+    ebCam.aspect=W/H;const follow=b.entrySpeed>=7?smooth((t-.19)/.81)*(1-smooth((t-2.32)/1.47)):0;
+    ebCam.fov=(W<H?63:54)+6*follow;ebCam.updateProjectionMatrix();
+    ebCam.position.set(.066+.099*Math.sin(.66*t),1.345-.27*follow+kick,(W<H?4.84:3.93)+.26*follow-.052*t);
+    ebCam.lookAt(-.024,1.21-.711*follow+kick,.632);ebCam.rotateZ(kick*.32);
     if(t>=4.12)ebCine=null;
   }
   function prepare(){

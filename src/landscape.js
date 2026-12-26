@@ -152,7 +152,12 @@ const tb=ta+300; z.tunnel=[ta,tb]; }
       const pier=[]; for(let i=0;i<4;i++){ const s=z.a+L*(0.2+i*0.2); pier.push(mtx(s,34,0.4,3,0.3,24,Math.PI/2)); } inst(unit,std('#8a6a4a',0.8),pier);
       const sw=[]; for(let i=0;i<8;i++) sw.push(mtx(z.a+R()*L,45+R()*200,0.6,1.6,1.2,2.4,R()*6)); inst(new THREE.SphereGeometry(1,10,8),std('#f4f4f2',0.6),sw);
       const tr=[]; for(let s=z.a;s<z.b;s+=70+R()*60) crown(tr,s,20+R()*4,6.2,5.6); inst(leafCards.geometry,leafCards.material.clone(),tr,false); }
-    if(z.kind==='cape'){ ground(z,'#86a65a',-400,70); water(z,70,1200,'#1a5a7a'); hills(z,-1,'#6a8a52',120);
+    if(z.kind==='cape'){
+      const lawn=ground(z,'#86a65a',-400,70);
+      const lawnUV=lawn.geometry.attributes.uv;
+      for(let j=0;j<lawnUV.count;j++)lawnUV.setXY(j,lawnUV.getX(j)*2.4/380,lawnUV.getY(j)*12/(ROUTE_END+2200));
+      lawn.material.map=SURFACES.grass_ground;lawn.material.color.copy(C(0xc8d49a));
+      water(z,70,1200,'#1a5a7a'); hills(z,-1,'#6a8a52',120);
       const cl=[]; for(let s=z.a;s<z.b;s+=16) cl.push(mtx(s,72,-3,10,8,17)); inst(unit,flat('#9a8a72'),cl,false); }
   });
   // ── animal scenes: surfers on the swell, tractors in the paddies, hikers, a hot-spring bath, anglers and swan boats ──
@@ -511,9 +516,9 @@ const T2=(()=>{ const Z=k=>THEME.Z.find(z=>z.kind===k), UP=new THREE.Vector3(0,1
       for(let i=0;i<10;i++){ const [g,a]=animal(pk(BEACH),1.05); settle(a); if(R()<0.5) hat(g,a,R()<0.5?'cap':'sun'); add(p,g,R()*360,-6.4-R()*1.4,{sp:(R()<0.5?1:-1)*(0.85+R()*0.4),ry:0,a,walk:true}); }
       for(let j=0;j<4;j++) picnic(p,j*90+R()*30,-16-R()*10,3+Math.floor(R()*2)); }
     { const p=pool('cape',360,70);
-      for(let j=0;j<5;j++) picnic(p,j*72+R()*25,-14-R()*14,3+Math.floor(R()*2));
-      for(let j=0;j<4;j++) kite(p,j*90+R()*30,-24-R()*10);
-      for(let i=0;i<8;i++){ const [g,a]=animal(pk(BEACH),1.0); settle(a); if(R()<0.5) hat(g,a,'sun'); add(p,g,R()*360,-10-R()*22,{sp:(R()<0.5?1:-1)*(0.7+R()*0.3),ry:0,a,walk:true}); } } }
+      for(let j=0;j<5;j++) picnic(p,j*72+R()*25,-12-R()*8,3+Math.floor(R()*2));
+      for(let j=0;j<4;j++) kite(p,j*90+R()*30,-17-R()*4);
+      for(let i=0;i<8;i++){ const [g,a]=animal(pk(BEACH),1.0); settle(a); if(R()<0.5) hat(g,a,'sun'); add(p,g,R()*360,-10-R()*12,{sp:(R()<0.5?1:-1)*(0.7+R()*0.3),ry:0,a,walk:true}); } } }
 
 if(!Q_LOW){
   // ═══ STATIC CROWDS: standing / sitting people drawn instanced. Each animal (one kind, one pose) is merged into a single geometry and
@@ -561,7 +566,7 @@ if(!Q_LOW){
       pl(z,Math.floor(L/4),i=>({kind:pk(ANY),pose:'stand',s:z.a+R()*L,lat:18.8+R()*2,ry:FACE_R+(R()-0.5)*1.6,sc:1})); }
     // cape: the meadow on the open side, and sightseers on the cliff path looking out to sea
     { const z=Z('cape'), L=z.b-z.a;
-      pl(z,Math.floor(L/3),i=>({kind:pk(SMALL),pose:R()<0.6?'sit':'stand',s:z.a+R()*L,lat:-10-R()*24,ry:R()*6.28,sc:0.95+R()*0.15}));
+      pl(z,Math.floor(L/3),i=>({kind:pk(SMALL),pose:R()<0.6?'sit':'stand',s:z.a+R()*L,lat:-10-R()*12,ry:R()*6.28,sc:0.95+R()*0.15}));
       pl(z,Math.floor(L/4),i=>({kind:pk(ANY),pose:'stand',s:z.a+R()*L,lat:41.5+R()*2,ry:FACE_R+(R()-0.5)*1.0,sc:1})); }
     // mountain: hikers resting along the trail (sitting on the verge)
     { const z=Z('mountain'), L=z.b-z.a, HK=['deer','bear','fox','panda','shiba'];

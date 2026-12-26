@@ -2,7 +2,7 @@
 const SURFACES=(()=>{
   const loader=new THREE.TextureLoader(),tex={};
   for(const key of ['coats','fauna','portraits','neighbours','interiors','streets','shopfronts','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
-    const t=loader.load('assets/detail/'+key+'.webp?v=3.7');
+    const t=loader.load('assets/detail/'+key+'.webp?v=3.8');
     t.encoding=THREE.sRGBEncoding;
     const atlas=['coats','fauna','portraits','neighbours','interiors','streets','shopfronts'].includes(key);
     if(!atlas)t.wrapS=t.wrapT=THREE.RepeatWrapping;
@@ -151,6 +151,55 @@ const WILD=(()=>{
   extra.map=SURFACES.portraits;extra.onBeforeCompile=material.onBeforeCompile;
   const residents=material.clone();
   residents.map=SURFACES.neighbours;residents.onBeforeCompile=material.onBeforeCompile;
+  // Horizontal sections at the parietal crest, temple, orbit, zygoma,
+  // cheek, lower cheek and jaw. The sagittal offset is independent of
+  // the UV coordinates so a long rostrum never stretches the eye spacing.
+  // half widths | skull height, occiput, muzzle projection, breadth, jaw advance
+  const skulls={
+    shiba:    [[.57,.79,.903,1.01,.955,.68,.341],.898,.926,.557,.497,.301],
+    dog:      [[.62,.801,.837,.813,.756,.633,.45],.993,1.06,.734,.549,.34],
+    fox:      [[.415,.661,.77,1.058,.804,.451,.221],.857,.948,.723,.439,.374],
+    wolf:     [[.481,.714,.823,.977,.928,.563,.326],.971,1.045,.731,.478,.397],
+    cat:      [[.597,.842,.913,1.043,.965,.63,.274],.775,.868,.33,.506,.16],
+    rabbit:   [[.481,.707,.801,.913,.972,.807,.389],.965,.886,.487,.53,.22],
+    panda:    [[.742,.96,1.03,1.112,1.143,.951,.484],.879,.966,.429,.559,.191],
+    bear:     [[.504,.783,.898,.963,.923,.704,.369],.997,1.07,.837,.513,.388],
+    tiger:    [[.608,.835,.929,1.106,1.07,.772,.403],.961,1.085,.633,.583,.347],
+    lion:     [[.651,.895,.978,1.027,.953,.782,.46],1.01,1.027,.677,.641,.385],
+    deer:     [[.57,.828,1.026,.925,.701,.534,.32],1.026,1.13,.843,.557,.913],
+    horse:    [[.683,.949,.996,.806,.675,.723,.475],1.127,.985,.872,.743,1.24],
+    zebra:    [[.635,.898,1.074,.872,.724,.775,.477],1.118,.999,.978,.716,1.15],
+    giraffe:  [[.636,.997,1.097,.838,.751,.671,.426],1.049,1.26,1.029,.791,1.02],
+    kangaroo: [[.513,.819,.946,.861,.714,.594,.271],1.019,.954,.824,.542,.527],
+    elephant: [[.737,.986,1.027,.95,.758,.657,.455],1.084,1.028,.19,.64,.29],
+    hippo:    [[.578,.853,.987,1.092,1.174,1.059,.687],.884,1.01,.924,.981,.735],
+    penguin:  [[.623,.867,.972,.948,.906,.794,.548],.996,.946,.187,.404,.214],
+    redpanda: [[.571,.806,.931,1.111,1.069,.881,.486],.839,.837,.409,.508,.186],
+    raccoon:  [[.561,.817,.959,1.097,.892,.604,.294],.807,.924,.785,.382,.417],
+    koala:    [[.655,.859,.944,.985,1.027,.938,.482],.979,.926,.267,.556,.096],
+    otter:    [[.694,.904,1.042,1.138,1.047,.802,.41],.667,1.059,.596,.667,.313],
+    snowcat:  [[.666,.883,.991,1.055,1.016,.86,.514],.921,.974,.483,.632,.266],
+    hamster:  [[.56,.795,.953,1.112,1.188,.944,.491],.809,.783,.238,.458,.108]
+  };
+  // Length, root spacing, lateral splay, width, root height, root setback.
+  const pinnae={
+    shiba:[.688,.542,.172,.281,.414,-.137],fox:[1.035,.531,.303,.321,.368,-.218],
+    dog:[1.361,.737,.172,.314,.621,-.093],wolf:[.764,.535,.239,.29,.507,-.17],
+    cat:[.644,.582,.239,.308,.362,-.143],rabbit:[1.853,.306,.321,.208,.62,-.095],
+    panda:[.596,.67,.163,.279,.481,-.145],bear:[.563,.562,.199,.265,.602,-.17],
+    tiger:[.493,.795,.131,.227,.537,-.212],lion:[.532,.701,.214,.269,.517,-.128],
+    deer:[.57,.683,.883,.211,.498,-.13],horse:[.764,.472,.128,.211,.743,-.174],
+    zebra:[.823,.484,.25,.279,.723,-.109],giraffe:[.485,.76,.932,.202,.513,-.157],
+    kangaroo:[1.148,.353,.418,.212,.651,-.108],hippo:[.394,.637,.154,.172,.571,-.251],
+    redpanda:[.615,.698,.185,.351,.421,-.097],raccoon:[.587,.592,.209,.29,.436,-.124],
+    koala:[.791,.81,.276,.439,.153,-.17],otter:[.29,.87,.157,.187,.223,-.223],
+    snowcat:[.503,.693,.258,.242,.47,-.17],hamster:[.575,.658,.229,.274,.438,-.206]
+  };
+  function spline(p,t){
+    const v=clamp(t,0,1)*(p.length-1),k=Math.min(p.length-2,Math.floor(v)),f=v-k;
+    const a=p[Math.max(0,k-1)],b=p[k],c=p[k+1],d=p[Math.min(p.length-1,k+2)];
+    return b+.5*f*((c-a)+f*((2*a-5*b+4*c-d)+f*(3*(b-c)+d-a)));
+  }
   function sculpt(kind,hero){
     const [tile,mid,top,chin,wide,eye,sep,snout,reach,rust,cream]=data[kind];
     const cell=tile%6, narrow=kind==='horse'||kind==='deer'||tile===12||tile===13;
@@ -158,10 +207,10 @@ const WILD=(()=>{
     const [radius,aperture,tone,aspect]=optics[tile];
     let face=true;
     const c1=C(rust),c2=C(cream),earC=C(kind==='cat'?0xcd9380:0x6a3926);
-    const seg=hero?88:Q_LOW?36:50,rows=hero?62:Q_LOW?26:36;
+    const seg=hero?88:Q_LOW?44:58,rows=hero?62:Q_LOW?32:42;
     function v(x,y,z,px,py,c,a,gloss=0,blinkY=y){
       P.push(x,y,z);UV.push(((cell%3)*512+clamp(px,5,506))/1536,1-(Math.floor(cell/3)*512+clamp(py,5,506))/1024);
-      if(face&&z>0){
+      if(face&&z>0&&a>.04){
         const dx=(Math.abs(px-mid)-sep)/radius,dy=(py-eye)/(radius*aperture);
         lens.push(dx,dy,aperture,tone);pupil.push(px<mid?-aspect:aspect);
         const orbit=Math.exp(-.21*(dx*dx+.85*dy*dy));
@@ -183,31 +232,63 @@ const WILD=(()=>{
         if(j&&i){const n=off+j*(nx+1)+i;I.push(n-nx-2,n-1,n,n-nx-2,n,n-nx-1);}
       }
     }
+    const [breadth,rise,depth,projection,muzzleWidth,jawShift]=skulls[kind];
+    const skullWidth=[0,...breadth,0];
+    const equine=tile===11||tile===12;
+    const canid=[0,2,3,5,19].includes(tile);
+    const noseLine=(snout-top)/(chin-top);
+    const frontProfile=[0,.505,.718,.793,.755,.718,.635,.431,0];
+    const backProfile=[0,.624,.857,.989,1,.939,.777,.48,0];
+    let noseDepth;
     function point(u,t){
-      const a=(u-.5)*Math.PI*2,sy=Math.cos(t*Math.PI),front=Math.cos(a);
-      const w=Math.pow(Math.sin(t*Math.PI),narrow?.6:tile===16?.53:.87)*
-        (1+(tile===13?.39:tile===12?.09:narrow?.35:tile===16?-.21:-.09)*sy+(kind==='rabbit'?.11:0));
-      const y=.86*sy,x=Math.sin(a)*w;
-      const py=(chin+top)*.5-sy*(chin-top)*.5;
-      const width=tile===13?wide*(1-.24*smooth((py-145)/155)):wide;
-      const px=mid+x*width+(snout>300&&kind==='shiba'?10*smooth((py-212)/85):0);
+      const a=(u-.5)*Math.PI*2,sy=Math.cos(t*Math.PI),front=Math.cos(a),l=(1-sy)*.5;
+      // Round the poles and use the actual cheek profile rather than an
+      // ellipsoid. Flat side planes are pronounced in wolves and horses.
+      const round=l<.125?Math.sqrt(l*8)*breadth[0]:l>.875?Math.sqrt(8*(1-l))*breadth[6]:spline(skullWidth,l);
+      const w=round*(1+.044*Math.cos(3*a)*Math.sin(l*3.142));
+      const x=Math.sin(a)*w,ax=Math.abs(x);
+      const py=top+l*(chin-top);
+      const span=wide*(1-(tile===13?.18:0)*smooth((py-145)/155));
+      const uvWidth=Math.max(1,w*.994);
+      const px=mid+x*span/uvWidth+(kind==='shiba'?10*smooth((py-212)/85):0);
       const dx=Math.abs(px-mid),dy=py-eye;
       const lid=Math.exp(-((dx-sep)**2/1350+dy*dy/910));
       const nose=Math.exp(-((dx/54)**2+((py-snout)/50)**2));
-      const muzzle=Math.exp(-1.06*((x/(tile===16?.86:kind==='fox'?.40:.49))**2+((py-snout-18)/(tile===16?187:106))**2)**1.42);
-      const forehead=(py-eye+13)/70;
-      let z=front*w*.828;
+      const jaw=smooth((l-(equine?.212:.487))/(equine?.78:.51));
+      const pad=Math.exp(-Math.pow(ax/muzzleWidth,2.77));
+      const stop=narrow?.362:tile===16?.373:canid?.204:.245;
+      const profile=Math.exp(-Math.pow(Math.abs(l-noseLine-.04)/stop,2.49));
+      // Bring the bridge up towards the eyes and round the underside
+      // of the snout, including the jowl below the nose leather.
+      const snub=canid?smooth((l-.47)*3.55)*smooth((1-l)*9)*smooth(front*1.46):0;
+      const drop=tile===22?.165:tile===3||tile===5||tile===0?.071:0;
+      const y=rise*sy-.052*jaw*(1-front)*.5+snub*pad*(tile===3||tile===5?.154:.089)
+        -drop*smooth(front*2.1)*Math.exp(-(((l-.39)/.213)**2));
+      let z=jawShift*jaw-.093*(1-l)+front*(front<0?depth*spline(backProfile,l):spline(frontProfile,l));
       if(front>0){
-        // Pair of whisker pads below the nose and a recessed bridge at
-        // the inner canthus. Preserve the flatter beak and trunk bases.
-        const whiskers=tile<=9||tile>=18;
-        const pads=whiskers?Math.exp(-(((dx-48)/38)**2+((py-snout-23)/40)**2)):0;
-        const bridge=Math.exp(-(((dx-sep*.82)/48)**2+((dy+4)/39)**2));
-        const brow=Math.exp(-(((dx-sep)/57)**2+((dy+radius*1.48)/23)**2));
-        z+=smooth(front*1.52)*(reach*muzzle+.118*nose+.072*lid-.046*bridge+.049*brow+.062*pads+.063*Math.exp(-forehead*forehead));
+        const pads=Math.exp(-(((ax-muzzleWidth*.405)/(muzzleWidth*.472))**2+((py-snout-39)/41)**2));
+        const bridge=Math.exp(-(((dx-sep*.75)/51)**2+((dy+4)/42)**2));
+        const brow=Math.exp(-(((dx-sep)/57)**2+((dy+radius*1.48)/26)**2));
+        const chin=smooth((1-l)*12.2);
+        const edge=smooth(front*1.73);
+        z+=edge*chin*(projection*pad*profile+.127*nose+.072*lid-.08*bridge+.075*brow+
+          (narrow?.025:.106)*pads+.069*Math.exp(-(((py-eye+27)/69)**2)));
+      }
+      if(canid){
+        // The lower lip has thickness. It tapers into the throat behind
+        // the chin while the bridge flattens out above the nose.
+        z+=snub*(.088*Math.exp(-Math.pow((ax-.275)/.24,2))-.136*pad);
+        if(noseDepth!==undefined&&l>noseLine&&front>0){
+          // Roll the lower lip back under the nose leather in profile.
+          const t=(l-noseLine)/(1-noseLine),cap=noseDepth-.51*t*t-.27*ax*ax;
+          const excess=z-cap;
+          z-=.5*(excess+Math.sqrt(excess*excess+.0007));
+        }
       }
       return {x,y,z,px,py,dy,dx,front,lid,nose};
     }
+    const noseT=Math.acos(1-2*noseLine)/Math.PI;
+    if(canid)noseDepth=point(.5,noseT).z;
     grid(seg,rows,(u,t)=>{
       // Spend most of the angular resolution on the muzzle and eyes.
       const p=point(u+.043*Math.sin(2*Math.PI*u),t),{x,y,z,px,py,dy,dx,front,lid,nose}=p;
@@ -224,23 +305,37 @@ const WILD=(()=>{
       let cover=smooth((front+.006)*2.56)*smooth((py-top+5)/52)*smooth((chin-py+6)/42)*jaw;
       if(kind==='rabbit')cover*=1-smooth((dx-135)/56)*smooth((285-py)/91);
       const close=smooth((54-Math.abs(dy))/22)*smooth((55-Math.abs(dx-sep))/17)*smooth(front*3);
-      v(x,y,z,px,py,c,cover,smooth(Math.max(lid,nose*.81)),y+dy*1.67/(chin-top)*close);
+      v(x,y,z,px,py,c,cover,smooth(Math.max(lid,nose*.81)),y+dy*(rise*2)/(chin-top)*close);
     });
     face=false;
+    if(canid){
+      const tip=point(.5,noseT);
+      const w=tile===3?.124:tile===5?.163:tile===19?.143:.181;
+      grid(22,12,(u,t)=>{
+        const a=u*Math.PI*2,r=Math.sin(Math.PI*t),top=Math.cos(Math.PI*t);
+        const x=r*Math.sin(a)*(.93+.21*top),z=r*Math.cos(a);
+        const pit=Math.exp(-(((Math.abs(x)-.511)/.237)**2+((top-.016)/.281)**2))*smooth(z*3);
+        const groove=Math.exp(-((x/.066)**2))*smooth(-top*3)*smooth(z*2);
+        const tone=C(0x292528).multiplyScalar(1+.291*top-.91*pit-.59*groove);
+        v(w*x,tip.y+w*.703*top,noseDepth+w*(.698*z-.182-.17*pit-.06*groove),0,0,tone,0,.86-.79*pit);
+      });
+    }
+    const earStart=P.length/3;
     // Separate cupped pinnae. The front has a raised pale rim, the reverse
     // shares the guard coat and the dimensions follow the species.
     for(const side of [-1,1]){
       if(tile===17||tile===15)continue;
       const floppy=kind==='dog',long=kind==='rabbit'||kind==='kangaroo',cat=kind==='cat';
       const round=(tile>=6&&tile<=9)||tile===16||tile>=20, deer=kind==='deer'||tile===13;
-      const len=tile===21?.27:tile===20?.66:tile===23?.48:tile===18?.72:tile===14?.89:tile===16?.45:round?.52:deer?.37:narrow?.51:floppy?1.32:kind==='rabbit'?1.63:long?1.23:cat?.63:hero?.94:.68;
+      const [length,root,splay,width,base,back]=pinnae[kind],len=hero?.84:length;
       grid(hero?22:13,hero?18:11,(u,t)=>{
         const a=u*Math.PI*2,xx=Math.sin(a),front=Math.cos(a);
-        const baseRound=hero?smooth((t+.07)*5.):1;
-        const r=tile===16?.155*Math.sin(Math.PI*t)**.5:round?(tile===20?.388:tile===21?.155:.262)*Math.sin(Math.PI*t)**.55:narrow?.19*Math.sin(Math.PI*t)**.6:floppy?.24*(.36+Math.sin(Math.PI*t)**.68):long?.18*Math.sin(Math.PI*t)**.65:.32*(1-t)**.61*baseRound;
-        const x=side*((floppy?.77:long?.32:hero?.73:.63)+t*(round?.11:deer?.77:long?.29:hero?.294:.23))+r*xx;
-        const y=(floppy?.55:narrow?.57:round?.455:.39)+t*len*(floppy?-1:1);
-        const z=.025+(floppy?.16:hero?.068:0)-.122*t+front*r*.60-.118*Math.max(0,front)**3*Math.sin(t*Math.PI);
+        const petal=Math.pow(Math.max(0,Math.sin(Math.PI*t)),deer?.76:.54);
+        const r=width*(round||narrow||long?petal:floppy?.392+.68*petal:(1-t)**.66*(.82+.29*petal));
+        const outward=deer?.89:long?.231:.085;
+        const x=side*(root+t*splay+(floppy?.078*petal:0))+r*xx*Math.cos(outward);
+        const y=base+t*len*(floppy?-1:1)-side*r*xx*Math.sin(outward);
+        const z=back+(floppy?.189:0)+.168*petal-.158*t+front*r*.72-.128*Math.max(0,front)**3*petal;
         const inner=smooth((front-.42)*3)*smooth(t*6)*smooth((1-t)*7);
         const c=(kind==='panda'?C(0x191719):tile===18?C(0xffe6c1):c1.clone()).lerp(earC,floppy?0:inner*.84).multiplyScalar(1+.24*Math.cos(6*a));
         const px=floppy?32+xx*24:kind==='shiba'?67+xx*51:48+xx*24;
@@ -254,7 +349,7 @@ const WILD=(()=>{
     if(![15,16,17].includes(tile)){
       let seed=939+tile;const unit=()=>((seed=seed*16807%2147483647)/2147483647);
       const count=hero?128:Q_LOW?50:92;
-      const nx=hero?22:13,ny=hero?18:11,base=(seg+1)*(rows+1);
+      const nx=hero?22:13,ny=hero?18:11,base=earStart;
       for(let k=0;k<2;k++)for(let j=0;j<count;j++){
         const row=1+Math.floor(unit()*(ny-2)),side=k===1?1:-1;
         const col=unit()<.5?1+Math.floor(unit()*2):nx-1-Math.floor(unit()*2);
@@ -271,6 +366,12 @@ const WILD=(()=>{
       }
     }
     // Anatomical extensions share the head's vertex buffer, UVs and pivot.
+    // Tapered ossicones, curved ivory and the long ears use the same
+    // pivot as the moving skull, never the world or torso transform.
+    if(tile===15)for(const side of [-1,1])grid(10,11,(u,t)=>{
+      const a=u*Math.PI*2,r=.117*(1-t)**.76;
+      v(side*(.407+.145*t)+r*Math.cos(a),-.364-.914*t+.73*t*t+r*Math.sin(a),.491+1.263*t,0,0,C(0xd8c9a8),0,.33);
+    });
     if(tile===13)for(const side of [-1,1]){
       grid(8,8,(u,t)=>{
         const a=u*Math.PI*2,r=.089+.074*Math.exp(-((t-.85)**2)/.011);
@@ -298,18 +399,19 @@ const WILD=(()=>{
       // Soft guard hairs wrap around the back of the skull. The short
       // whiskers use the muzzle surface as their root and follow head turns.
       let seed=29+tile;const r=()=>((seed=seed*16807%2147483647)/2147483647);
-      for(let j=0;j<(hero?120:Q_LOW?224:440);j++){
+      for(let j=0;j<(hero?195:Q_LOW?362:578);j++){
         const side=j%2?1:-1;
         const p=point(.5+side*(.158+r()*.326),.17+.657*r());
         const c=c1.clone().lerp(c2,smooth((-p.y+.08)*3)*smooth((p.front+.02)*2)).multiplyScalar(.68+.54*r()),n=P.length/3;
-        const f=tile===20?.084:.022+.037*r();
+        const ruff=smooth((.44-Math.abs(p.y+.162))*3.8);
+        const f=tile===20?.119:.018+.044*r()+ruff*([3,5,8,9,18,22].includes(tile)?.097:.025);
         const pigment=.82*smooth((p.front+.09)*3);
         v(p.x,p.y,p.z,p.px,p.py,c,pigment);v(p.x+.009,p.y+.012,p.z+.004,p.px,p.py,c,pigment);
         v(p.x*(1+f),p.y-.018-r()*.035,p.z*(1+f),p.px,p.py,c,pigment);I.push(n,n+1,n+2);
       }
       if(![10,11,12,13,15,16,17,20].includes(tile))for(const sd of [-1,1])for(let j=0;j<9;j++){
         const p=point(.5+sd*(.047+.014*r()),Math.acos(clamp((chin+top-2*(snout+14+r()*27))/(chin-top),-.94,.94))/Math.PI);
-        const c=C(j%3?0xe1cdb8:0x715741),n=P.length/3,len=.57+.14*r();
+        const c=C(j%3?0xe1cdb8:0x715741),n=P.length/3,len=(canid?.262:.398)+.139*r();
         for(let k=0;k<=4;k++){
           const u=k/4,x=p.x+sd*u*len,y=p.y+(j-4)*u*.049-.106*u*u,z=p.z+u*.088-u*u*.158;
           v(x,y,z,0,0,c,0);v(x,y+.0065*(1-u),z,0,0,c,0);

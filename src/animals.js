@@ -51,8 +51,20 @@ const suiting=MAT.clone();suiting.map=COMMUTERS.textile;
 suiting.onBeforeCompile=shader=>{
   MAT.onBeforeCompile(shader);
   shader.fragmentShader=shader.fragmentShader.replace('diffuseColor.rgb*=clamp(.99+',`
-    float twill=sin(1250.*furP.x+480.*furP.y)*sin(1370.*furP.y);
-    diffuseColor.rgb*=1.+.067*twill*(1.-smoothstep(.65,2.7,length(vViewPosition)));
+    float d=length(vViewPosition);
+    vec2 yarn=furP.xy+vec2(.32,.27)*furP.z;
+    float visibility=1.-smoothstep(.46,2.9,d);
+    float weave=sin(1450.*yarn.x+530.*yarn.y)*sin(1340.*yarn.y);
+    if(vUv.y<.242 && vUv.x>.51 && vUv.x<.738){
+      if(vUv.x<.565){
+        weave=sin(yarn.x*1270.)*cos(yarn.y*1380.);
+      }else if(vUv.x<.632){
+        float rib=sin(356.*(furP.y-.51*furP.x));
+        diffuseColor.rgb*=1.+.36*smoothstep(.66,.93,rib)+.19*pow(max(.0,sin(147.*furP.x+.41)),4.);
+        weave=sin(1640.*(yarn.y-.58*yarn.x));
+      }else weave=sin(1200.*(yarn.x+yarn.y))*cos(700.*(yarn.y-yarn.x));
+    }
+    diffuseColor.rgb*=1.+.096*weave*visibility;
     diffuseColor.rgb*=clamp(.99+`);
 };
 function kneeFlex(mesh,front,span){
@@ -197,16 +209,28 @@ SP.rhino=K=>{
     K.blob('#a49785',.046,sd*.281,.994,1.024,.638,.39,1.253).rotation.y=sd*.695;
     K.blob('#999286',.082,sd*.154,.734,1.312,.813,.754,.912);
     K.blob('#302720',.041,sd*.169,.741,1.365,.614,.866,.45).rotation.y=sd*.43;
-    const ear=K.blob(c,.105,sd*.235,1.205,.805,.725,1.37,.486);ear.rotation.z=-sd*.521;
-    const inner=K.blob('#594242',.078,sd*.245,1.213,.837,.616,1.28,.368);inner.rotation.z=-sd*.52;
+    // A cupped pinna with an uneven rolled rim and a dark concha.
+    K.body([[.801,1.071,.058,.063,sd*.188],[.805,1.174,.051,.043,sd*.233],
+      [.794,1.253,.08,.049,sd*.268],[.773,1.312,.068,.04,sd*.289],[.742,1.362,.015,.019,sd*.304]],
+      c,(p,n,b)=>n.z>.55?col('#483636'):b,17,.026);
+    K.blob('#54443e',.068,sd*.266,1.252,.831,.719,1.2,.194).rotation.z=-sd*.42;
+    // The mouth corners and nostril rims follow the upper lip.
+    K.blob('#4f463d',.038,sd*.189,.617,1.247,.34,.3,2.45).rotation.y=sd*.24;
+    K.blob('#a3937f',.041,sd*.177,.768,1.361,.73,.32,.519).rotation.z=sd*.37;
+    K.blob('#231f1e',.028,sd*.175,.744,1.379,.66,.945,.341).rotation.y=sd*.49;
+    K.blob('#574c43',.043,sd*.276,.908,.994,.341,.21,1.1).rotation.y=sd*.3;
     for(const z of [-.649,.401]){
-      K.leg(sd*.282,[[z,.893,.185,.221],[z+.018,.694,.196,.224],[z-.019,.507,.144,.166],
+      const leg=K.leg(sd*.282,[[z,.893,.185,.221],[z+.018,.694,.196,.224],[z-.019,.507,.144,.166],
         [z-.032,.386,.149,.176],[z-.056,.281,.114,.141],[z-.013,.154,.138,.156],
         [z+.04,.082,.16,.151],[z+.087,.046,.145,.096],[z+.168,.045,.118,.041]],c,hoof('#504a43',.089),14);
+      const foot=kit(leg.parent);
+      for(let i=-1;i<=1;i++)foot.blob('#514b41',.059,.084*i,-.838,.157-.034*Math.abs(i),.9,.76,.913);
+
     }
   }
   K.body([[1.199,.816,.124,.122],[1.201,.976,.088,.085],[1.218,1.091,.054,.054],
-    [1.249,1.179,.025,.027],[1.29,1.241,.004,.005]],'#c3b295',null,15);
+    [1.249,1.179,.025,.027],[1.306,1.272,.004,.005]],'#b3a181',
+    (p,n,b)=>b.clone().multiplyScalar(.676+.47*smooth((p.y-.89)*5)+.088*Math.sin(111*p.y)),19);
   K.body([[1.065,.963,.089,.083],[1.06,1.071,.068,.06],[1.065,1.163,.027,.028],
     [1.079,1.196,.006,.007]],'#ac9c84',null,14);
 };
@@ -242,10 +266,19 @@ SP.croc=K=>{
     K.blob(hide,.066,side*.125,.322,.758,1.02,.88,1.46);
     K.blob('#a78946',.032,side*.157,.342,.794,.91,.81,1);
     K.eye(side*.151,.345,.811,.015);
-    K.blob('#483826',.022,side*.065,.274,1.272,1,.72,1.62);
+    K.body([[.685,.312,.008,.009,side*.112],[.728,.362,.031,.034,side*.126],
+      [.792,.365,.032,.028,side*.134],[.861,.317,.024,.023,side*.118],
+      [1.065,.258,.016,.017,side*.067],[1.256,.265,.009,.012,side*.064]],'#6b6840',null,12,.019);
+    K.blob('#767246',.026,side*.055,.266,1.28,.941,.836,1.34);
+    K.blob('#231e18',.016,side*.057,.281,1.288,.766,.523,1.09);
+    for(let j=0;j<9;j++){
+      const z=.84+j*.056,x=.145-.0047*j;
+      K.blob('#453724',.006,side*x,.223-.006*Math.sin(j),z,.96,1.13,1.7);
+      if(j===5||j===2||j===7)K.cone('#e6d7b0',.011,j===5?.073:.043,side*(x+.002),.181,z+.026,.13,0,9);
+    }
     for(let j=0;j<8;j++){
       const z=.856+j*.057,r=.016+.005*Math.cos(j*2);
-      K.cone('#e3dabc',.009,r*2,side*(.133-.0049*j),.194-.018*j/8,z,Math.PI,0,5);
+      K.cone('#e3dabc',.009,r*2,side*(.142-.0056*j),.188-.017*j/8,z,Math.PI,0,8);
     }
   }
   const jaw=[[.554,.234,.142,.087],[.722,.26,.189,.089],[.821,.258,.164,.066],
@@ -258,19 +291,127 @@ SP.penguin=K=>{ const k='#1c1e24', w='#f4f4f0'; K.body([[0,0.04,0.02,0.02],[0,0.
   for(const sd of [-1,1]){ K.body([[0.0,0.54,0.044,0.06,sd*0.136],[0.0,0.46,0.038,0.078,sd*0.177],[0.012,0.34,0.021,0.062,sd*0.221],[0.02,0.26,0.009,0.024,sd*0.229]],k,null,4); K.blob('#f2a020',0.035,sd*0.07,0.02,0.07,1,0.4,1.6); K.eye(sd*0.05,0.72,0.09,0.012); } K.cone('#f2a020',0.022,0.08,0,0.69,0.13,Math.PI/2); };
 SP.kangaroo=K=>{ const c='#b8855a', w='#e8d0b0'; K.body([[-0.7,0.06,0.03,0.03],[-0.5,0.14,0.07,0.06],[-0.3,0.26,0.1,0.1],[-0.15,0.4,0.2,0.2],[0.0,0.62,0.16,0.18],[0.06,0.86,0.11,0.12],[0.08,0.98,0.07,0.07],[0.12,1.04,0.08,0.07],[0.22,1.02,0.05,0.04],[0.28,1.0,0.02,0.02]],c,belly(w,-0.1));
   for(const sd of [-1,1]){ K.leg(sd*0.12,[[-0.1,0.36,0.1],[0.0,0.2,0.06],[-0.1,0.06,0.04],[0.12,0.02,0.03]],c); K.leg(sd*0.1,[[0.08,0.8,0.03],[0.16,0.7,0.025],[0.2,0.62,0.02]],c); K.cone(c,0.03,0.12,sd*0.05,1.14,0.1,0,-sd*0.2); K.eye(sd*0.05,1.06,0.17,0.012); } };
-// ── dinosaurs ──
-SP.trex=K=>{ const c='#3e6a3a', w='#d8d8c0'; K.body([[-2.2,0.7,0.03,0.03],[-1.8,0.95,0.08,0.09],[-1.3,1.25,0.16,0.18],[-0.8,1.5,0.3,0.34],[-0.3,1.62,0.38,0.42],[0.2,1.8,0.32,0.38],[0.5,2.05,0.2,0.24],[0.7,2.3,0.22,0.24],[0.95,2.35,0.24,0.22],[1.25,2.26,0.18,0.16],[1.45,2.2,0.1,0.1],[1.52,2.18,0.03,0.03]],c,belly(w,-0.3),9);
-  for(const sd of [-1,1]){ K.leg(sd*0.28,[[-0.4,1.5,0.2],[-0.2,1.0,0.16],[-0.5,0.5,0.1],[-0.3,0.08,0.09],[0.0,0.03,0.08]],c,null,7); K.leg(sd*0.22,[[0.35,1.7,0.05],[0.5,1.55,0.035],[0.62,1.5,0.025]],c); K.eye(sd*0.18,2.42,1.0,0.03); } K.body([[0.8,2.12,0.02,0.02],[1.0,2.12,0.16,0.04],[1.3,2.1,0.12,0.03],[1.45,2.1,0.02,0.02]],'#c84a3a',null,6,0.02); };
-SP.trike=K=>{ const c='#8a7a4a', f='#b86a3a'; K.body([[-1.8,0.7,0.03,0.03],[-1.5,0.85,0.12,0.12],[-1.1,1.05,0.3,0.32],[-0.5,1.2,0.5,0.5],[0.2,1.2,0.52,0.52],[0.7,1.1,0.4,0.42],[1.0,1.02,0.28,0.28],[1.3,0.92,0.2,0.18],[1.48,0.84,0.1,0.08],[1.56,0.82,0.02,0.02]],c,null,9);
-  K.body([[0.92,1.2,0.02,0.02],[0.86,1.3,0.5,0.45],[0.8,1.4,0.55,0.5],[0.76,1.46,0.02,0.02]],f,null,9,0.08); quadLegs(K,[-0.34,0.34],0.6,-0.6,1.0,1.0,0.16,c,hoof('#4a4030',0.06));
-  for(const x of [-0.16,0.16]) K.cone('#efe6d0',0.06,0.6,x,1.28,1.42,-1.1,0,6); K.cone('#efe6d0',0.05,0.25,0,0.98,1.52,-1.0,0,6); K.eye(-0.18,1.12,1.2,0.025); K.eye(0.18,1.12,1.2,0.025); };
-SP.brachio=K=>{ const c='#6a8aa0', w='#c8d4dc'; K.body([[-2.2,0.9,0.03,0.03],[-1.8,1.3,0.12,0.12],[-1.3,1.8,0.3,0.3],[-0.7,2.2,0.55,0.55],[0.1,2.4,0.6,0.62],[0.7,2.6,0.4,0.45],[1.0,3.2,0.24,0.26],[1.2,4.0,0.16,0.17],[1.35,4.7,0.13,0.13],[1.45,5.0,0.16,0.15],[1.65,5.0,0.12,0.1],[1.8,4.94,0.06,0.05]],c,belly(w,-0.3),9);
-  quadLegs(K,[-0.36,0.36],0.5,-0.9,2.1,2.3,0.2,c,hoof('#3a4a5a',0.08),1.2); K.eye(-0.12,5.06,1.6,0.03); K.eye(0.12,5.06,1.6,0.03); };
-SP.stego=K=>{ const c='#6a7a3a', p='#c86a3a'; K.body([[-1.8,0.5,0.03,0.03],[-1.4,0.7,0.1,0.1],[-0.9,1.0,0.3,0.3],[-0.3,1.3,0.45,0.5],[0.3,1.2,0.42,0.45],[0.7,0.9,0.26,0.26],[0.95,0.72,0.14,0.13],[1.12,0.62,0.08,0.07],[1.2,0.58,0.02,0.02]],c,belly('#b8b890',-0.3),9);
-  for(let i=0;i<9;i++){ const z=-1.2+i*0.25, y=[0.9,1.15,1.5,1.8,1.9,1.8,1.6,1.3,1.0][i], s=[0.12,0.16,0.22,0.28,0.3,0.28,0.22,0.16,0.12][i]; const pl=K.cone(p,s,s*2,0,y,z,0,0,4); pl.scale.set(0.25,1,1); }
-  for(const sd of [-1,1]) K.cone('#e8dcc0',0.04,0.4,sd*0.1,0.72,-1.6,-0.5,sd*1.1,6); quadLegs(K,[-0.28,0.28],0.5,-0.55,0.9,0.95,0.13,c); K.eye(-0.08,0.7,1.08,0.02); K.eye(0.08,0.7,1.08,0.02); };
-SP.raptor=K=>{ const c='#8a6a3a', k='#4a3a2a', w='#e0d0b0'; K.body([[-1.2,0.8,0.02,0.02],[-0.9,0.86,0.05,0.05],[-0.5,0.9,0.1,0.11],[-0.2,0.92,0.16,0.18],[0.15,1.0,0.14,0.16],[0.3,1.18,0.07,0.08],[0.38,1.32,0.07,0.07],[0.5,1.34,0.08,0.07],[0.66,1.3,0.05,0.04],[0.74,1.28,0.02,0.02]],c,(p,n,b)=>n.y<-0.3?col(w):(Math.sin(p.z*18)>0.6?col(k):b));
-  for(const sd of [-1,1]){ K.leg(sd*0.1,[[-0.2,0.86,0.08],[-0.08,0.55,0.055],[-0.24,0.3,0.035],[-0.16,0.04,0.03],[0.02,0.02,0.025]],c); K.leg(sd*0.1,[[0.2,0.96,0.03],[0.3,0.86,0.02],[0.36,0.8,0.015]],c); K.eye(sd*0.05,1.38,0.52,0.013); } };
+// The five animals in the cape paddock use different silhouettes. Bake the
+// keratin and soft tissue together, leaving the feet and eye poses mobile.
+function mottled(light,freq){
+  const pale=col(light);
+  return (p,n,b)=>{
+    const a=smooth((-.22-n.y)*1.82);
+    const bars=Math.sin(p.z*freq+2*Math.sin(4*p.y+3*p.x));
+    return b.clone().lerp(pale,a*.78).multiplyScalar(1-.39*smooth((bars-.15)*1.5)*smooth(n.y+.55));
+  };
+}
+function theropod(K,swift){
+  const c=swift?'#885130':'#676346',under=swift?'#d8b584':'#cfb88c';
+  const trim=swift?'#33231e':'#4d422e',paint=mottled(under,swift?24:11);
+
+  const body=swift?
+    [[-2.34,1.05,.008,.01],[-1.72,1.03,.043,.059],[-1.02,1,.09,.106],[-.57,.992,.119,.142],
+      [-.25,.996,.194,.205],[.093,.996,.164,.188],[.292,1.087,.121,.146],[.389,1.245,.085,.093],
+      [.458,1.354,.094,.091],[.53,1.368,.059,.067]]:
+    [[-4.25,1.03,.012,.017],[-3.58,1.128,.074,.082],[-2.61,1.349,.144,.161],[-1.65,1.521,.237,.238],
+      [-1.13,1.598,.367,.335],[-.608,1.647,.486,.481],[-.23,1.664,.514,.527],[.144,1.683,.455,.503],
+      [.492,1.814,.37,.398],[.68,2.061,.28,.305],[.862,2.274,.288,.284],[1.013,2.33,.191,.21]];
+  K.body(curvedSpine(body),c,paint,20,.008);
+  const sz=swift?.378:1,pt=(z,y,w,d,x=0)=>[z*sz+(swift?.127:0),y*sz+(swift?.481:0),w*sz,d*sz,x*sz];
+  const jaw=rows=>rows.map(a=>pt(...a));
+  K.body(jaw([[.75,2.284,.102,.13],[.929,2.345,.276,.241],[1.143,2.362,.287,.259],
+    [1.305,2.326,.249,.205],[1.564,2.279,.192,.164],[1.734,2.253,.184,.152],[1.812,2.218,.106,.085],[1.823,2.192,.05,.032]]),c,null,21);
+  K.body(jaw([[.887,2.124,.118,.111],[1.103,2.052,.25,.132],[1.403,2.03,.195,.075],
+    [1.661,2.03,.159,.069],[1.784,2.052,.078,.028]]),under,belly('#b99c71',-.35),15);
+  K.body(jaw([[.889,2.166,.108,.05],[1.118,2.124,.246,.051],[1.575,2.115,.185,.056],[1.776,2.102,.121,.042]]),'#45231b',null,13);
+  for(const sd of [-1,1]){
+    const mark=(tone,z,y,x,r,a,b,d)=>{
+      const [pz,py,,,px]=pt(z,y,0,0,x*sd);return K.blob(tone,r*sz,px,py,pz,a,b,d);
+    };
+    mark(trim,1.189,2.404,.252,.082,.52,1.2,1.35);
+    const [ez,ey,,,ex]=pt(1.225,2.407,0,0,.259*sd);
+    K.eye(ex,ey,ez,.041*sz);
+    mark(c,1.181,2.469,.252,.063,1.09,.751,2.12).rotation.x=.19;
+    mark(trim,1.669,2.284,.171,.044,.64,.77,1.21);
+    mark('#241b18',1.682,2.291,.192,.024,.55,.75,1.09);
+    for(let j=0;j<11;j++){
+      const [z,y,,,x]=pt(1.217+.052*j,2.106-.014*j/10,0,0,sd*(.237-.0088*j));
+      K.cone('#e0ca9d',.017*sz,(.073+.026*Math.sin(j*1.52))*sz,x,y,z,3.3,0,8);
+    }
+    const leg=swift?[[-.246,.983,.134],[-.193,.801,.124],[-.059,.601,.073],[-.129,.472,.069],[-.314,.325,.041],[-.22,.076,.033],[-.106,.032,.058,.032],[.051,.019,.028,.017]]:
+      [[-.458,1.742,.259],[-.399,1.558,.319],[-.236,1.276,.263],[-.087,1.048,.191],[-.179,.872,.164],
+        [-.491,.582,.137],[-.561,.481,.114],[-.47,.284,.082],[-.362,.111,.116],[-.216,.074,.144,.073],[.034,.051,.066,.045]];
+    const limb=K.leg(sd*(swift?.128:.374),curvedSpine(leg),c,paint,16);
+    const foot=kit(limb.parent),[z0,y0]=leg[0],r=swift?.41:1;
+    for(let j=-1;j<=1;j++){
+      const tip=.06-Math.abs(j)*.081*r;
+      foot.blob(trim,.062*r,j*.107*r,.052*r-y0,tip-z0,1,.78,2.31).rotation.y=j*.287;
+      foot.cone('#30271b',.043*r,.157*r,j*.134*r,.05*r-y0,tip-z0+.125*r,1.788,0,8);
+    }
+    K.leg(sd*(swift?.133:.323),swift?[[.222,1,.056],[.196,.801,.041],[.339,.733,.035],[.514,.672,.011]]:
+      [[.393,1.732,.084],[.389,1.529,.071],[.49,1.456,.052],[.648,1.508,.034],[.697,1.431,.013]],c);
+    if(swift)for(let j=0;j<10;j++){
+      const feather=K.blob(j%2?trim:c,.061,sd*.07,1.045+.006*j,-1.71-.061*j,1.29,.29,3.1);
+      feather.rotation.y=-sd*.34;
+    }
+  }
+}
+SP.trex=K=>theropod(K,false);
+SP.raptor=K=>theropod(K,true);
+function pillar(K,c,x,z,y,r){
+  const foot=K.leg(x,[[z,y,r*1.05],[z,y*.862,r*1.26],[z+.44*r,y*.661,r*.97],
+    [z+.32*r,y*.539,r*.83],[z-.43*r,y*.39,r*.72],[z-.46*r,y*.23,r*.65],
+    [z-.08*r,y*.127,r*.79],[z+.18*r,y*.06,r*.91],[z+.21*r,.009,r*.889]],c,hoof('#615549',.058),14);
+  const toes=kit(foot.parent);
+  for(let j=-1;j<=1;j++)toes.blob('#9d896b',r*.31,j*r*.428,.207*r-y,.99*r-Math.abs(j)*r*.11,.79,.7,1);
+}
+SP.trike=K=>{
+  const c='#865f45',frill='#9d5235',ivory='#dec398';
+  K.body(curvedSpine([[-2.487,.768,.019,.02],[-1.84,.893,.155,.164],[-1.15,1.151,.341,.328],
+    [-.584,1.232,.558,.582],[.13,1.216,.582,.576],[.65,1.241,.484,.531],
+    [1.094,1.202,.382,.394],[1.362,1.097,.338,.328],[1.692,.916,.238,.225],[1.909,.859,.091,.124]]),c,mottled('#c9ab77',10),22,.012);
+  K.blob(frill,.629,0,1.526,.944,1.072,1.011,.268).rotation.x=-.445;
+  for(let i=-8;i<=8;i++){
+    const a=i*.215;
+    K.blob(i%2?c:frill,.068,.64*Math.sin(a),1.521+.559*Math.cos(a),.942-.26*Math.cos(a),1,.99,.83);
+  }
+  K.blob('#382a22',.115,0,.817,1.897,1.08,1,1.12);
+  for(const sd of [-1,1]){
+    pillar(K,c,sd*.361,.636,1.185,.189);pillar(K,c,sd*.346,-.645,1.231,.217);
+    K.blob('#c57c4c',.183,sd*.388,1.695,.985,.8,1.432,.436).rotation.x=-.444;
+    K.body([[1.194,1.381,.154,.159,sd*.243],[1.391,1.548,.126,.129,sd*.29],[1.692,1.732,.078,.08,sd*.345],
+      [1.998,1.894,.035,.034,sd*.384],[2.152,2.027,.005,.005,sd*.37]],ivory,null,16);
+    K.blob('#593921',.092,sd*.321,1.194,1.398,.534,.987,1.11);
+    K.eye(sd*.308,1.212,1.436,.041);
+    K.blob('#392c22',.049,sd*.186,.937,1.794,.677,.823,1.515);
+  }
+  K.cone(ivory,.091,.413,0,1.249,1.728,.61,0,13);
+};
+SP.brachio=K=>{
+  const c='#657c76';
+  K.body(curvedSpine([[-5.72,1.072,.012,.018],[-4.168,1.321,.121,.118],[-2.376,1.902,.309,.283],
+    [-1.297,2.183,.617,.651],[-.52,2.188,.752,.839],[.182,2.298,.748,.895],[.893,2.468,.633,.771],
+    [1.37,2.68,.462,.598],[1.81,3.082,.369,.397],[2.208,3.91,.255,.291],[2.647,4.744,.181,.218],
+    [3.03,5.216,.144,.172],[3.278,5.305,.189,.204],[3.469,5.272,.164,.142],[3.62,5.233,.063,.061]]),c,mottled('#c1b697',6),20,.008);
+  for(const sd of [-1,1]){
+    pillar(K,c,sd*.48,.815,2.414,.298);pillar(K,c,sd*.447,-1.065,2.068,.346);
+    K.eye(sd*.16,5.346,3.356,.031);
+    K.blob('#263331',.021,sd*.112,5.298,3.538);
+  }
+};
+SP.stego=K=>{
+  const c='#677348';
+  K.body(curvedSpine([[-3.046,.967,.014,.015],[-2.44,.868,.069,.08],[-1.807,.901,.188,.187],
+    [-1.202,1.054,.325,.353],[-.6,1.25,.513,.527],[-.13,1.287,.509,.53],[.484,1.144,.425,.439],
+    [.973,.91,.265,.277],[1.357,.713,.151,.169],[1.582,.633,.141,.123],[1.752,.584,.076,.076]]),c,mottled('#c8ba91',8),18,.012);
+  const ridge=[.92,.967,1.041,1.174,1.308,1.461,1.633,1.737,1.8,1.81,1.782,1.691,1.573,1.387,1.19,1,.864];
+  ridge.forEach((y,i)=>{
+    const z=-2.416+i*.231,r=.668-.064*Math.abs(i-8),x=i%2?.078:-.078;
+    K.body([[z,y-.17,.063,.123,x],[z-.012,y,.078,.211,x],[z-.035,y+r*.41,.069,.225,x*1.45],
+      [z-.079,y+r*.783,.043,.125,x*1.65],[z-.131,y+r,.005,.013,x*1.87]],i%2?'#a75b3a':'#b96a3f',null,11,.024);
+  });
+  for(const sd of [-1,1]){
+    pillar(K,c,sd*.279,.641,.986,.139);pillar(K,c,sd*.308,-.613,1.232,.178);
+    for(const z of [-2.423,-2.72])K.cone('#dac294',.047,.647,sd*.284,1.021,z,-.81,-sd*1.02,9);
+    K.eye(sd*.117,.669,1.584,.023);
+  }
+};
 // ── the driver: a shiba standing on its hind legs in a JR-style uniform ──
 // Tailored uniform and a separately posed head. Dimensions are in model metres.
 SP.shibaDriver=K=>{
@@ -341,18 +482,18 @@ SP.shibaDriver=K=>{
 // silhouette in profile. Companions use the same gait rig as the large animals.
 function companion(kind,K){
   const [w,y,z,hr,c,b,hip,fore,back,r]={
-    shiba:[.124,.515,.316,.112,'#b66429','#f3ddb9',.345,.166,-.204,.043],
-    cat:[.099,.391,.236,.099,'#726762','#dfd8c9',.259,.134,-.175,.030],
-    fox:[.101,.49,.272,.102,'#b85721','#f0dac4',.33,.163,-.24,.033],
-    wolf:[.155,.708,.389,.142,'#7b7469','#e5d7bc',.50,.242,-.33,.055],
-    dog:[.157,.69,.364,.142,'#cd8947','#edd0a0',.462,.22,-.28,.054],
-    rabbit:[.117,.323,.128,.103,'#9d7960','#ecd6ba',.18,.077,-.103,.044]
+    shiba:[.112,.517,.301,.102,'#b66429','#f3ddb9',.345,.166,-.204,.043],
+    cat:[.079,.384,.237,.077,'#726762','#dfd8c9',.261,.135,-.186,.028],
+    fox:[.092,.492,.29,.091,'#b85721','#f0dac4',.344,.175,-.264,.032],
+    wolf:[.141,.731,.415,.132,'#7b7469','#e5d7bc',.533,.254,-.348,.054],
+    dog:[.151,.689,.383,.132,'#cd8947','#edd0a0',.46,.221,-.301,.052],
+    rabbit:[.11,.314,.136,.089,'#9d7960','#ecd6ba',.18,.077,-.103,.044]
   }[kind];
 
   const coat=(profile,paint,seg=16)=>K.body(curvedSpine(profile),c,paint,seg,.004);
   coat([[back-w*.94,hip,.018,.046],[back-w*.67,hip+.02,w*.76,w*.86],[back,hip+.03,w,w*1.12],
-    [back*.44,hip+.023,w*.94,w*1.05],[fore*.63,hip+.032,w,w*1.23],[fore,hip+.045,w,w*1.16],
-    [fore+.042,y-hr*.62,w*.86,w*.86],[z,y,hr*.62,hr*.61]],(p,n,base)=>{
+    [back*.44,hip+.023,w*(kind==='rabbit'?.98:.834),w*(kind==='wolf'||kind==='fox'?.85:.979)],[fore*.63,hip+.015,w,w*1.302],[fore,hip+.042,w,w*1.242],
+    [fore+.042,y-hr*.62,w*.787,w*.833],[z,y,hr*.62,hr*.61]],(p,n,base)=>{
     const k=smooth((-n.y+.21*n.z+.1)*1.24);
     const a=base.clone().lerp(col(b),k);
     if(kind==='dog'||kind==='wolf'){
@@ -364,8 +505,8 @@ function companion(kind,K){
   },18);
   if(kind==='shiba')coat([[-.26,.4,.031,.03],[-.332,.484,.046,.051],[-.323,.544,.057,.053],[-.249,.581,.058,.058],[-.209,.548,.043,.046],[-.231,.512,.011,.027]],belly(b,0));
   else if(kind==='rabbit'){K.blob(b,.041,0,.207,-.228);}
-  else if(kind==='cat')coat([[-.24,.31,.022,.024],[-.328,.356,.022,.023],[-.388,.472,.018,.019],[-.37,.525,.017,.016],[-.33,.536,.008,.01]],stripes('#403935',73,.31));
-  else coat([[back,hip+.061,w*.45,w*.48],[back-w,hip+.021,w*.59,w*.54],[back-w*1.81,hip-.092,w*.66,w*.64],[back-w*2.7,hip-.146,w*.52,w*.53],[back-w*3.27,hip-.169,.013,.022], [back-w*3.41,hip-.176,.006,.008]],(p,n,a)=>{
+  else if(kind==='cat')coat([[-.216,.31,.022,.024],[-.328,.356,.022,.023],[-.392,.477,.018,.019],[-.39,.583,.017,.016],[-.35,.609,.008,.01]],stripes('#403935',73,.31));
+  else coat([[back,hip+.061,w*.45,w*.48],[back-w,hip+.021,w*.59,w*.54],[back-w*1.81,hip-.092,w*.66,w*.64],[back-w*3.01,hip-.146,w*.52,w*.53],[back-w*3.75,hip-.169,.013,.022], [back-w*3.93,hip-.176,.006,.008]],(p,n,a)=>{
     const end=smooth(((back-p.z)/w-2.06)*1.17);
     return a.clone().lerp(col(b),end*(kind==='fox'?1:.45)).multiplyScalar(.94+.09*n.y);
   });
@@ -405,6 +546,19 @@ function wildlifeBody(kind,K){
   let first=true;
   SP[kind]({...K,eye(){},cone(){},
     leg(x,points,base,paint,seg){
+      if(['horse','giraffe','deer'].includes(kind)){
+        if(!x)return;
+        const [z,hip]=points[0],fore=z>0;
+        const r=kind==='horse'?.084:kind==='deer'?.049:.076;
+        const profile=[[0,1.19,.64],[0,1.05,fore?1.47:1.93],[0,.93,fore?1.26:1.92],
+          [fore?-.14:.77,.76,fore?.93:1.42],[fore?.17:.64,.62,.853],
+          [fore?.31:-.64,.45,.64],[fore?.21:-.74,.412,.67],[fore?.205:-.68,.36,.479],
+          [fore?.21:-.64,.184,.427],[fore?.267:-.605,.139,.523],
+          [fore?.48:-.435,.096,.505],[fore?.65:-.224,.071,.684],
+          [fore?.79:-.09,.011,.773],[fore?.81:-.06,.004,.757]];
+        return K.leg(x,profile.map(([dz,dy,a])=>[z+r*dz,hip*dy,r*a,r*a*(dy>.69?1.21:1.09)]),
+          base,(p,n,b)=>p.y<hip*.08?col('#382d26'):p.y<hip*.265?col(kind==='horse'?'#533625':'#bc9666'):b,12);
+      }
       if(kind==='zebra'&&x!==0){
         const [z,hip]=points[0],fore=z>0;
         const profile=[[0,1,fore?.087:.112],[.029,.86,.079],[.052,.7,.058],
@@ -443,18 +597,44 @@ function wildlifeBody(kind,K){
       };
       return K.leg(x,p,base,legPaint,12);
     },
-    blob(c,r,x,cy,cz,...scale){if((kind==='penguin'&&cy<.1)||cz<z-d*.8)K.blob(c,r,x,cy,cz,...scale);},
+    blob(c,r,x,cy,cz,...scale){if(kind==='lion')return;if((kind==='penguin'&&cy<.1)||cz<z-d*.8)K.blob(c,r,x,cy,cz,...scale);},
     body(st,base,paint,seg,jit){
+      if(!first&&kind==='lion'){
+        return K.body(curvedSpine([[.27,.976,.09,.139],[.411,.983,.26,.327],[.54,1,.33,.393],
+          [.62,1.041,.355,.391],[.73,1.095,.314,.334],[.819,1.11,.228,.233],[.84,1.126,.09,.145]]),
+          '#804426',(p,n,b)=>b.clone().multiplyScalar(.95+.28*n.y+.16*Math.sin(p.x*37+p.y*26)),22,.021);
+      }
+      if(!first&&kind==='horse')return;
       if(!first&&kind==='elephant')return; // Ears turn with the head.
       if(!first)return K.body(st,base,paint,seg,jit);
       first=false;
       const spine=st.filter(r=>kind==='penguin'?r[1]<.69:r[0]<z-.044);
+      if(kind==='lion'||kind==='tiger'){
+        spine.splice(0,spine.findIndex(t=>t[0]>=-.7),[-.785,.82,.022,.036],[-.72,.847,.146,.165]);
+      }
       if(kind==='elephant')base='#857d74';
       if(kind==='hippo')base='#825f56';
       spine.push([z,y,w*.63,h*.56]);
       return K.body(curvedSpine(spine),kind==='lion'?'#b98648':base,paint,16,.007);
     }
   });
+  if(kind==='horse'){
+    const mane='#432a1c';
+    K.body(curvedSpine([[.177,1.289,.025,.046],[.343,1.35,.044,.12],[.468,1.465,.063,.116],
+      [.584,1.532,.058,.102],[.714,1.584,.034,.061]]),mane,null,13,.025);
+    for(let i=-1;i<=1;i++){
+      K.body([[-.771,1.135,.044,.06,0],[-.924,1.01,.046,.067,i*.041],[-.991,.763,.042,.077,i*.049],
+        [-1.041,.472,.035,.061,i*.04],[-1.09,.248+i*.062,.004,.009,i*.03]],mane,null,10,.017);
+    }
+  }
+  if(kind==='lion'||kind==='tiger'){
+    const lion=kind==='lion';
+    K.body([[-.653,.893,.058,.063,0],[-.786,.842,.048,.047,0],[-.881,.676,.033,.039,.014],
+      [-.95,.412,.029,.033,.091],[-1.006,.276,.03,.032,.175],[-1.096,.249,.031,.031,.263],
+      [-1.174,.315,.032,.035,.313],[-1.2,.405,.021,.024,.314],[-1.192,.458,.005,.006,.294]],
+      lion?'#b38143':'#d37632',null,12,.004);
+    if(lion)K.blob('#42271c',.052,.308,.401,-1.198,.93,1.74,.9);
+  }
   const skull=WILD.head(kind);
   K.head=new THREE.Group();K.head.position.set(0,y,z);skull.scale.set(w,h,d);K.head.add(skull);
 }
@@ -488,10 +668,13 @@ const markings={
   `,
   tiger:`
     float stroke=sin(p.z*44.+sin(p.y*16.+p.z*9.)*.83+sin(p.y*8.)*1.7);
-    float black=smoothstep(.54,.74,stroke-.22*sin(p.z*16.));
+    float twig=.64*sin(p.z*19.+p.y*4.)+.33*sin(p.z*22.-p.y*11.);
+    float black=smoothstep(.49,.68,stroke-.32*twig+.23*(pile-.71));
+    black*=1.-.64*smoothstep(.44,.93,twig)*smoothstep(.73,.88,p.y);
     float flank=smoothstep(.565,.76,p.y);
     base=mix(vec3(.82,.69,.49),vec3(.551,.165,.032),flank);
     base=mix(base,vec3(.018,.012,.009),black*smoothstep(.54,.71,p.y+.04*sin(37.*p.z)));
+    if(p.z<-.745)base=mix(vec3(.58,.19,.045),vec3(.023,.018,.016),smoothstep(.19,.47,sin(45.*p.y-23.*p.z)));
   `,
   zebra:`
     float stripe=sin(p.z*46.+3.1*sin(p.y*5.+p.z*2.5)+.62*sin(18.*p.x+6.*p.y));
@@ -509,16 +692,29 @@ const markings={
     base*=.85+.062*folds+.32*(pile-.68);
   `,
   croc:`
-    vec2 cell=vec2(18.*p.z,p.x*21.+p.y*12.);
-    cell.y+=.35*floor(cell.x);
+    vec2 cell=vec2(17.*p.z+4.*p.x,p.x*21.+p.y*19.);
+    cell*=1.+.51*smoothstep(.7,1.31,p.z);
+    cell+=.138*sin(cell.yx*1.69)+.24*(pile-.728);
+    cell.y+=.43*floor(cell.x);
     vec2 tile=abs(fract(cell)-.5);
-    float seams=smoothstep(.337,.502,max(tile.x,tile.y));
-    base*=1.11-.47*seams+.19*sin(floor(cell.x)*18.+floor(cell.y)*31.);
+    float edge=max(tile.x,tile.y)+.157*min(tile.x,tile.y);
+    float seam=smoothstep(.39,.533,edge);
+    float blotch=sin(floor(cell.x)*18.+floor(cell.y)*31.);
+    base*=1.15-.46*seam+.149*blotch+.118*(1.-seam)*sin(cell.x*6.28);
+    base*=.89+.14*sin(p.z*21.+p.y*8.)+.22*coatPatch;
   `,
   rhino:`
-    float folds=sin(56.*p.y+sin(13.*p.x)+2.2*sin(7.*p.z));
-    float crease=abs(sin(14.*p.z+2.3*p.y+sin(4.76*p.y)));
-    if(p.z<.854)base*=.94+.059*folds+.161*(pile-.67)-.151*(1.-smoothstep(.0,.212,crease));
+    float folds=sin(85.*p.y+1.72*sin(13.*p.x)+2.2*sin(7.*p.z));
+    float crease=abs(sin(13.*p.z+2.3*p.y+sin(4.76*p.y)));
+    vec2 skin=vec2(p.z*36.+p.x*31.,p.y*43.+p.z*6.);
+    skin+=.21*sin(skin.yx*2.2)+vec2(pile,coatPatch);
+    vec2 tile=abs(fract(skin)-.5);
+    float lines=smoothstep(.43,.56,max(tile.x,tile.y)+.23*min(tile.x,tile.y));
+    float lip=abs(p.y-.618-.023*sin(11.*p.z));
+    float socket=length(vec2(p.y-.953,(p.z-1.034)*.773));
+    base*=1.031+.055*folds+.195*(pile-.67)-.157*lines;
+    if(p.z<.854)base*=1.-.256*(1.-smoothstep(.0,.208,crease));
+    else base*=1.-.19*exp(-lip*46.)+.072*sin(159.*socket)*exp(-socket*8.);
   `
 };
 // A second set of short tapered guard hairs sits on the *actual* curved
@@ -541,18 +737,18 @@ function naturalFleece(kind,source){
     if(!body.isMesh||body.geometry.index)continue;
     const {position,normal,color}=body.geometry.attributes;
     if(!color||position.count<160)continue;
-    const mane=kind==='lion'&&body!==source.children[0];
+    const mane=kind==='lion'&&position.count>1100&&body!==source.children[0];
     const shag=!!lengths[kind];
-    const count=Math.min(position.count,(Q_LOW?1:1.7)*(mane?720:shag?425:144));
+    const count=Math.min(position.count,(Q_LOW?1:1.7)*(mane?1024:shag?730:213));
     for(let i=0;i<count;i++){
       const k=3*Math.floor(rand()*(position.count/3)),u=Math.sqrt(rand()),v=rand();
       const a=1-u,b=u*(1-v),d=u*v;
       sample(position,k,a,b,d,p);sample(normal,k,a,b,d,n).normalize();sample(color,k,a,b,d,c);
       if(n.lengthSq()<.9)continue;
-      axis.set(.11*p.x,-.23-.35*rand(),p.z>.25&&n.z>.46?.28:-.81);
+      axis.set(.11*p.x,-.23-.35*rand(),mane?-.31:p.z>.25&&n.z>.46?.28:-.81);
       dir.copy(axis).addScaledVector(n,-axis.dot(n)).normalize();
       span.crossVectors(dir,n).normalize();
-      const length=(mane?.086:lengths[kind]||.013)*(.5+.88*rand()),r=length*(.047+.039*rand());
+      const length=(mane?.105:lengths[kind]||.013)*(.42+rand()),r=length*(.032+.044*rand());
       const tone=.79+.31*rand();
       for(let j=0;j<3;j++){
         temp.copy(p).addScaledVector(span,j===2?0:j?r:-r);
@@ -584,7 +780,7 @@ function patternedBody(kind,source){
   const o=source.children.find(m=>m.isMesh);
   if(!o)return;
   const mat=o.material.clone();
-  mat.customProgramCacheKey=()=>'coat37'+(pattern||kind==='penguin'||kind==='croc'?kind:'fur');
+  mat.customProgramCacheKey=()=>'coat38'+(pattern||kind==='penguin'||kind==='croc'?kind:'fur');
   mat.onBeforeCompile=shader=>{
     MAT.onBeforeCompile(shader);
     shader.fragmentShader=shader.fragmentShader.replace('diffuseColor.rgb*=clamp(',`
@@ -603,8 +799,9 @@ function patternedBody(kind,source){
         lay.x+=.138*sin(4.3*lay.y+2.7*lay.x);
         float clump=texture2D(coat,lay*vec2(1.64,.45)).r;
         float tip=texture2D(coat,lay*vec2(3.75,1.14)).r;
-        float strands=clump*.63+tip*.37;
-        diffuseColor.rgb*=1.+1.33*(strands-.755);
+        float wisps=texture2D(coat,vec2(lay.x*4.8+.093*clump,lay.y*1.8)).g;
+        float strands=clump*.48+tip*.34+wisps*.18;
+        diffuseColor.rgb*=1.+1.67*(strands-.755);
         diffuseColor.rgb+=vec3(.041,.034,.027)*smoothstep(.76,.91,tip);
       `}
       diffuseColor.rgb*=clamp(`);
@@ -701,7 +898,7 @@ function pose(root,mode,ph){
     const flex=l.g.children[0]?.morphTargetInfluences;
     if(flex)flex[0]=walk?lift*lift:0;
     if(walk&&!bi){
-      const reach=Q.kind==='rabbit'?.29:Q.kind==='elephant'?.18:Q.kind==='croc'?.22:Q.kind==='horse'?.31:.34;
+      const reach=Q.kind==='trex'||Q.kind==='raptor'?(i%2?.089:.202):Q.kind==='rabbit'?.29:Q.kind==='elephant'?.18:Q.kind==='croc'?.22:Q.kind==='horse'?.31:.34;
       a=reach*Math.sin(u+phase);
       const scale=Math.cos(a);
       l.g.scale.y=(Q.kind==='croc'?1.36:1)*(1-(flex?.051:.145)*lift*lift)/Math.max(.84,scale);
@@ -728,7 +925,7 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
   // one animal, its parts merged into a handful of meshes so dozens can be drawn cheaply
   // Platform residents fit the loading gauge, including their ears and tails.
   const PLAT=['shiba','dog','rabbit','fox','cat','penguin','shiba','rabbit','cat','fox'];
-  const STREET=['shiba','dog','cat','fox','panda','shiba','rabbit','deer','dog','fox','wolf','deer','bear','panda','lion','tiger','zebra','horse','giraffe','elephant','hippo','rhino','croc','kangaroo','trex','trike','stego','raptor'];
+  const STREET=['shiba','dog','cat','fox','panda','shiba','rabbit','deer','dog','fox','wolf','deer','bear','panda','lion','tiger','zebra','horse','giraffe','elephant','hippo','rhino','croc','kangaroo'];
   const SMALL=['shiba','cat','fox','rabbit','dog'];
   function make(scale,list,i){
     const citizen=list===PLAT?i%5!==4:list===STREET&&i%3!==2;
@@ -783,6 +980,7 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
     return {m,palette};
   })();
   const BLOB=distant.m,BD=new THREE.Object3D();
+  BLOB.setColorAt(0,distant.palette[0]);
   function posePlat(dt){ tA-=dt; const c=camera.position;
     if(lastRevision!==EXCHANGE.revision){lastRevision=EXCHANGE.revision;tA=0;}
     if(tA<=0){ tA=state==='stopped'?.13:.32; const k=nearestStation(); if(k!==k0){ plat.forEach(a=>{ if(a.ref) a.ref.__zoo=null; a.ref=null; a.o.visible=false; }); k0=k; }
@@ -818,7 +1016,32 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
     platCrowd.flush(); }
   const V=new THREE.Vector3();
   function at(s,lat,y0,yaw,lx,ly,lz){ P(s,lat,y0,V); const Y=rotY(s)+yaw, c=Math.cos(Y), sn=Math.sin(Y); V.x+=c*lx+sn*lz; V.y+=ly; V.z+=-sn*lx+c*lz; return Y; }
-  function poseStreet(dt){ const c=camera.position; tS-=dt;
+  // At 52 m a pedestrian occupies about 14 pixels on a 390 pt display.
+  // Keep its own head, coat colour and height, but batch the jacket and
+  // limbs together. Retain the animated arms for umbrellas in the rain.
+  const shirtColors=COMMUTERS.looks.map(v=>C(v[2]));
+  const midParts=new THREE.Group();
+  const addShape=(x,y,z,w,h,d,c)=>{
+    const piece=new THREE.Mesh(new THREE.SphereGeometry(1,7,5),lam(c));
+    piece.position.set(x,y,z);piece.scale.set(w,h,d);midParts.add(piece);
+  };
+  addShape(0,.964,0,.192,.334,.142,0xffffff);
+  addShape(0,1.248,0,.101,.122,.098,0x94643b);
+  for(const side of [-1,1]){
+    addShape(side*.191,.93,.018,.059,.26,.062,0xffffff);
+    addShape(side*.085,.411,0,.081,.414,.082,0x37404a);
+    addShape(side*.085,.044,.049,.066,.054,.119,0x292525);
+  }
+  const middle=IM(bakeGroup(midParts),distant.m.material,street.length,false,true);
+  middle.userData.dynamic=true;middle.frustumCulled=false;
+  // r128 allocates instanceColor from the current visible count. Reserve
+  // the whole pool before an empty street or a rainy frame sets it to zero.
+  middle.setColorAt(0,C(0xffffff));middle.count=0;middle.visible=false;
+  for(const a of street){
+    const q=a.o.userData.lp;
+    if(q.variant!==undefined)a.body=q.G.children.filter(m=>m!==q.head);
+  }
+  function poseStreet(dt){ const c=camera.position; tS-=dt;let simplified=0;
     if(tS<=0){ tS=.32; const items=[]; walkers.forEach(w=>{ if(Math.abs(pos-w.s)>180||inSea(w.s)||THEME.killTraffic(w.s)||(w.crossing&&THEME.zoneAt(w.s))) return; P(w.s,w.lat,0,V); items.push({it:w,d:Math.hypot(V.x-c.x,V.z-c.z)}); });
       XINGS.forEach(x=>{ if(x.down>0.15) x.people.forEach(q=>{ P(q.s,q.lat,0,V); items.push({it:q,d:Math.hypot(V.x-c.x,V.z-c.z)}); }); }); stable(street,items,130); }
     street.forEach(a=>{ const w=a.ref; if(!w){ a.o.visible=false; return; } a.o.visible=true;
@@ -837,7 +1060,21 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
         if(w.moving!==false)a.g+=w.spd*dt/Math.max(.45,a.height*.91);
         LP.pose(a.o,w.moving===false?'stand':'walk',a.g%1);
       }
-      else { P(w.s,w.lat,0,V); a.o.position.copy(V); a.o.rotation.y=w.face+Math.PI; LP.pose(a.o,'stand',0); } });
+      else { P(w.s,w.lat,0,V); a.o.position.copy(V); a.o.rotation.y=w.face+Math.PI; LP.pose(a.o,'stand',0); }
+      if(!a.body)return;
+      const q=a.o.userData.lp,far=WX!=='rain'&&a.o.position.distanceToSquared(c)>(Q_LOW?52*52:95*95);
+      if(far!==a.far){
+        a.far=far;
+        for(const part of a.body)part.visible=!far;
+      }
+      if(far){
+        BD.position.copy(a.o.position);BD.rotation.copy(a.o.rotation);
+        BD.scale.setScalar(q.k);BD.updateMatrix();middle.setMatrixAt(simplified,BD.matrix);
+        middle.setColorAt(simplified++,shirtColors[q.variant]);
+      }
+    });
+    middle.visible=simplified>0;middle.count=simplified;
+    if(simplified){middle.instanceMatrix.needsUpdate=true;middle.instanceColor.needsUpdate=true;}
     COMMUTERS.rain(street);
   }
   function poseDrivers(){ stable(drv,traffic.map(c=>({it:c,d:inSea(c.s)||THEME.killTraffic(c.s)||c.s<pos-40||c.s>pos+(Q_LOW?166:340)?1e9:Math.abs(c.s-pos)})),200);

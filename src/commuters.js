@@ -82,27 +82,8 @@ const COMMUTERS=(()=>{
       path('#14192185',3,253,3,253,374);stitch(249,38,249,373);stitch(5,366,509,366);
       shadow(253,170,267,170,201);
       if(formal){
-        path('#e6e8e3',0,202,0,310,0,256,191);
-        path('#c1c6c7',0,248,79,264,79,272,168,252,188);
-        path(dye(accent),0,249,55,263,55,270,172,256,186,242,169);
-        for(let y=75;y<159;y+=14)path('#fff2ca45',2,248,y+8,264,y);
-        path(dye(accent,1.14),0,242,38,270,38,262,68,250,68);
-        path('#d6b580',3,243,125,266,124);
-        for(const sign of [1,-1]){
-          g.save();g.translate(256,0);g.scale(sign,1);
-          path('#a9b1b0',0,6,33,28,9,44,48,23,88);
-          path('#fffdf5',0,6,33,26,8,42,45,23,80);
-          path('#0a0c1080',0,0,205,61,78,44,71,56,61,26,5);
-          path(dye(coat,1.29),0,0,201,57,80,40,70,53,58,27,6,29,56);
-          path(dye(coat,1.48),0,29,56,27,6,50,56,41,65);
-          stitch(2,189,54,81,39,71);
-          path('#ffeacc38',1.5,2,198,55,83,45,73);
-          path('#040b135c',2,21,122,37,90);
-          if(sign===1){
-            path('#1c1818',3,35,82,43,78);path('#fab86f',1,35,84,43,80);
-          }
-          g.restore();
-        }
+        // Underlap remains visible behind the two free lapels.
+        path('#070b125c',0,201,0,311,0,256,198);
       }else if(sport){
         path('#1b242b',5,256,22,256,374);g.setLineDash([2,1]);path('#c6b288',2,256,38,256,372);g.setLineDash([]);
         g.fillStyle='#d3cabb';g.fillRect(254,85,5,19);
@@ -170,7 +151,7 @@ const COMMUTERS=(()=>{
   function dress(variant,K,kit,bakeTo){
     const [kind,height,coat,trousers,accent,leather,style]=looks[variant];
     const office=style==='office',backpack=style==='pack',fur=WILD.data[kind][9];
-    const width=kind==='bear'||kind==='panda'?1.16:kind==='cat'?.89:1;
+    const width=[.99,.88,.923,1.16,.89,1.04,1.063,1.165,1.012,.96,1.066,.93,1.04,.934][variant];
     function piece(k,c,geo,x,y,z,rz=0,ry=0){
       const m=k.cone(c,1,1,x,y,z);
       m.geometry.dispose();m.geometry=geo;m.rotation.set(0,ry,rz);return m;
@@ -202,19 +183,54 @@ const COMMUTERS=(()=>{
     const tint=(base,amount)=>new THREE.Color(base).multiplyScalar(amount).toArray().map(x=>Math.min(255,Math.round(x*255))).reduce((v,b)=>v*256+b,0);
     K.biped=true;
     coatMesh(piece,K,variant,width,office,backpack);
-    oval(K,fur,0,1.246,.018,.09,.084,.086);
+    K.body([[.012,1.193,.084,.075],[.017,1.236,.072,.067],[.022,1.276,.075,.07],
+      [.034,1.342,.093,.085]],fur,(p,n,b)=>b.clone().multiplyScalar(.55+.34*n.z),20,.003);
     if(office){
-      // Curved cotton collar and rolled edges, sewn into the neck opening.
+      // Separate cloth layers. The spare atlas tile identifies cotton,
+      // silk and worsted. The pieces still bake into the jacket's draw.
+      function panel(color,rows,material,roll,side=1){
+        const xyz=[],uv=[],indices=[],N=12;
+        rows.forEach(([y,l,r,depth],j)=>{
+          for(let k=0;k<=N;k++){
+            const t=k/N,x=l+(r-l)*t,z=depth-1.65*x*x+roll(t,y);
+            xyz.push(width*x*side,y,z);
+            uv.push(.532+.067*material,.115);
+            const i=xyz.length/3-1;
+            if(j&&k){
+              if(side>0)indices.push(i-N-2,i-N-1,i,i-N-2,i,i-1);
+              else indices.push(i,i-N-1,i-N-2,i-1,i,i-N-2);
+            }
+          }
+        });
+        const g=new THREE.BufferGeometry();
+        g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+        g.setAttribute('cloth',new THREE.Float32BufferAttribute(uv,2));
+        g.setIndex(indices);g.computeVertexNormals();piece(K,color,g,0,0,0);
+      }
       const neck=[];
       for(let j=0;j<24;j++){
         const a=j*Math.PI/12;
-        neck.push(new THREE.Vector3(.089*width*Math.sin(a),1.222-.028*Math.cos(a),.013+.084*Math.cos(a)));
+        neck.push(new THREE.Vector3(.089*width*Math.sin(a),1.229-.024*Math.cos(a),.013+.085*Math.cos(a)));
       }
-      piece(K,0xe7e8e1,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(neck,true),24,.014,7,true),0,0,0);
-      for(const s of [-1,1]){
-        const fold=[[.007, .961,.129],[.037,1.038,.139],[.082,1.122,.119],[.076,1.152,.116],[.058,1.187,.111]];
-        const curve=new THREE.CatmullRomCurve3(fold.map(([x,y,z])=>new THREE.Vector3(s*x*width,y,z-.012)));
-        piece(K,tint(coat,1.42),new THREE.TubeGeometry(curve,17,.0032,5,false),0,0,0);
+      piece(K,0xc5d0d4,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(neck,true),24,.017,7,true),0,0,0);
+      panel(0xb5c3c9,[[.96,-.004,.004,.133],[1.02,-.033,.033,.135],[1.095,-.058,.058,.136],
+        [1.148,-.071,.071,.132],[1.193,-.068,.068,.118],[1.218,-.071,.071,.103]],
+        0,(t,y)=>.0025*Math.sin(23*t+y*5)+.002*Math.sin(39*t-y*13));
+      const arch=t=>Math.sin(t*Math.PI);
+      panel(accent,[[.975,-.001,.001,.143],[.997,-.021,.021,.141],[1.052,-.019,.019,.143],
+        [1.112,-.016,.016,.145],[1.153,-.011,.011,.143],[1.171,-.013,.013,.136]],
+        1,(t,y)=>.005*arch(t)-.007*Math.pow(arch(t),6)*smooth((y-1.103)*15));
+      panel(tint(accent,1.14),[[1.15,-.011,.011,.147],[1.157,-.014,.014,.15],[1.18,-.022,.022,.145],[1.19,-.014,.014,.13]],
+        1,t=>.01*arch(t));
+      block(K,brass,0,1.04,.152,.046,.005,.003,.092);
+      for(const side of [-1,1]){
+        panel(0xe2e4df,[[1.108,.039,.043,.156],[1.158,.018,.071,.155],[1.184,.01,.076,.144],
+          [1.202,.033,.071,.116],[1.216,.063,.073,.096]],0,t=>.009*arch(t)-.012*t*t,side);
+        const edge=[[.953,.002,.009,.132],[1.012,.018,.054,.144],[1.08,.043,.092,.151],
+          [1.133,.061,.113,.144],[1.147,.064,.078,.138],[1.158,.065,.105,.136],[1.19,.068,.087,.124],[1.214,.065,.075,.1]];
+        panel(tint(coat,1.19),edge,2,t=>.01*Math.sin(t*Math.PI*1.36),side);
+        const line=edge.map(([y,x,,z])=>new THREE.Vector3(x*side*width,y,z-1.65*x*x));
+        piece(K,tint(coat,1.39),new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line),24,.0022,5),0,0,0);
       }
     }
     if(!office){
@@ -334,21 +350,23 @@ const COMMUTERS=(()=>{
       piece(K,leather,new THREE.TorusGeometry(.041,.009,5,12,Math.PI),0,1.167,-.149);
     }
     const face=new THREE.Group(),h=kit(face);
-    K.head=face;face.position.set(0,1.392,.041);
-    const r=kind==='rabbit'?.168:kind==='panda'||kind==='koala'?.207:kind==='hamster'?.234:.192;
+    // Refit the neck and headwear to the animal's skull and jaw.
+    const r=[.173,.154,.165,.191,.154,.183,.182,.198,.174,.172,.19,.169,.181,.182][variant];
+    const drop=[.155,.165,.145,.183,.136,.182,.177,.191,.151,.151,.178,.126,.169,.172][variant];
+    K.head=face;face.position.set(0,1.209+drop,.034);
     if(variant===3||variant===6){
       for(const s of [-1,1]){
-        piece(h,0x2b2520,new THREE.TorusGeometry(.044,.0039,4,18),s*.073,.022,variant===6?.158:.177);
-        block(h,0x382c23,s*.134,.028,.107,.007,.008,.14,0,s*-.28);
+        piece(h,0x2b2520,new THREE.TorusGeometry(.044,.0039,4,18),s*.073,.022,variant===6?.193:.181);
+        block(h,0x382c23,s*.134,.028,.107,.007,.008,.175,0,s*-.28);
       }
-      block(h,brass,0,.032,variant===6?.16:.179,.062,.006,.009);
+      block(h,brass,0,.032,variant===6?.195:.183,.062,.006,.009);
     }
     if(backpack){
       oval(h,accent,0,.126,0,.164,kind==='rabbit'?.045:.066,.158);
       oval(h,accent,0,.105,.118,.15,.014,.114);
       block(h,0xe9e1c3,0,.134,.156,.052,.025,.009);
       block(h,0x383f40,0,.133,.162,.037,.006,.003);
-      oval(h,accent,0,.191,0,.012,.009,.012);
+      oval(h,accent,0,kind==='rabbit'?.169:.191,0,.012,.009,.012);
       for(let i=-3;i<=3;i++)block(h,0xe4ceb0,i*.016,.118,.211-.002*i*i,.009,.002,.002);
     }
     if(variant===10||variant===9){
@@ -366,6 +384,8 @@ const COMMUTERS=(()=>{
       }
     }
     bakeTo(face);
+    const gear=r/(kind==='hamster'?.19:kind==='rabbit'?.168:kind==='panda'||kind==='koala'?.207:.192);
+    face.children.forEach(m=>{m.scale.multiplyScalar(gear);m.position.multiplyScalar(gear);});
     const skull=WILD.head(kind);skull.scale.setScalar(r);face.add(skull);
   }
   function stride(Q,walking,u,now){

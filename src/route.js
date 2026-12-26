@@ -165,8 +165,8 @@ const roadTex=ctex(128,256,(g,w,h)=>{ g.fillStyle='#3a3c3e'; g.fillRect(0,0,w,h)
   for(let i=0;i<3500;i++){ const c=50+rnd()*40|0; g.fillStyle=`rgba(${c},${c},${c},0.35)`; g.fillRect(rnd()*w,rnd()*h,1,1); }
   g.fillStyle='#e8e2c8'; g.fillRect(62,0,4,h*0.55); g.fillStyle='#d8d8d8'; g.fillRect(4,0,3,h); g.fillRect(w-7,0,3,h); },true);
 const ROAD_N=Q_LOW?52:84, ROAD_L=10, ROADS=[-16,17+RS];
-const road=IM(new THREE.BoxGeometry(7.2,0.06,ROAD_L+0.1),lam(0xffffff,{map:roadTex}),ROAD_N*2,false,true);
-const curb=IM(new THREE.BoxGeometry(1.6,0.16,ROAD_L+0.1),lam(0xa9a59c),ROAD_N*4,false,true);
+const road=IM(new THREE.BoxGeometry(7.2,0.06,ROAD_L+.34),lam(0xffffff,{map:roadTex}),ROAD_N*2,false,true);
+const curb=IM(new THREE.BoxGeometry(1.6,0.16,ROAD_L+.16),lam(0xa9a59c),ROAD_N*4,false,true);
 const UP_N=22, UP_D=36;
 const upole=IM(new THREE.CylinderGeometry(0.13,0.17,9.5,8),lam(0x8f8b84),UP_N*2,true,false);
 const uarm =IM(new THREE.BoxGeometry(1.6,0.1,0.1),lam(0x6a6660),UP_N*2,false,false);
@@ -176,12 +176,27 @@ swGeo.setAttribute('position',new THREE.BufferAttribute(swPos,3).setUsage(THREE.
 const streetWires=new THREE.LineSegments(swGeo,new THREE.LineBasicMaterial({color:C(0x1a1c1e)})); streetWires.frustumCulled=false; scene.add(streetWires);
 const base={};
 function pooled(k,v){ if(base[k]===v) return false; base[k]=v; return true; }
+// Distances along the timetable parameter are not chord lengths. At a
+// bend the outer rail runs farther than the inner one. Use the same two
+// cross sections for each consecutive span, including the third track.
+const spanFrom=new THREE.Vector3(),spanTo=new THREE.Vector3();
+function spanAlong(im,index,s,lat,y,length,sy=1){
+  P(s-length*.5,lat,y,spanFrom);P(s+length*.5,lat,y,spanTo);
+  const dx=spanTo.x-spanFrom.x,dz=spanTo.z-spanFrom.z;
+  dummy.position.addVectors(spanFrom,spanTo).multiplyScalar(.5);
+  dummy.rotation.set(0,Math.atan2(-dx,-dz),0);
+  dummy.scale.set(1,sy,Math.sqrt(dx*dx+dz*dz)/length);
+  dummy.updateMatrix();im.setMatrixAt(index,dummy.matrix);
+}
 function updatePools(pos){
   const bB=Math.floor((pos-25)/BAL_L);
   if(pooled('b',bB)){ for(let i=0;i<BAL_N;i++){ const s=(bB+i)*BAL_L, hid=inStation(s)||nearXing(s)||inRiver(s)?0.001:1;
-      const rv=inRiver(s)?0.001:1, st2=inStation(s)?0.001:1; place(ballast,i,s,2,0.17,1,rv,1); place(shoulder,i*2,s,-3.0,0.08,1,rv,1); place(shoulder,i*2+1,s,15.5,0.08,1,rv,1);
-      place(ballast3,i,s,12.8,0.17,1,rv,1); place(gravel,i,s,8.45,0.06,1,Math.min(rv,st2),1);
-      place(trough,i*2,s,-3.15,0.13,1,hid,1); place(trough,i*2+1,s,15.75,0.13,1,hid,1); }
+      const rv=inRiver(s)?.001:1,st2=inStation(s)?.001:1;
+      spanAlong(ballast,i,s,2,.17,BAL_L,rv);
+      spanAlong(shoulder,i*2,s,-3,.08,BAL_L,rv);spanAlong(shoulder,i*2+1,s,15.5,.08,BAL_L,rv);
+      spanAlong(ballast3,i,s,12.8,.17,BAL_L,rv);
+      spanAlong(gravel,i,s,8.45,.06,BAL_L,Math.min(rv,st2));
+      spanAlong(trough,i*2,s,-3.15,.13,BAL_L,hid);spanAlong(trough,i*2+1,s,15.75,.13,BAL_L,hid); }
     [ballast,ballast3,gravel,shoulder,trough].forEach(m=>m.instanceMatrix.needsUpdate=true); }
   const sB=Math.floor((pos-12)/(SLP_D*4))*4;
   if(pooled('s',sB)){ let k=0; for(let i=0;i<SLP_N;i++){ const s=(sB+i)*SLP_D;
@@ -190,7 +205,11 @@ function updatePools(pos){
     sleeper.instanceMatrix.needsUpdate=true; clip.instanceMatrix.needsUpdate=true; tiePlate.instanceMatrix.needsUpdate=true; }
   const rB=Math.floor((pos-12)/RAIL_L);
   if(pooled('r',rB)){ let k=0; for(let i=0;i<RAIL_N;i++){ const s=(rB+i)*RAIL_L+RAIL_L/2;
-      for(const t of TRACKS) for(const d of [-0.7175,0.7175]){ place(railBody,k,s,t+d,0.445); place(railHead,k,s,t+d,0.623); k++; } }
+      for(const t of TRACKS)for(const d of [-.7175,.7175]){
+        spanAlong(railBody,k,s,t+d,.445,RAIL_L);
+        dummy.matrix.elements[13]=.623;railHead.setMatrixAt(k++,dummy.matrix);
+      }
+    }
     railBody.instanceMatrix.needsUpdate=true; railHead.instanceMatrix.needsUpdate=true;
     const j0=Math.floor((pos-10)/25); let q=0, b2=0; for(let i=0;i<JNT_N;i++){ const s=(j0+i)*25; for(const t of TRACKS) for(const d of [-0.7175,0.7175]) for(const e of [-1,1]){ place(jointBar,q++,s,t+d+e*0.03,0.5);
       for(const dz of [-0.18,0.18]) placeL(jointBolt,b2++,s,t+d+e*0.045,0,0,0,0.5,dz,1,1,1,0,Math.PI/2); } }
@@ -198,7 +217,7 @@ function updatePools(pos){
   const fB=Math.floor((pos-25)/FEN_L);
   if(pooled('f',fB)){ for(let i=0;i<FEN_N;i++){ const s=(fB+i)*FEN_L+FEN_L/2, hid=inStation(s)||nearXing(s+2)||nearXing(s-2)||inRiver(s)?0.0001:1;
       const height=hid*(inSea(s)?.3:nearStation(s)<162?1:.55);
-      place(fence,i,s,-3.75,height*.7,1,height,1);place(fence,FEN_N+i,s,16.3,height*.7,1,height,1); }
+      spanAlong(fence,i,s,-3.75,height*.7,FEN_L,height);spanAlong(fence,FEN_N+i,s,16.3,height*.7,FEN_L,height); }
     fence.instanceMatrix.needsUpdate=true; }
   const pB=Math.floor((pos-20)/POLE_D);
   if(pooled('p',pB)){ for(let i=0;i<POLE_N;i++){ const s=(pB+i)*POLE_D+13, st=inStation(s), L=st?-8.9:-2.9, R=st?17.2:16.4, rv=inRiver(s)?0.001:1;
@@ -216,7 +235,13 @@ function updatePools(pos){
     wireGeo.attributes.position.needsUpdate=true; wireGeo.setDrawRange(0,o/3); }
   const roB=Math.floor((pos-40)/ROAD_L);
   if(pooled('ro',roB)){ for(let i=0;i<ROAD_N;i++){ const s=(roB+i)*ROAD_L;
-      ROADS.forEach((lat,j)=>{ const level=inSea(s)||THEME.killTraffic(s)?-20:0;place(road,i*2+j,s,lat,.03+level); place(curb,i*4+j*2,s,lat-4.4,0.08+level); place(curb,i*4+j*2+1,s,lat+4.4,0.08+level); }); }
+      const level=inSea(s)||THEME.killTraffic(s)?-20:0;
+      ROADS.forEach((lat,j)=>{
+        spanAlong(road,i*2+j,s,lat,.03+level,ROAD_L);
+        spanAlong(curb,i*4+j*2,s,lat-4.4,.08+level,ROAD_L);
+        spanAlong(curb,i*4+j*2+1,s,lat+4.4,.08+level,ROAD_L);
+      });
+    }
     road.instanceMatrix.needsUpdate=true; curb.instanceMatrix.needsUpdate=true; }
   const uB=Math.floor((pos-30)/UP_D);
   if(pooled('u',uB)){ let o=0; const a=new THREE.Vector3(), b=new THREE.Vector3();

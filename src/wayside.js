@@ -1,6 +1,6 @@
 // Fine foreground details. These are static world-space instances, sorted
 // with the rest of the line so offscreen kilometres cost no draw calls.
-(()=>{
+const PALEO=(()=>{
   let seed=3570971;
   const r=()=>((seed=seed*16807%2147483647)/2147483647);
   const small=[],built=[],leaves=[],blooms=[],reed=[],stone=[],posts=[],lights=[];
@@ -133,6 +133,66 @@
     for(let n=0;n<3;n++)tuft(s+n*1.74,-4.79-r()*.98,.95+r()*.71,0xe8c78c);
     rock(s,67+r()*5,1.25,2.41+r()*3.42,0x928e81);
   }
+  // A fixed exhibit clear of the crossings, bridge decks and pedestrian
+  // lawns. World coordinates stay put when the train reverses the camera.
+  const park=new THREE.Group(),residents=[];
+  park.visible=false;scene.add(park);
+  const begin=cape.a+78,end=begin+428;
+  const species=[
+    ['trike',45,-31,.63,3.015],['stego',107,-30,2.167,3.49],
+    ['brachio',187,-35,.57,11.25],['raptor',268,-27,1.021,1.22],
+    ['raptor',272,-30,.63,1.076],['trex',353,-32,2.327,4.56]
+  ];
+  const sign=ctex(768,208,(g,w,h)=>{
+    g.fillStyle='#24433d';g.fillRect(0,0,w,h);
+    g.strokeStyle='#cdac72';g.lineWidth=6;g.strokeRect(12,12,w-24,h-24);
+    g.textAlign='center';g.fillStyle='#fff4ce';g.font='bold 88px '+FONT_ZH;
+    g.fillText('燈野 古生物公園',384,110);
+    g.font='bold 33px sans-serif';g.fillStyle='#b6d6bf';g.fillText('T Ō N O    P A L E O    P A R K',384,168);
+  });
+  for(const s of [begin+7,end-8]){
+    const board=new THREE.Mesh(new THREE.PlaneGeometry(6.6,1.78),lam(0xffffff,{map:sign,side:THREE.DoubleSide}));
+    P(s,-23.89,2.3,board.position);board.rotation.y=rotY(s)+1.12;park.add(board);
+    for(const dir of [-1,1])post(s+dir*2.38,-24+dir*1.13,1.32,.141,2.64,0x604932);
+  }
+  for(let s=begin;s<=end;s+=4){
+    post(s,-24,.619,.104,1.25,0x5d4a38);
+    if(s<end)for(const h of [.452,1.035])box(s+2,-24,h,.096,.11,4.32,0x967754);
+    if(r()<.76)tuft(s,-24.45+r()*.21,.63+r()*.32,0xa0a849);
+    if(r()<.36){
+      const scale=.19+r()*.32;
+      rock(s,-25.14,scale*.38,scale,0x9d9b8d);
+    }
+    if(r()<.32)bush(s,-41,.94+r()*2.76,0xb9b173);
+  }
+  // Layer the path, fern beds and windbreak behind the rail. Geometry
+  // joins the existing stone, wood and foliage streams for the whole line.
+  const soils=[];
+  for(let s=begin-6;s<end+8;s+=3.2){
+    const x=-37+2.1*Math.sin(s*.024);
+    soils.push([s,-22.47,.026,2.193,1,4.115,0xcdbfa7]);
+    for(let j=0;j<4;j++){
+      const d=s+r()*3.21,lat=-26.4-r()*13.2,sc=.33+r()*.54;
+      tuft(d,lat,sc,r()<.5?0xaab774:0xbabe64);
+      if(j<2)tuft(d,-23.813-r()*.45,.327+r()*.19,0xc5be83);
+    }
+    if(r()<.45)rock(s,x-4.21,.394,.756+r()*1.37,0x8a918d);
+    for(let j=0;j<3;j++){
+      const h=1+r()*2.597,lat=-40.41-r()*4;
+      bush(s+j*.98,lat,h,0xc1977a);
+    }
+    if(r()<.74){
+      const h=4.15+r()*7.72,lat=-47.21-r()*2.57;
+      post(s,lat,h*.244,h*.023,h*.49,0x50412d);
+      for(let j=0;j<4;j++)leaves.push([s+Math.cos(j)*.56,lat+Math.sin(j)*.59,.73*h,.91*h,.763*h,1,0xc7c9aa,j*.832,.174*j]);
+    }
+  }
+  batch(soils,new THREE.PlaneGeometry().rotateX(-Math.PI/2),lam(0xffffff,{map:SURFACES.rough_concrete}),Q_LOW?102:194);
+  for(const [kind,d,x,yaw,height] of species){
+    const o=LP.build(kind,{height}),s=begin+d;
+    o.visible=false;park.add(o);P(s,x,.021,o.position);o.rotation.y=rotY(s)+yaw;
+    residents.push({s,o,height});
+  }
   const flowersTex=ctex(256,160,(g,w,h)=>{
     for(let n=0;n<18;n++){
       const u=(n+.5)/18,t=u*5.44,X=13+u*226,Y=99-52*Math.sin(u*3.14)+Math.sin(7*t)*21;
@@ -166,4 +226,18 @@
   batch(leaves,leafCards.geometry,leafCards.material,Q_LOW?133:212);
   batch(blooms,leafCards.geometry,mask(flowersTex),Q_LOW?99:163);
   batch(reed,leafCards.geometry,mask(plumes),Q_LOW?115:199);
+  return {residents,update(){
+    park.visible=pos>begin-435&&pos<end+213;
+    if(!park.visible)return;
+    for(const {s,o} of residents){
+      const d=s-pos;
+      o.visible=d>(Q_LOW?-73:-151)&&d<(Q_LOW?283:411);
+      if(o.visible){
+        LP.pose(o,'stand',0);
+        const q=o.userData.lp,t=performance.now()*.001+q.t*31;
+        q.G.rotation.y=.048*Math.sin(t*.45);
+        q.G.scale.y=q.k*(1+.006*Math.sin(t*2.2));
+      }
+    }
+  }};
 })();

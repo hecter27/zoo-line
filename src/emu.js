@@ -151,6 +151,12 @@ const EMU=(()=>{
       const z=L-CAR_L*f;
       boxAt(1.543,1.044,z,.362,.038,1.35,0xcbb873);
       boxAt(1.368,1.07,z,.102,.013,1.342,0xf2bc34);
+      // Recessed sill, grooved threshold, header and handrails sit in
+      // front of the far wall and behind the actual sliding leaves.
+      boxAt(.445,1.071,z,1.58,.012,1.362,0x716f64);
+      for(const x of [1.261,1.302,1.423])boxAt(x,1.081,z,.021,.008,1.36,0x444844);
+      boxAt(.46,3.424,z,1.59,.053,1.589,0x999d94);
+      for(const x of [.124,.677])boxAt(x,3.373,z,.064,.044,1.364,0xfff1cd);
       boxAt(.874,3.391,z,.144,.05,1.36,0xfffbe7);
       for(const e of [-1,1]){
         boxAt(1.372,2.082,z+e*.709,.2,2.024,.085,0x606462);
@@ -161,6 +167,11 @@ const EMU=(()=>{
         boxAt(-.55,2.154,z+e*.908,.045,2.055,.045,0xb7b7aa);
         boxAt(-.39,2.981,z+e*.443,.034,.386,.031,light);
         boxAt(-.39,2.766,z+e*.443,.041,.04,.148,0xffbf44);
+        for(const k of [-1,1])boxAt(-.39,2.842,z+e*.443+k*.058,.023,.131,.024,0xf5e5c7,k*.264);
+        boxAt(.673,2.185,z+e*.874,.032,2.29,.032,steel);
+        for(const y of [1.179,2.155,3.062])boxAt(.673,y,z+e*.874,.046,.064,.046,edge);
+        boxAt(.715,1.562,z+e*.949,.513,.963,.095,0xb8b8a8);
+        boxAt(.711,2.054,z+e*.949,.528,.035,.099,steel);
       }
     }
   }
@@ -264,7 +275,7 @@ const EMU=(()=>{
         paint(m.side.emissiveMap,1,g=>windows(g,true));
       }
     };
-    img.src='assets/detail/railcar.webp?v=3.7';
+    img.src='assets/detail/railcar.webp?v=3.8';
   }
   let leaves,interiors;
   function slide(cars,show,f){

@@ -6,7 +6,7 @@ function updateLife(dt){
   lifeTime+=dt;
   if(Q_LOW&&lifeTime<.048&&camMode==='cab')return;
   const elapsed=Math.min(.12,lifeTime);
-  updateTraffic(elapsed,pos); drawPeople(elapsed); lifeTime=0;
+  updateTraffic(elapsed,pos); drawPeople(elapsed); PALEO.update(); lifeTime=0;
 }
 const routeBatches=[];
 function prepareBatches(){
@@ -182,6 +182,14 @@ function shadows(){
     for(const a of scene.children)if(a.userData.lp&&!actors.includes(a))actors.push(a);
   }
   let i=0;
+  for(const {o,height} of PALEO.residents){
+    if(!o.visible||!o.parent.visible)continue;
+    const q=o.userData.lp;
+    dummy.position.copy(o.position);dummy.position.y=.043;
+    dummy.rotation.set(-Math.PI/2,o.rotation.y,0,'YXZ');
+    dummy.scale.set(height*1.05,(q.front+q.back)*1.16,1);
+    dummy.updateMatrix();contact.setMatrixAt(i++,dummy.matrix);
+  }
   for(const a of actors){
     if(i>=128||!a.visible||Math.abs(a.position.z-camera.position.z)>50||a.position.y>.25&&a.position.y<1.62)continue;
     const q=a.userData.lp, size=q.variant===undefined?q.front+q.back:1.03*q.k;
