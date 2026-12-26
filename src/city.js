@@ -209,34 +209,70 @@ BB.forEach((b,k)=>{ const list=billboards.filter((_,i)=>i%BB.length===k); if(!li
     P(bb.s,bb.lat+bb.side*0.3,bb.y+1.6,dummy.position); dummy.rotation.set(0,bb.rs,0); dummy.updateMatrix(); fr.setMatrixAt(i,dummy.matrix); }); });
 const trees=[]; for(let s=-200;s<ROUTE_END+300;s+=5+rnd()*11){ if(nearStation(s)<150||nearXing(s)||nearBridge(s)||Math.abs(s-RIVER_S)<45) continue;
   for(const side of [-1,1]) if(rnd()<0.5) trees.push({s,lat:side<0?-(8.6+rnd()*2.2):(17.6+rnd()*1.6),k:0.8+rnd()*0.6}); }
-const trunk=IM(new THREE.CylinderGeometry(0.12,0.2,2.6,5,1,true),lam(0x4a3a2a),trees.length,false,false);
-const leafM=new THREE.MeshPhongMaterial({color:0xffffff,flatShading:false,shininess:6,specular:C(0x222222)});
-function treeTop(r){
-  const geo=new THREE.IcosahedronGeometry(r,1),p=geo.attributes.position;
-  for(let i=0;i<p.count;i++){
-    const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-    const k=.91+.15*Math.cos(11*x+6*z)*Math.sin(4*y-5*z)+.075*Math.sin(12*z);
-    p.setXYZ(i,x*k+.073*y,y*k,z*k);
+// The same tree skeleton supports the leaves from both the train and street.
+// Bake the branch forks only once and instance the whole skeleton per tree.
+const leafCards=(()=>{
+  const parts=[],up=new THREE.Vector3(0,1,0),tips=[];
+  function wood(a,b,r,tip){
+    const v=b.clone().sub(a),q=new THREE.Quaternion().setFromUnitVectors(up,v.clone().normalize());
+    parts.push(new THREE.CylinderGeometry(tip,r,v.length(),6,1,true).applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q))
+      .translate((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2));
   }
-  return geo;
-}
-const crownA=IM(treeTop(1.59),leafM,trees.length,true,false);
-const crownB=IM(treeTop(1.16),leafM,trees.length,false,false);
-const crownC=IM(treeTop(1.01),leafM,trees.length,false,false);
-trees.forEach((t,i)=>{ place(trunk,i,t.s,t.lat,1.3*t.k,t.k,t.k,t.k); place(crownA,i,t.s,t.lat,3.4*t.k,t.k,t.k*1.1,t.k);
-  place(crownB,i,t.s+0.9*t.k,t.lat+0.6,4.4*t.k,t.k,t.k,t.k,rnd()*3); place(crownC,i,t.s-0.8*t.k,t.lat-0.5,3.9*t.k,t.k,t.k*0.9,t.k,rnd()*3);
-  const hue=0.209+rnd()*.063, sat=.17+rnd()*.15, lit=.397+rnd()*.096;
-  tmpC.setHSL(hue,sat,lit).convertSRGBToLinear(); crownA.setColorAt(i,tmpC); tmpC.setHSL(hue+0.01,sat,lit+0.05).convertSRGBToLinear(); crownB.setColorAt(i,tmpC); tmpC.setHSL(hue-0.01,sat,lit-0.02).convertSRGBToLinear(); crownC.setColorAt(i,tmpC); });
-// leaf cards around each crown: an organic, see-through silhouette instead of a solid blob
-const leafCardT=ctex(256,256,(g,w,h)=>{ g.clearRect(0,0,w,h); let sd=5; const r=()=>((sd=sd*16807%2147483647)/2147483647);
-  for(let j=0;j<132;j++){
-    const a=j*2.4, d=Math.sqrt(r())*100, cx=128+Math.cos(a)*d,cy=136+Math.sin(a)*d*.92;
-    for(let i=0;i<30;i++){const t=r()*6.28,dist=Math.sqrt(r())*24,x=cx+Math.cos(t)*dist,y=cy+Math.sin(t)*dist,sz=1.3+r()*3.6,l=32+r()*23+(132-y)*.1;
-    g.fillStyle=`hsl(${74+r()*28},${26+r()*22}%,${l}%)`; g.beginPath(); g.ellipse(x,y,sz*.76,sz*.45,r()*3,0,6.28); g.fill(); }} });
-const leafCardM=new THREE.MeshLambertMaterial({map:leafCardT,alphaTest:0.27,side:THREE.DoubleSide});
-const leafCards=IM(new THREE.PlaneGeometry(5.9,5.2),leafCardM,trees.length*3,true,false);
-trees.forEach((t,i)=>{ for(let k=0;k<3;k++){ P(t.s,t.lat,3.7*t.k,dummy.position); dummy.rotation.set(.22*Math.sin(t.s+k),k*Math.PI/3+t.s,.31*Math.cos(t.s-k)); dummy.scale.set(t.k*(.88+.19*Math.sin(t.s+k)),t.k*1.09,t.k); dummy.updateMatrix(); leafCards.setMatrixAt(i*3+k,dummy.matrix); }
-  tmpC.setHSL(0.215+rnd()*0.06,0.176,0.84+rnd()*0.1).convertSRGBToLinear(); for(let k=0;k<3;k++) leafCards.setColorAt(i*3+k,tmpC); });
+  const V=(...p)=>new THREE.Vector3(...p);
+  wood(V(0,-.04,0),V(.045,1.57,.03),.175,.104);
+  wood(V(.045,1.51,.03),V(-.12,3.04,-.09),.115,.066);
+  for(let i=0;i<6;i++){
+    const a=i*2.4,r=1.28-i*.118,x=r*Math.cos(a),z=r*Math.sin(a),y=2.71+i*.37;
+    const elbow=V(x*.53,y-.65,z*.46),tip=V(x,y,z);
+    wood(V(.056-i*.031,1.55+.268*i,.027-i*.02),elbow,.085-i*.005,.038);
+    wood(elbow,tip,.045,.009);
+    wood(elbow,V(x*.8-z*.38,y+.15,z*.8+x*.38),.032,.007);
+    tips.push([tip,a]);
+  }
+  const bark=IM(mergeGeos(parts),lam(0x645546),trees.length,false,true);
+  bark.userData.range=Q_LOW?184:290;
+  // Mipmapped clusters with sunlit tips and darker leaves along each twig.
+  // An independent seed keeps the street layout stable across detail levels.
+  const leaves=ctex(512,512,(g,w,h)=>{
+    let seed=93;const R=()=>((seed=seed*16807%2147483647)/2147483647);
+    for(let j=0;j<148;j++){
+      const a=j*2.4,r=Math.sqrt(R())*(.77+.14*Math.cos(a*5)+.075*Math.sin(a*9));
+      const x=256+Math.cos(a)*r*224,y=253+Math.sin(a)*r*205;
+      const light=29-y*.039+R()*14;
+      if(j<28){
+        g.beginPath();g.moveTo(256,398);g.quadraticCurveTo(x,315,x,y);
+        g.lineWidth=1.6;g.strokeStyle='#66593b';g.stroke();
+      }
+      for(let n=0;n<43;n++){
+        const t=R()*6.28,d=Math.sqrt(R())*38,l=4.7+R()*6.3;
+        const lx=x+Math.cos(t)*1.11*d,ly=y+Math.sin(t)*d;
+        const k=light+R()*15+(y-ly)*.29;
+        g.fillStyle='hsl('+(73+R()*27)+','+(27+R()*19)+'%,'+k+'%)';
+        g.beginPath();g.ellipse(lx,ly,l,l*.49,t+R()*.8,0,6.29);g.fill();
+      }
+    }
+  });
+  const m=lam(0xffffff,{map:leaves,alphaTest:.37,side:THREE.DoubleSide});
+  const cards=IM(new THREE.PlaneGeometry(),m,trees.length*8,false,true);
+  cards.userData.range=Q_LOW?285:425;
+  const base=new THREE.Matrix4();
+  trees.forEach(({s,lat,k},i)=>{
+    place(bark,i,s,lat,0,k,k,k,rnd()*6.28);
+    bark.getMatrixAt(i,base);
+    const spread=.89+rnd()*.22,apex=.91+rnd()*.19;
+    const stretch=.88+.22*rnd(),shade=.73+.22*rnd(),tint=.77+.22*rnd(),drift=.42*rnd();
+    for(let j=0;j<8;j++){
+      const [p,a]=tips[j%6];
+      if(j<6)dummy.position.set(p.x*spread,p.y+.25+(apex-1)*p.y*.5,p.z*spread);
+      else dummy.position.set(0,3.52+(j-6)*.21,0);
+      dummy.rotation.set(.19+.6*Math.sin(j+drift),j<6?a*-1+drift:j*1.57,.26*Math.cos(j*4+s),'YXZ');
+      dummy.scale.set(j<6?2.92*stretch:3.74,j<6?2.39:3.25,1);
+      dummy.updateMatrix();cards.setMatrixAt(8*i+j,dummy.matrix.premultiply(base));
+      cards.setColorAt(8*i+j,tmpC.setRGB(tint,shade+.11,tint*.89).multiplyScalar(j<6?.79+j*.061:.66));
+    }
+  });
+  return cards;
+})();
 const relays=[]; for(let s=80;s<ROUTE_END;s+=90+rnd()*120) if(!inStation(s)&&!nearXing(s)) relays.push(s);
 const relay=IM(new THREE.BoxGeometry(0.8,1.3,1.2),lam(0x9aa0a4),relays.length,true,false); relays.forEach((s,i)=>place(relay,i,s,-4.6,0.65));
 const kmN=Math.floor(ROUTE_END/100), kmPost=IM(new THREE.BoxGeometry(0.14,0.9,0.14),lam(0xf0f0ea),kmN,true,false);
@@ -714,7 +750,7 @@ konbini.forEach(k=>{ P(k.s,k.lat,2.2,_v); const pl=plane(10,4.4,kbM,_v.x,_v.y,_v
     g.fillStyle='#f4f4f0'; g.fillRect(24,128,80,30); g.fillStyle='#333'; g.font='14px '+FONT_ZH; g.fillText('時刻表',64,148); },false,true);
   STATIONS.forEach(st=>{ const s=st.s+30, lat=ROADS[1]+4.9; P(s,lat,0,_v); box(0.08,2.6,0.08,M.steel,_v.x,1.3,_v.z,true,false);
     const sg=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.78),new THREE.MeshLambertMaterial({map:busT,transparent:true,alphaTest:0.3,side:THREE.DoubleSide})); sg.position.set(_v.x,2.3,_v.z); sg.rotation.y=rotY(s); scene.add(sg);
-    P(s+2,lat+0.6,0,_v); box(1.6,0.08,0.4,lam(0x6a7a8a),_v.x,0.62,_v.z,true,false); });
+  });
   // potted plants and air-conditioner units at the house fronts
   const pots=[], acs=[]; walls.forEach((w,i)=>{ if(rnd()<0.6) pots.push({s:w.s+(rnd()-0.5)*w.dd*0.6,lat:w.lat+(w.lat>0?-0.35:0.35)}); if(rnd()<0.5) acs.push({s:w.s+w.dd/2+0.6,lat:w.lat+(w.lat>0?0.9:-0.9)}); });
   const potM=IM(new THREE.CylinderGeometry(0.2,0.15,0.3,10),lam(0xa8583a),pots.length,true,false), plM=IM(new THREE.IcosahedronGeometry(0.3,1),new THREE.MeshPhongMaterial({color:0xffffff,flatShading:true,shininess:5}),pots.length,true,false);

@@ -26,18 +26,21 @@ function prepareBatches(){
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   });
 }
-let lastSlice=-1e6;
+let lastSlice=-1e6,lastBehind=0;
 function selectBatches(){
   const s=-camera.position.z;
-  if(Math.abs(lastSlice-s)<24)return;
-  lastSlice=s;
+  // Keep a short margin behind a forward-facing phone. Bring back the
+  // rear streets before the mirror comes into view, even at a standstill.
+  const behind=!Q_LOW?175:camMode!=='cab'||window.DBG_CAM||Math.abs(CAB.yaw)>.13?110:34;
+  if(Math.abs(lastSlice-s)<24&&lastBehind===behind)return;
+  lastSlice=s;lastBehind=behind;
   for(const batch of routeBatches){
     const {m,data,idx,colors,range}=batch;
     // The stream is sorted by chainage. Skip past travelled kilometres.
     let first=0,end=idx.length;
     while(first<end){
       const mid=(first+end)>>>1;
-      if(-data[idx[mid]*16+14]<s-175)first=mid+1;
+      if(-data[idx[mid]*16+14]<s-behind)first=mid+1;
       else end=mid;
     }
     batch.rearCount=0;
@@ -141,7 +144,7 @@ function shadows(){
   let i=0;
   for(const a of actors){
     if(i>=128||!a.visible||Math.abs(a.position.z-camera.position.z)>50||a.position.y>.25&&a.position.y<1.62)continue;
-    const q=a.userData.lp, size=q.front+q.back;
+    const q=a.userData.lp, size=q.variant===undefined?q.front+q.back:1.03*q.k;
     dummy.position.copy(a.position);dummy.position.y+=.015;
     dummy.rotation.set(-Math.PI/2,a.rotation.y,0,'YXZ');dummy.scale.set(Math.min(1.2,size*.76),size*1.2,1);
     dummy.updateMatrix();contact.setMatrixAt(i++,dummy.matrix);
@@ -180,7 +183,7 @@ function plantVerges(){
   const shade=new THREE.InstancedMesh(new THREE.PlaneGeometry(),shadeMat(.64),trees.length);
   trees.forEach(({s,lat,k})=>{
     if(THEME.zoneAt(s)||inSea(s))return;
-    P(s,lat+1,.176,dummy.position);dummy.rotation.set(-Math.PI/2,.18,0);dummy.scale.set(6*k,5*k,1);dummy.updateMatrix();tShade.push(dummy.matrix.clone());
+    P(s,lat+.56,-.011,dummy.position);dummy.rotation.set(-Math.PI/2,.18,0);dummy.scale.set(6*k,5*k,1);dummy.updateMatrix();tShade.push(dummy.matrix.clone());
   });
   tShade.forEach((p,i)=>shade.setMatrixAt(i,p));shade.count=tShade.length;scene.add(shade);
 }
@@ -192,7 +195,7 @@ const leafNoise=ctex(128,128,(g,w,h)=>{
     g.fillRect(rnd()*w,rnd()*h,2+rnd()*6,2+rnd()*4);
   }
 },true);
-leafNoise.repeat.set(3,2);leafM.map=leafNoise;
+leafNoise.repeat.set(3,2);
 if(LIGHT){clip.visible=false;jointBolt.visible=false;}
 // Shrubs and windbreaks. One geometry for a clump plus one flat contact shade.
 // The same route slice as the city keeps these below a handful of draws.

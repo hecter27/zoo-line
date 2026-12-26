@@ -33,6 +33,8 @@ function layoutKeys(C){
     return {x:tx,y:ty,k,lab,r:Math.min(port?15:side?15:14,ph*.111,port?w/18:w*.024)};
   });
   LY.horn=C.items[6];
+  const height=Math.min(29,Math.max(22,H*.059));
+  LY.indicators={x:left+7,y:yDash-height-2,w:Math.min(w-14,Math.max(219,inner*.62),341),h:height};
 }
 function keyHit(C,p){
   if(camMode!=='cab'||state==='intro'||ebCine||state==='stopped'&&resultT>2.6)return null;
@@ -78,6 +80,9 @@ function paintDial(g,q,speed){
   const br=g.createRadialGradient(0,-r*.52,0,0,0,r);
   br.addColorStop(0,'#374752');br.addColorStop(.65,'#16232a');br.addColorStop(1,'#091015');disc(g,0,0,r*.99,br);
   g.scale(r,r);
+  for(const [k,color] of [[.975,'#758786'],[.722,'#3a4a4e']]){
+    g.strokeStyle=color;g.lineWidth=.012;g.beginPath();g.arc(0,0,k,dialAngle(0),dialAngle(1));g.stroke();
+  }
   const div=speed?60:20;
   for(let i=0;i<=div;i++){
     const a=dialAngle(i/div),big=i%(speed?5:2)===0;
@@ -113,6 +118,18 @@ function paintDesk(){
   }
   enamel(g,left,y+4,l.x-left-4,ph-5,8,finish(g,y,ph,'#434e53','#263137','#192228'),'#869091');
   for(const px of [left+7,l.x-11])for(const py of [y+11,y+ph-8])bolt(g,px,py);
+  // Powder coat and brushed, countersunk escutcheons are painted once.
+  let rng=39043;
+  for(let i=0;i<ph*(l.x-left)*.071;i++){
+    rng=rng*16807%2147483647;const u=rng/2147483647;
+    rng=rng*16807%2147483647;
+    g.fillStyle=i%3?'#b7c9b80e':'#00070b2e';
+    g.fillRect(left+6+u*(l.x-left-14),y+8+(ph-16)*rng/2147483647,1.3,.78);
+  }
+  for(const dial of port?[spd]:[spd,bc]){
+    const {x,y,r}=dial;
+    for(const a of [-1,1])for(const b of [-1,1])bolt(g,x+r*.836*a,y+r*.831*b);
+  }
   paintDial(g,spd,true);
   if(!port)paintDial(g,bc,false);
   if(port){
@@ -176,7 +193,12 @@ function liveTims(g,q){
   ink(g,state==='stopped'?'到着':'次駅',8,42,12,'#68ecbb','left');
   ink(g,lg.to.name,42,41,22,'#ffffff','left');
   ink(g,lg.to.rom.toUpperCase(),231,43,11,'#a7bbc6','right',500,111);
-  g.fillStyle='#27434c';g.fillRect(8,58,224,1);
+  // Progress from the previous stop to the current target.
+  const progress=clamp(1-r/lg.dist,0,1);
+  g.fillStyle='#28444c';g.fillRect(10,57,220,2.8);
+  g.fillStyle='#60cdb2';g.fillRect(10,57,220*progress,2.8);
+  for(const x of [10,230])disc(g,x,58.3,2.85,x===10?'#8edfc8':'#eef7e6');
+  disc(g,10+220*progress,58.3,3.47,'#071c24');disc(g,10+220*progress,58.3,2.57,'#ffc562');
   ink(g,'残り距離',9,71,11,'#a0b6c2','left');ink(g,'到着予定',231,71,11,'#a0b6c2','right');
   ink(g,(r<20?r.toFixed(1):Math.round(r))+' m',8,90,20,r<0?'#ff886e':'#fff','left');
   ink(g,fmtClock(lg.arr,true),231,90,18,'#dff6ff','right');
@@ -199,11 +221,51 @@ function liveTims(g,q){
   g.restore();
 }
 let leverSmooth=null;
+// A hooded glass annunciator sits on the ledge below the line of sight.
+// Lamps are evaluated from simulated interlocks, not from the button state.
+function annunciator(g,dim){
+  const {x,y,w,h}=LY.indicators;
+  const trip=atsTrip||notch===-9,fault=SHIFT.fault;
+  const lights=[
+    [txt('門閉','戸閉'),!doorOpen,'#81f7be'],
+    ['ATS',true,atsTrip?'#ff6b47':atsWarned&&pos<=L().limTo?'#ffca64':'#9de3ae'],
+    [txt('煞車','制動'),bc>.22||notch<0,'#ffc268'],
+    [txt('定速','定速'),CTRL.cruise,'#95dafa'],
+    [fault?txt('故障','故障'):txt('緊急','非常'),fault||trip,'#ff6b47']
+  ];
+  g.save();g.translate(x,y);
+  g.fillStyle=finish(g,0,h,'#b6c2b7','#536561','#293336','#141c1c');g.fillRect(0,0,w,h);
+  enamel(g,2,2,w-4,h-4,3,'#0b1212','#29322e');
+  const stride=(w-24)/lights.length;
+  for(let i=0;i<lights.length;i++){
+    const [label,on,tone]=lights[i],a=12+stride*i;
+    enamel(g,a,4,stride-2,h-8,2,finish(g,4,h-8,'#22302f','#121b1b','#1b2928'),'#3a4240');
+    if(on){
+      g.fillStyle=tone+(dim?'52':'3c');g.fillRect(a+1,5,stride-4,h-10);
+      g.fillStyle=tone;g.fillRect(a+4,h-7,stride-10,1.6);
+    }
+    ink(g,label,a+stride*.5-1,h*.5,Math.min(h*.416,11.7),on?tone:'#879694','center',700,stride-8);
+  }
+  for(const k of [7,w-7])bolt(g,k,h/2);
+  g.restore();
+}
+function dialGlass(g,q,dim){
+  const {x,y,r}=q;
+  g.save();g.beginPath();g.arc(x,y,r*.969,0,Math.PI*2);g.clip();
+  const sky=g.createLinearGradient(x-.4*r,y-r,x+.3*r,y+.47*r);
+  sky.addColorStop(0,dim?'#78c2e015':'#bdeaff44');
+  sky.addColorStop(.43,'#c8dddc0c');sky.addColorStop(.45,'#ffffff14');sky.addColorStop(.49,'#c9f4ea00');
+  sky.addColorStop(.89,'#01121c02');sky.addColorStop(1,'#17304111');
+  g.fillStyle=sky;g.fillRect(x-r,y-r,r*2,r*2);
+  g.strokeStyle='#eeeeda5e';g.lineWidth=.77;g.beginPath();g.arc(x,y,.951*r,3.71,4.79);g.stroke();
+  g.restore();
+}
 function writeDeskTexture(g){
   const {left,right,yDash,port,spd:s,bc:b,tims:m,lever:l}=LY;
   g.save();g.drawImage(panelCanvas,0,0,W,H);
   const dim=TOD==='night'||inTunnel();
   if(dim||TOD==='dusk'){g.fillStyle=dim?'#02122660':'#cf581013';g.fillRect(0,yDash,W,H-yDash);}
+  annunciator(g,dim);
   const kmh=v*3.6,limit=effLim(pos),over=kmh>limit+.5;
   g.strokeStyle='#fa775c';g.lineWidth=s.r*.049;g.beginPath();g.arc(s.x,s.y,s.r*.968,dialAngle(limit/120),dialAngle(1));g.stroke();
   sweep(g,s,kmh/120,'#ff8a58');
@@ -215,6 +277,7 @@ function writeDeskTexture(g){
     g.fillStyle=i?'#ffad6c':'#83e4be';g.fillRect(left+34,py-3,(m.x-left-84)*clamp(val/10,0,1),6);
     ink(g,val.toFixed(1),m.x-17,py,11,'#eff8fb','right');
   }
+  dialGlass(g,s,dim);if(!port)dialGlass(g,b,dim);
   liveTims(g,m);
   for(const q of CTRL.items){
     const {k,x,y,r}=q,hit=CTRL.press[k]>0;
@@ -225,6 +288,8 @@ function writeDeskTexture(g){
     if(active){g.shadowColor=k==='mic'?'#ff594b':col[0];g.shadowBlur=7;}
     disc(g,x,y+(hit?1:0),r*(hit?.89:1),finish(g,y-r,2*r,col[0],col[1],col[1]));g.shadowBlur=0;
     ink(g,label,x,y+1,r*.86,'#fff');
+    g.strokeStyle=hit?'#0d151977':'#f3fff68a';g.lineWidth=1.08;
+    g.beginPath();g.arc(x,y,r*.88,Math.PI*1.13,Math.PI*1.68);g.stroke();
     if(active)disc(g,x,y-r+2.5,1.7,k==='mic'?'#ff4b3a':'#fcffe1');
   }
   const yy=l.y+10+(l.h-20)*(notch+9)/14;

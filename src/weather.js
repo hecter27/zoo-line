@@ -46,7 +46,7 @@ function setWeather(w){ WX=w; setTOD(TOD); }
 function applyWeather(){ const rain=WX==='rain';
   if(rain){ paintSky(TOD==='night'?'night':'rain'); sun.intensity=SUN_BASE=TOD==='night'?0.2:0.55; hemiLight.intensity=TOD==='night'?0.3:1.05; hemiLight.color.copy(TOD==='night'?C(0x2a3446):C(0xb8c0c8));
     scene.fog.color.copy(TOD==='night'?C(0x10141a):C(0x9aa2aa)); scene.fog.near=25; scene.fog.far=TOD==='night'?300:380; renderer.toneMappingExposure=TOD==='night'?1.25:1.0; sunSpr.material.opacity=0; } }
-function drawRainGlass(g){ if(WX!=='rain') return; const {yTop,yDash}=LY, pw=W*(LY.port?0.075:0.055), wp=RAIN.wiper(), px=W*0.14, py=yDash-2, Lw=(yDash-yTop)*0.95;
+function drawRainGlass(g){ if(WX!=='rain') return; const yTop=LY.yTop,yDash=LY.indicators.y-4, pw=W*(LY.port?0.075:0.055), wp=RAIN.wiper(), px=W*0.14, py=yDash-2, Lw=(yDash-yTop)*0.95;
   const ang=-Math.PI*0.08-wp*Math.PI*0.72; g.save(); g.beginPath(); g.moveTo(pw,yTop); g.lineTo(W-pw,yTop); g.lineTo(W-pw*0.62,yDash); g.lineTo(pw*0.62,yDash); g.closePath(); g.clip();
   g.fillStyle='rgba(180,190,200,0.08)'; g.fillRect(0,yTop,W,yDash-yTop);
   RAIN.drops.forEach(d=>{ const x=pw+d.x*(W-2*pw), y=yTop+d.y*(yDash-yTop), dx=x-px, dy=y-py, a=Math.atan2(dy,dx);

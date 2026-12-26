@@ -31,7 +31,7 @@ const WAY=(()=>{
   const spring=new THREE.CatmullRomCurve3([
     [-.04,.004,-.055],[.012,.042,-.05],[.043,.028,-.024],[.01,.014,.002],[-.026,.053,.018],[.018,.048,.053],[.039,.019,.049]
   ].map(a=>new THREE.Vector3(...a)));
-  clip.geometry.dispose();clip.geometry=new THREE.TubeGeometry(spring,9,.011,4,false);
+  clip.geometry.dispose();clip.geometry=new THREE.TubeGeometry(spring,Q_LOW?7:9,.011,Q_LOW?3:4,false);
   clip.material.color.copy(C(0x5f4632));tiePlate.material.color.copy(C(0x483932));
   ground.material.map=SURFACES.grass_ground;
   SURFACES.grass_ground.repeat.set(380,(ROUTE_END+2200)/5);

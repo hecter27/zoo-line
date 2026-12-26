@@ -1,10 +1,10 @@
 // Local game texture library. All geometry is usable while the images stream.
 const SURFACES=(()=>{
   const loader=new THREE.TextureLoader(),tex={};
-  for(const key of ['coats','fauna','streets','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
-    const t=loader.load('assets/detail/'+key+'.webp?v=3.1');
+  for(const key of ['coats','fauna','portraits','streets','shopfronts','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
+    const t=loader.load('assets/detail/'+key+'.webp?v=3.2');
     t.encoding=THREE.sRGBEncoding;
-    const atlas=key==='coats'||key==='fauna'||key==='streets';
+    const atlas=['coats','fauna','portraits','streets','shopfronts'].includes(key);
     if(!atlas)t.wrapS=t.wrapT=THREE.RepeatWrapping;
     if(atlas&&!renderer.capabilities.isWebGL2){t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;}
     t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),Q_LOW?(key==='gray_rocks'?4:2):8);
@@ -29,7 +29,13 @@ const WILD=(()=>{
     tiger:[8,258,9,493,242,205,87,351,.39,0xb56c32,0xf2e8d8],
     lion:[9,261,14,488,232,174,82,315,.48,0xb67d43,0xe2c494],
     deer:[10,257,65,419,127,197,97,347,.66,0xac794d,0xe7cfae],
-    horse:[11,257,15,491,115,158,112,397,.68,0x965431,0x65402d]
+    horse:[11,257,15,491,115,158,112,397,.68,0x965431,0x65402d],
+    zebra:[12,259,6,506,193,147,155,411,.77,0xcfc7af,0x473f39],
+    giraffe:[13,255,4,479,184,135,165,320,.7,0xb9834f,0xe7c189],
+    kangaroo:[14,256,8,466,213,156,134,335,.58,0xac6840,0xe7c59b],
+    elephant:[15,258,4,504,241,202,178,370,.16,0x867d75,0x97887c],
+    hippo:[16,255,7,498,254,105,170,251,.64,0x826254,0xa57c6f],
+    penguin:[17,258,4,466,242,177,148,300,.29,0x1f1e23,0xeeeae4]
   };
   const cache=new Map(),sunlight={value:1};
   const material=new THREE.MeshStandardMaterial({map:SURFACES.coats,roughness:.93,morphTargets:true,vertexColors:true,side:THREE.DoubleSide,envMapIntensity:.16});
@@ -51,9 +57,11 @@ const WILD=(()=>{
   };
   const large=material.clone();
   large.map=SURFACES.fauna;large.onBeforeCompile=material.onBeforeCompile;
+  const extra=material.clone();
+  extra.map=SURFACES.portraits;extra.onBeforeCompile=material.onBeforeCompile;
   function sculpt(kind,hero){
     const [tile,mid,top,chin,wide,eye,sep,snout,reach,rust,cream]=data[kind];
-    const cell=tile%6, narrow=kind==='horse'||kind==='deer';
+    const cell=tile%6, narrow=kind==='horse'||kind==='deer'||tile===12||tile===13;
     const P=[],UV=[],I=[],coat=[],mask=[],target=[];
     const c1=C(rust),c2=C(cream),earC=C(kind==='cat'?0xcd9380:0x6a3926);
     const seg=hero?88:Q_LOW?24:36,rows=hero?62:Q_LOW?18:26;
@@ -70,14 +78,16 @@ const WILD=(()=>{
     }
     function point(u,t){
       const a=(u-.5)*Math.PI*2,sy=Math.cos(t*Math.PI),front=Math.cos(a);
-      const w=Math.pow(Math.sin(t*Math.PI),narrow?.62:.87)*(1+(narrow?.35:-.09)*sy+(kind==='rabbit'?.11:0));
+      const w=Math.pow(Math.sin(t*Math.PI),narrow?.6:tile===16?.53:.87)*
+        (1+(tile===13?.39:tile===12?.09:narrow?.35:tile===16?-.21:-.09)*sy+(kind==='rabbit'?.11:0));
       const y=.86*sy,x=Math.sin(a)*w;
       const py=(chin+top)*.5-sy*(chin-top)*.5;
-      const px=mid+x*wide+(snout>300&&kind==='shiba'?10*smooth((py-212)/85):0);
+      const width=tile===13?wide*(1-.24*smooth((py-145)/155)):wide;
+      const px=mid+x*width+(snout>300&&kind==='shiba'?10*smooth((py-212)/85):0);
       const dx=Math.abs(px-mid),dy=py-eye;
       const lid=Math.exp(-((dx-sep)**2/1350+dy*dy/910));
       const nose=Math.exp(-((dx/54)**2+((py-snout)/50)**2));
-      const muzzle=Math.exp(-1.06*((x/(kind==='fox'?.40:.49))**2+((py-snout-18)/106)**2)**1.42);
+      const muzzle=Math.exp(-1.06*((x/(tile===16?.86:kind==='fox'?.40:.49))**2+((py-snout-18)/(tile===16?187:106))**2)**1.42);
       const forehead=(py-eye+13)/70;
       let z=front*w*.828;
       if(front>0){
@@ -97,13 +107,14 @@ const WILD=(()=>{
     // Separate cupped pinnae. The front has a raised pale rim, the reverse
     // shares the guard coat and the dimensions follow the species.
     for(const side of [-1,1]){
-      const floppy=kind==='dog',long=kind==='rabbit',cat=kind==='cat';
-      const round=tile>=6&&tile<=9, deer=kind==='deer';
-      const len=round?.52:deer?.37:narrow?.51:floppy?1.32:long?1.23:cat?.63:hero?.94:.68;
+      if(tile===17||tile===15)continue;
+      const floppy=kind==='dog',long=kind==='rabbit'||kind==='kangaroo',cat=kind==='cat';
+      const round=(tile>=6&&tile<=9)||tile===16, deer=kind==='deer'||tile===13;
+      const len=tile===14?.89:tile===16?.45:round?.52:deer?.37:narrow?.51:floppy?1.32:kind==='rabbit'?1.63:long?1.23:cat?.63:hero?.94:.68;
       grid(hero?18:9,hero?16:9,(u,t)=>{
         const a=u*Math.PI*2,xx=Math.sin(a),front=Math.cos(a);
         const baseRound=hero?smooth((t+.07)*5.):1;
-        const r=round?.262*Math.sin(Math.PI*t)**.55:narrow?.19*Math.sin(Math.PI*t)**.6:floppy?.24*(.36+Math.sin(Math.PI*t)**.68):long?.18*Math.sin(Math.PI*t)**.65:.32*(1-t)**.61*baseRound;
+        const r=tile===16?.155*Math.sin(Math.PI*t)**.5:round?.262*Math.sin(Math.PI*t)**.55:narrow?.19*Math.sin(Math.PI*t)**.6:floppy?.24*(.36+Math.sin(Math.PI*t)**.68):long?.18*Math.sin(Math.PI*t)**.65:.32*(1-t)**.61*baseRound;
         const x=side*((floppy?.77:long?.32:hero?.73:.63)+t*(round?.11:deer?.77:long?.29:hero?.294:.23))+r*xx;
         const y=(floppy?.55:narrow?.57:round?.455:.39)+t*len*(floppy?-1:1);
         const z=.025+(floppy?.16:hero?.068:0)-.122*t+front*r*.60-.118*Math.max(0,front)**3*Math.sin(t*Math.PI);
@@ -111,6 +122,30 @@ const WILD=(()=>{
         const c=(kind==='panda'?C(0x191719):c1.clone()).lerp(earC,floppy?0:inner*.84).multiplyScalar(1+.24*Math.cos(6*a));
         const px=floppy?32+xx*24:kind==='shiba'?67+xx*51:48+xx*24;
         v(x,y,z,px,floppy?73+341*t:136-t*129,c,floppy?.61:kind==='shiba'?inner*.91:0);
+      });
+    }
+    // Anatomical extensions share the head's vertex buffer, UVs and pivot.
+    if(tile===13)for(const side of [-1,1]){
+      grid(8,8,(u,t)=>{
+        const a=u*Math.PI*2,r=.089+.074*Math.exp(-((t-.85)**2)/.011);
+        v(side*.385+.09*t*side+Math.sin(a)*r,.62+.73*t,.02+Math.cos(a)*r,0,0,c1.clone().multiplyScalar(t>.72?.36:.87),0);
+      });
+    }
+    if(tile===17)grid(9,6,(u,t)=>{
+      const a=u*Math.PI*2,r=.25*(1-t)**.77;
+      v(Math.sin(a)*r,-.19-t*.145+r*Math.cos(a)*.62,.76+t*.77,251,296,C(Math.cos(a)<-.09?0xe18529:0x4b4543),0,.35);
+    });
+    if(tile===15){
+      for(const side of [-1,1])grid(12,13,(u,t)=>{
+        const a=u*Math.PI*2,r=Math.sin(Math.PI*t)**.6;
+        const x=side*(1.03-.20*t+.64*r*Math.cos(a));
+        const z=.14*Math.sin(a)*r-.29*Math.abs(x)+.064*Math.sin(t*16.+a);
+        v(x,.76-1.77*t,z,254+102*Math.cos(a),105+225*t,c1.clone().multiplyScalar(.73+.14*Math.sin(t*8.+a)),.31);
+      });
+      grid(14,24,(u,t)=>{
+        const a=u*Math.PI*2,r=(.38-.263*Math.sqrt(t))*(1+.05*Math.sin(t*63.));
+        v(r*Math.sin(a)+.22*t*t,-.20-2.52*t+.18*t**6,.756+.45*t+.47*t**5+r*Math.cos(a),
+          254+124*Math.sin(a),269+220*t,c1.clone().multiplyScalar(.8+.22*Math.cos(t*36.)),.76);
       });
     }
     if(hero){
@@ -128,7 +163,7 @@ const WILD=(()=>{
     const g=new THREE.BufferGeometry();
     for(const [key,buf,size] of [['position',P,3],['uv',UV,2],['color',coat,3],['portraitData',mask,2]])g.setAttribute(key,new THREE.Float32BufferAttribute(buf,size));
     g.setIndex(I);g.computeVertexNormals();g.morphAttributes.position=[new THREE.Float32BufferAttribute(target,3)];
-    const m=new THREE.Mesh(g,tile>=6?large:material);m.castShadow=true;m.receiveShadow=true;m.name='liveFace';
+    const m=new THREE.Mesh(g,tile>=12?extra:tile>=6?large:material);m.castShadow=true;m.receiveShadow=true;m.name='liveFace';
     return m;
   }
   function head(kind,hero=false){

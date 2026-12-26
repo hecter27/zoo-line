@@ -101,6 +101,23 @@ const CAB=(()=>{
     g.fillStyle='#172729';g.font='bold 14px '+FONT_ZH;g.fillText('走行中 開扉厳禁',99,87);
     g.fillStyle='#242c2b';g.fillRect(810,40,120,28);g.fillStyle='#c7cabb';g.font='14px monospace';g.fillText('HH  E233-17',824,59);
   })});
+  // The printed working timetable is generated from the same station clock
+  // as the in-cab display. It is fixed to the left door, under the window.
+  const schedule=new THREE.MeshPhongMaterial({shininess:5,map:ctex(512,512,(g,w,h)=>{
+    g.fillStyle='#283336';g.fillRect(0,0,w,h);g.fillStyle='#e4dcc0';g.fillRect(10,10,w-20,h-20);
+    g.fillStyle='#203539';g.font='bold 30px '+FONT_ZH;g.fillText('環海線   1742M     運転時刻表',29,56);
+    g.fillStyle='#2a524c';g.fillRect(28,74,454,40);
+    g.fillStyle='#f5efdc';g.font='bold 23px '+FONT_ZH;g.fillText('駅 名                 着 時 刻          発 時 刻',43,102);
+    STATIONS.forEach((st,i)=>{
+      const yy=117+36*i;
+      if(i%2===0){g.fillStyle='#38615720';g.fillRect(28,yy,454,36);}
+      g.fillStyle='#203236';g.font='23px '+FONT_ZH;g.fillText(st.name,44,yy+27);
+      g.font='22px monospace';g.fillText(i?fmtClock(LEGS[i-1].arr,true):'   —',184,yy+27);
+      g.fillText(i<LEGS.length?fmtClock(LEGS[i].dep,true):'   —',342,yy+27);
+    });
+    for(const x of [28,161,319,480]){g.fillStyle='#47463994';g.fillRect(x,75,1.6,402);}
+    g.strokeStyle='#963923';g.lineWidth=4;g.beginPath();g.ellipse(327,52,30,21,.12,0,Math.PI*2);g.stroke();
+  })});
   function construct(){
     shell.traverse(q=>{if(q.geometry)q.geometry.dispose();if(q.material?.userData.unique){q.material.map.dispose();q.material.dispose();}});
     shell.clear();
@@ -137,6 +154,13 @@ const CAB=(()=>{
       box(a-s*.041,0,-1.16,.021,1.63,.062,0x252e30);
       box(a-s*.024,0,-1.145,.007,1.63,.009,0xa7a397);
       const bot=border-.081;
+      if(s<0){
+        const z=.125;
+        box(a+.062,bot-.195,z,.022,.333,.333,0x1c282a);
+        layers(new THREE.PlaneGeometry(.32,.32),schedule,[a+.075,bot-.195,z],[0,Math.PI/2,0]);
+        box(a+.079,bot-.043,z,.02,.03,.124,0x83847b);
+        box(a+.086,bot-.048,z,.013,.009,.131,0xc6c2b2);
+      }
       box(a,bot-.34,-.245,.063,.68,1.99,0x67706b);
       layers(new THREE.PlaneGeometry(1.98,.49),doorPaint,[a-s*.033,bot-.247,-.245],[0,-s*Math.PI/2,0]);
       for(const z of [-.65,.31]){
@@ -175,16 +199,34 @@ const CAB=(()=>{
       return layers(geo,face,[px(x+w*.5,z),py(y+h*.5,z),-z]);
     }
     surface(0,top,W,H-top,d);
+    const led=LY.indicators,zi=.898,mid=led.x+led.w*.5;
+    const bx=px(mid,zi),by=py(led.y+led.h/2,zi),lw=led.w*unit*zi,lh=led.h*unit*zi;
+    box(bx,by,-zi-.025,lw+.012,lh+.011,.045,0x243334);
+    box(bx,by+lh*.5+.005,-zi-.009,lw+.019,.008,.052,0x414f4e);
+    surface(led.x,led.y,led.w,led.h,zi);
+    // Bezel lips and fluted switch rings are baked with the fixed cabin.
+    const panel=LY.tims,zm=d-.032;
+    for(const s of [-1,1]){
+      const x=px(panel.x+panel.w/2+s*(panel.w/2+3.8),zm);
+      box(x,py(panel.y+panel.h/2,zm),-zm-.006,unit*zm*3.7,unit*zm*(panel.h+6),.016,0x333d3b);
+      for(const side of [-1,1]){
+        const k=py(panel.y+panel.h*.5+side*(panel.h*.5+3.1),zm);
+        pipe(x,k,-zm+.004,unit*zm*1.53,.006,0xa29d8f,Math.PI/2);
+      }
+    }
     surface(lever.x-4,lever.y-8,lever.w+8,lever.h+15,.845);
     box(px(lever.x+lever.w/2,.855),py(lever.y+lever.h/2,.855),-.862,(lever.w+5)*unit*.854,(lever.h+12)*unit*.854,.031,0x262f30);
     const q=LY.tims;surface(q.x-4,q.y-4,q.w+8,q.h+8,d-.026);
     box(px(q.x+q.w/2,d-.026),py(q.y+q.h/2,d-.026),-d+.012,unit*d*(q.w+7),unit*d*(q.h+8),.026,0x141b1a);
     for(const dial of LY.port?[LY.spd]:[LY.spd,LY.bc]){
       const r=dial.r*unit*(d-.012);
+      bake(new THREE.TorusGeometry(r*1.012,r*.025,6,44),0x232928,px(dial.x,d-.012),py(dial.y,d-.012),-d+.014);
+      bake(new THREE.TorusGeometry(r*1.084,r*.021,6,44),0xc1b69f,px(dial.x,d-.012),py(dial.y,d-.012),-d+.012);
       bake(new THREE.TorusGeometry(r*1.055,r*.044,7,48),0x8c9088,px(dial.x,d-.012),py(dial.y,d-.012),-d+.012);
     }
     for(const {x,y,r} of CTRL.items){
       const z=.921;
+      bake(new THREE.TorusGeometry(unit*z*(r+2.6),unit*z*.73,4,24),0xaba697,px(x,z),py(y,z),-z-.002);
       pipe(px(x,z),py(y,z),-z-.011,unit*z*(r+2.2),.021,0x77766d,Math.PI/2);
       const geo=new THREE.CircleGeometry((r+2.15)*unit*z,28),uv=geo.attributes.uv;
       for(let i=0;i<uv.count;i++)uv.setXY(i,(x+(uv.getX(i)-.5)*(r+2.15)*2)/W,1-(y-offsetY+(.5-uv.getY(i))*(r+2.15)*2)/(H-offsetY));
@@ -249,7 +291,7 @@ const CAB=(()=>{
   }
   // Route batches start behind us. Only submit their first range to the
   // 128-pixel mirror, leaving foreground wheels, ties and fasteners out.
-  const hiddenInMirror=[clip,tiePlate,jointBolt,jointBar,leafCards,contact];
+  const hiddenInMirror=[clip,tiePlate,jointBolt,jointBar,contact];
   function setRearPass(on){
     for(const x of routeBatches){
       if(on){x.normalCount=x.m.count;x.m.count=x.rearCount||0;}
@@ -278,7 +320,7 @@ const CAB=(()=>{
   const axis=new THREE.Vector3(0,1,0),shaft=new THREE.Vector3();
   function render(now){
     if(!enabled())return;
-    const first=!stamp,dim=TOD==='night'||inTunnel(),signature=[leg,notch,doorOpen,CTRL.cruise,CTRL.mic,CTRL.high,CTRL.wiper,!!hornT,dim].join(',');
+    const first=!stamp,dim=TOD==='night'||inTunnel(),signature=[leg,notch,doorOpen,CTRL.cruise,CTRL.mic,CTRL.high,CTRL.wiper,!!hornT,dim,atsTrip,SHIFT.fault,atsWarned].join(',');
     if(first||Math.abs(y)<1.17&&(signature!==stamp||now-lastTexture>=(Q_LOW?65:28))){
       stamp=signature;lastTexture=now;
       pen.setTransform(screen.width/W,0,0,screen.height/(H-offsetY),0,-offsetY*screen.height/(H-offsetY));
@@ -293,7 +335,8 @@ const CAB=(()=>{
     shaft.copy(grip.position).multiplyScalar(.854/.77-1);
     rod.position.copy(grip.position).addScaledVector(shaft,.5);
     rod.scale.y=shaft.length();rod.quaternion.setFromUnitVectors(axis,shaft.normalize());
-    mainL.intensity=dim?.31:TOD==='dusk'?.74:1.28;
+    const passing=1-.22*Math.pow(Math.max(0,Math.cos((pos-13)*Math.PI/25)),18);
+    mainL.intensity=dim?.31:TOD==='dusk'?.74:1.28*passing;
     mainL.color.setHex(TOD==='dusk'?0xffbc7a:dim?0x8eaec9:0xfff6e9);
     fill.intensity=dim?.6:1.11;
     const before={...renderer.info.render};renderer.clearDepth();renderer.render(interior,eye);

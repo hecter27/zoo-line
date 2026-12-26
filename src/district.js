@@ -45,6 +45,23 @@
     queue.push([b.s,b.lat,0,b.rot,-b.side*(b.hw+x),y,z,w,h,d,0,b.side*tilt,color]);
   }
   const open=b=>b.front&&!THEME.zoneAt(b.s)&&!inSea(b.s)&&!inRiver(b.s)&&!nearXing(b.s);
+  // Paved setbacks bridge the curb and the buildings on both sides.
+  // All plots share one draw and reuse the pavement map from the track.
+  const lots=[];
+  for(let s=-50;s<ROUTE_END+80;s+=12){
+    if(THEME.zoneAt(s)||inSea(s)||inRiver(s))continue;
+    for(const side of [-1,1])lots.push([s,side]);
+  }
+  const slab=new THREE.PlaneGeometry(18,12.85,6,1).rotateX(-Math.PI/2);
+  const colors=[],uv=slab.attributes.uv;
+  for(let i=0;i<uv.count;i++){
+    const a=[.88,.74,.37,.43,.57,.52,.58][i%7];
+    colors.push(a,a,a);uv.setXY(i,uv.getX(i)*8,uv.getY(i)*6);
+  }
+  slab.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  const lotsMesh=IM(slab,lam(0xbab5ac,{map:SURFACES.concrete_pavement_02,vertexColors:true}),lots.length,false,true);
+  lots.forEach(([s,side],i)=>place(lotsMesh,i,s,side<0?-29.87:39.87,.058+.003*(i%4),1,1,1,side<0?Math.PI:0));
+  lotsMesh.userData.range=Q_LOW?194:330;
   for(const list of housePlan)for(const b of list){
     if(!open(b))continue;
     const v=P(b.s,b.lat,0),seed=v.x*.134+v.z*.372,k=seed-Math.floor(seed);
@@ -96,21 +113,103 @@
     const o=IM(geo,mat,queue.length,false,true);o.userData.range=range;
     queue.forEach((p,i)=>{const color=p.pop();placeL(o,i,...p);o.setColorAt(i,C(color));});
   }
-  stream(items,new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?136:220);
-  stream(foliage,new THREE.IcosahedronGeometry(1,0),lam(0xffffff),96);
-  // Recessed shop fronts with timber frames or a green florist awning.
-  const storefront=new THREE.PlaneGeometry().rotateY(Math.PI/2),uv=storefront.attributes.uv;
-  for(let i=0;i<uv.count;i++)uv.setXY(i,.014+uv.getX(i)*.472,.006+uv.getY(i)*.284);
-  const retail=IM(storefront,lam(0xffffff,{map:SURFACES.streets}),shops.length,false,true);
-  retail.userData.range=Q_LOW?160:260;
-  shops.forEach((b,i)=>{
-    const yaw=rotY(b.s)+b.rot;
-    P(b.s,b.lat,1.78,dummy.position);
-    dummy.position.x-=b.side*Math.cos(yaw)*(b.hw+.267);dummy.position.z+=b.side*Math.sin(yaw)*(b.hw+.267);
-    dummy.rotation.set(0,yaw+(b.side>0?Math.PI:0),0);dummy.scale.set(1,3.51,b.dd*.961);
-    dummy.updateMatrix();retail.setMatrixAt(i,dummy.matrix);
-    retail.setColorAt(i,C([0xffe5b5,0xe5eef6,0xf2dfcc,0xe0e8ca][i%4]));
+  // Subdivide long shop rows into proper storefronts. Coordinates of each
+  // storefront are in the parent building's frame, including on curves.
+  const groups=[[],[],[],[]],cloth=[0xd9cab0,0x262d47,0x678ba3,0x80333a];
+  for(const b of shops){
+    const count=Math.max(1,Math.round(b.dd/4.9)),span=b.dd/count;
+    const type=Math.floor(b.c*4);
+    for(let j=0;j<count;j++){
+      const k=(type+j)%4,d=span*.971,z=(j-(count-1)/2)*span;
+      groups[k].push({b,z,d});
+      part(b,.27,1.78,z-d*.506,.24,3.55,.106,0x372d26);
+      part(b,.72,.095,z,1.05,.19,d,0x888278);
+      part(b,.86,3.027,z,1.248,.083,d-.043,cloth[k],.18);
+      part(b,1.433,2.838,z,.071,.206,d-.034,cloth[k]);
+      for(const side of [-1,1]){
+        const l=z+side*(d*.5-.11);
+        part(b,.64,2.89,l,.87,.044,.048,0x312d2b,-.382);
+      }
+      if(k===1){
+        part(b,.704,2.56,z+d*.365,.048,.707,.046,0x332a24);
+        part(b,.704,2.256,z+d*.365,.216,.343,.202,0xc63d27,0,foliage);
+      }
+      if(j===0){
+        part(b,.62,.322,z-d*.407,.47,.592,.544,0x87543d);
+        part(b,.62,.815,z-d*.407,.377,.437,.348,0x486037,0,foliage);
+        part(b,.637,1.15,z-d*.395,.228,.26,.284,0x637f3e,0,foliage);
+      }
+    }
+  }
+  for(let k=0;k<4;k++){
+    const rows=groups[k];if(!rows.length)continue;
+    const geo=new THREE.PlaneGeometry().rotateY(Math.PI/2),uv=geo.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,(k%2)*.5+.007+uv.getX(i)*.486,(k<2?.5:0)+.032+uv.getY(i)*.463);
+    const m=lam(0xffffff,{map:SURFACES.shopfronts,emissiveMap:SURFACES.shopfronts,emissive:C(0xffd3a0),emissiveIntensity:.5});
+    m.onBeforeCompile=shader=>{
+      shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+        #include <emissivemap_fragment>
+        float warmth=smoothstep(.015,.236,diffuseColor.r-.47*diffuseColor.b);
+        float panelY=fract(vUv.y*2.);
+        totalEmissiveRadiance*=.17+1.65*warmth*smoothstep(.15,.28,panelY)*(1.-smoothstep(.62,.8,panelY));
+      `);
+    };
+    const retail=IM(geo,m,rows.length,false,true);
+    retail.userData.range=Q_LOW?160:260;
+    rows.forEach(({b,z,d},i)=>{
+      const yaw=rotY(b.s)+b.rot,c=Math.cos(yaw),sn=Math.sin(yaw),x=-b.side*(b.hw+.286);
+      P(b.s,b.lat,1.832,dummy.position);
+      dummy.position.x+=x*c+z*sn;dummy.position.z+=-x*sn+z*c;
+      dummy.rotation.set(0,yaw+(b.side>0?Math.PI:0),0);dummy.scale.set(1,3.358,d);
+      dummy.updateMatrix();retail.setMatrixAt(i,dummy.matrix);
+    });
+  }
+  // Bus shelters along the service road. Route boards stand perpendicular
+  // to the pavement so the station remains readable from the train.
+  const stops=[];
+  for(const [i,st] of STATIONS.entries()){
+    const s=st.s+32.6;
+    if(THEME.zoneAt(s)||inSea(s))continue;
+    const b={s,lat:ROADS[1]+5.72,side:1,hw:0,rot:0};
+    for(const z of [-2.28,2.28]){
+      part(b,.07,1.45,z,.087,2.84,.094,0x253938);
+      part(b,.72,2.754,z,1.48,.066,.09,0x283433);
+      part(b,.73,2.55,z,1.47,.061,.066,0x46544f,-.273);
+    }
+    part(b,.723,2.856,0,1.86,.1,4.94,0x889492,.04);
+    part(b,1.62,2.798,0,.083,.196,4.966,0x155c52);
+    part(b,.11,.676,0,.08,1.08,4.53,0x627a77);
+    for(const y of [1.21,2.136])part(b,.129,y,0,.088,.065,4.54,0x273e40);
+    for(const z of [-1.5,1.5])part(b,.13,1.522,z,.071,2.45,.063,0x273e40);
+    part(b,.153,1.683,-1.86,.083,1.14,.713,0x283d41);
+    part(b,.202,1.683,-1.86,.012,1.068,.653,0xece6cb);
+    part(b,.213,2.11,-1.86,.015,.145,.612,0x188077);
+    for(let j=0;j<10;j++)part(b,.213,1.26+.074*j,-1.86,.016,.021,j%3?.56:.399,j%3?0x394d53:0xb55632);
+    for(const y of [.78,.89,1])part(b,.281,y,0,.083,.088,2.9,0x72482b);
+    for(const z of [-1.23,1.23])part(b,.439,.329,z,.31,.59,.067,0x333939);
+    part(b,.45,.635,0,.54,.089,2.89,0x855c3c);
+    stops.push({b,i});
+  }
+  const boardTex=ctex(512,1024,g=>{
+    for(const [i,st] of STATIONS.entries()){
+      g.save();g.translate(0,102*i);
+      g.fillStyle='#f4eed8';g.fillRect(0,0,512,102);
+      g.fillStyle='#087664';g.fillRect(0,0,102,102);
+      g.fillStyle='#ffffea';g.font='bold 49px sans-serif';g.fillText('12',23,70);
+      g.fillStyle='#152c2f';g.font='bold 47px '+FONT_ZH;g.fillText(st.name+'駅前',122,55);
+      g.font='24px sans-serif';g.fillText(st.rom.toUpperCase()+'  STATION',126,86);
+      g.restore();
+    }
   });
+  const boardMat=new THREE.MeshBasicMaterial({map:boardTex});
+  boardMat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <uv_vertex>',`
+    #include <uv_vertex>
+    vUv.y=1.-(floor(instanceColor.r*10.+.5)*102.+4.+(1.-uv.y)*94.)/1024.;
+  `).replace('#include <color_vertex>', '#include <color_vertex>\nvColor=vec3(1.);');};
+  const boards=IM(new THREE.PlaneGeometry(2.37,.463).rotateY(-Math.PI/2),boardMat,stops.length,false,false);
+  stops.forEach(({b,i},j)=>{place(boards,j,b.s,b.lat-1.68,2.6);boards.setColorAt(j,new THREE.Color(i/10,1,1));});
+  stream(items,new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?135:220);
+  stream(foliage,new THREE.IcosahedronGeometry(1,1),lam(0xffffff),96);
 })();
 
 // One baked city bus body plus batched spinning wheels and destination signs.
