@@ -67,7 +67,8 @@ function updateWorld(){
     camera.projectionMatrix.elements[9]=LY.port?-.19:-.347;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
-  stationRoots.forEach((g,k)=>{const d=STATIONS[k].s+camera.position.z;g.visible=d>-150&&d<(Q_LOW?560:830);});
+  stationRoots.forEach((g,k)=>{const d=STATIONS[k].s+camera.position.z;g.visible=d>-150&&d<(Q_LOW?515:830);
+    if(g.visible)g.userData.fixtures.visible=d<PLAT_BACK+(Q_LOW?115:236);});
   WAY.update();shadows();selectBatches();
 }
 let fpsStart=0,frames=0,slow=0,fast=0,thermal=0;
@@ -121,6 +122,15 @@ const stationRoots=stationPieces.map((list,i)=>{
     });
     group.add(im);
   }
+  // Keep the roofs and platform silhouettes but skip small signs and
+  // fittings until the train approaches the near end of the station.
+  const fixtures=new THREE.Group();
+  for(const o of [...group.children]){
+    if(!o.isMesh||o.isInstancedMesh)continue;
+    if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();
+    if(o.geometry.boundingSphere.radius*o.scale.length()<5)fixtures.add(o);
+  }
+  group.userData.fixtures=fixtures;group.add(fixtures);
   list.length=0;group.updateMatrixWorld(true);
   group.traverse(o=>{if(o.isMesh)o.matrixAutoUpdate=false;});
   return group;
@@ -241,6 +251,7 @@ function plantWindbreaks(){
   set(new THREE.BoxGeometry(),lam(0x584535),bark);
 }
 plantWindbreaks();
+placeParkedScooters();
 prepareBatches();
 // Three r128 normally recalculates all subtree matrices, even for hidden trains
 // and crowds. These groups are positioned explicitly before becoming visible.

@@ -14,7 +14,10 @@ const STATIONS = [
   { name:'月見台', rom:'Tsukimidai', s:14500 },
   { name:'燈野', rom:'Tōno',       s:16400 },
 ];
-const PLAT_BACK=135, PLAT_FWD=15, Y_RT=0.60, PLAT_Y=1.66;
+// These dimensions drive the rolling stock, the station gates and the sound cues.
+const CAR_N=8,CAR_L=19.5,CAR_W=2.95,CAR_PITCH=CAR_L+.6,TRAIN_LEN=CAR_PITCH*(CAR_N-1)+CAR_L;
+const DOOR_F=[.13,.38,.62,.87],DOOR_HALF=.666;
+const PLAT_BACK=Math.ceil(TRAIN_LEN)+13, PLAT_FWD=15, Y_RT=0.60, PLAT_Y=1.66;
 const ROUTE_END = STATIONS[STATIONS.length-1].s + 520;
 const DWELL = 40;
 const smooth = x => x<=0?0 : x>=1?1 : x*x*(3-2*x);
@@ -224,7 +227,7 @@ function updatePools(pos){
   const uB=Math.floor((pos-30)/UP_D);
   if(pooled('u',uB)){ let o=0; const a=new THREE.Vector3(), b=new THREE.Vector3();
     for(let i=0;i<UP_N;i++){ const s=(uB+i)*UP_D,skip=inSea(s)||THEME.killTraffic(s),yy=skip?-40:0;
-      [[-11.8,0],[12.8,1]].forEach(([lat,j])=>{ place(upole,i*2+j,s,lat,4.75+yy); place(uarm,i*2+j,s,lat,8.9+yy);
+      [[ROADS[0]+3.88,0],[ROADS[1]-3.88,1]].forEach(([lat,j])=>{ place(upole,i*2+j,s,lat,4.75+yy); place(uarm,i*2+j,s,lat,8.9+yy);
         place(trans,i*2+j,s,lat+(j?-0.35:0.35),7.4+yy,1,(i%3===0)?1:0.001,1);
         if(!skip&&i<UP_N-1&&!inSea(s+UP_D)&&!THEME.killTraffic(s+UP_D)) for(const dl of [-0.7,0,0.7]) for(let q=0;q<8;q++){ const s0=s+UP_D*q/8, s1=s+UP_D*(q+1)/8, sg=x=>0.55*Math.sin((x-s)/UP_D*Math.PI);
           P(s0,lat+dl,8.9-sg(s0),a); P(s1,lat+dl,8.9-sg(s1),b); swPos.set([a.x,a.y,a.z,b.x,b.y,b.z],o); o+=6; } }); }

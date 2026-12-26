@@ -7,19 +7,23 @@ const people=[], PLAT=[];
 STATIONS.forEach((st,i)=>{ for(const side of [-1,1]){
   const edge=side<0?-1.72:5.72, wdt=side<0?6.4:5.4, zS=-(st.s+PLAT_FWD), zE=-(st.s-PLAT_BACK), zc=(zS+zE)/2, L=zE-zS, roofL=L*0.74, rz=zc-L*0.05;
   const stairZ=rz+roofL*0.35, benches=[]; for(let z=zS+25; z<zE-8; z+=24) benches.push(z);
-  const doors=[]; if(side<0) for(let c=0;c<6;c++) for(const f of [0.13,0.38,0.62,0.87]) doors.push(-(st.s-(c*20.1+f*19.5)));
+  const doors=[]; if(side<0) for(let c=0;c<CAR_N;c++) for(const f of DOOR_F) doors.push(-(st.s-(c*CAR_PITCH+f*CAR_L)));
   PLAT.push({st:i,side,edge,wdt,stairZ,doors});
   const add=(role,x,z,extra)=>{ const q=Object.assign({st:i,side,edge,role,x,z,x0:x,z0:z,face:side<0?-Math.PI/2:Math.PI/2,sc:0.9+rnd()*0.18,ph:rnd()*20,
     mode:role==='alight'?'hidden':'idle',spd:1.1+rnd()*0.35,stairZ,dir:rnd()<0.5?1:-1,range:6+rnd()*14,pause:0,qi:0,doorZ:0,delay:0},extra||{}); q.face0=q.face; people.push(q); return q; };
   const nWait=side<0?48:28, nWalk=side<0?2:1, nChat=side<0?3:2;
-  for(let k=0;k<nWait;k++) add('wait',edge+side*(0.95+rnd()*1.9),-(st.s-4-Math.pow(rnd(),1.7)*(PLAT_BACK-18)));
-  for(let k=0;k<(side<0?60:30);k++) add('wait',edge+side*(0.95+rnd()*2.9),-(st.s-4-Math.pow(rnd(),1.3)*(PLAT_BACK-12)),{rush:true});
+  for(let k=0;k<nWait;k++) add('wait',edge+side*(0.95+rnd()*1.9),-(st.s-4-(side<0?(k+rnd())/nWait:Math.pow(rnd(),1.7))*(PLAT_BACK-18)));
+  for(let k=0;k<(side<0?60:30);k++) add('wait',edge+side*(0.95+rnd()*2.9),-(st.s-4-(side<0?(k+rnd())/60:Math.pow(rnd(),1.3))*(PLAT_BACK-12)),{rush:true});
   for(let k=0;k<nWalk;k++) add('walk',edge+side*(2.0+rnd()*2.2),-(st.s-15-rnd()*(PLAT_BACK-30)));
   for(let k=0;k<nChat;k++){ const z=-(st.s-20-rnd()*(PLAT_BACK-40)), x=edge+side*(2.6+rnd()*1.4);
     const a1=add('chat',x,z-0.45,{face:0}), a2=add('chat',x,z+0.45,{face:Math.PI}); a1.face0=0; a2.face0=Math.PI; }
   benches.slice(0,side<0?3:2).forEach(bz=>{ if(rnd()<0.8) add('sit',edge+side*3.33,bz+(rnd()-0.5)*1.4); });
   if(side<0){ for(let k=0;k<10;k++) add('alight',edge,0); add('staff',edge+side*2.7,-(st.s+5)); }
 } });
+// Each stop has its own contiguous population. The approach and replay
+// only need to animate the station at the camera.
+const crowdsAt=STATIONS.map(()=>[]);
+people.forEach((p,i)=>{p.id=i;crowdsAt[p.st].push(p);});
 const doorMarks=[]; PLAT.forEach(q=>q.doors.forEach(dz=>doorMarks.push({x:q.edge+q.side*1.15,z:dz})));
 const dmG=new THREE.BoxGeometry(0.95,0.012,0.1), dmM=lam(0x1f9a78), dm=add(new THREE.InstancedMesh(dmG,dmM,doorMarks.length*2),false,true);
 const dtM=lam(0xf2f2ee), dt3=add(new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16,0.16,0.012,3),dtM,doorMarks.length),false,true);
@@ -28,7 +32,7 @@ doorMarks.forEach((d,i)=>{ for(const e of [0,1]){ dummy.position.set(d.x,PLAT_Y+
 // platform screen doors (可動式ホーム柵): low grey barriers with gates at every car door
 const HD=[], HG=[]; let hdOpen=0;
 STATIONS.forEach((st,i)=>{ for(const side of [-1,1]){ const edge=side<0?-1.72:5.72, x=edge+side*0.5; let ops=[];
-  if(side<0) ops=PLAT.find(q=>q.st===i&&q.side<0).doors.slice(); else for(let c=0;c<6;c++) for(const f of [0.13,0.38,0.62,0.87]) ops.push(-(st.s-PLAT_BACK+6+c*20.1+f*19.5));
+  if(side<0) ops=PLAT.find(q=>q.st===i&&q.side<0).doors.slice(); else for(let c=0;c<CAR_N;c++) for(const f of DOOR_F) ops.push(-(st.s-PLAT_BACK+6+c*CAR_PITCH+f*CAR_L));
   ops.sort((a,b)=>a-b); const zS=-(st.s+PLAT_FWD)+2, zE=-(st.s-PLAT_BACK)-1.5, OW=2.0; let z=zS;
   const h0=HD.length; ops.forEach(oz=>{ if(oz-OW/2<zS||oz+OW/2>zE) return; if(oz-OW/2-z>0.3) HD.push({x,z0:z,z1:oz-OW/2}); HG.push({x,oz,st:i,side}); z=oz+OW/2; }); if(zE-z>0.3) HD.push({x,z0:z,z1:zE});
   if(side<0){ const cz=-(st.s-0.75), g=0.5; for(let k=HD.length-1;k>=h0;k--){ const q=HD[k]; if(q.z0<cz-g&&q.z1>cz+g){ HD.splice(k,1,{x,z0:q.z0,z1:cz-g},{x,z0:cz+g,z1:q.z1}); } } } } });
@@ -41,20 +45,20 @@ function placeGates(k,open,index=k){ const q=HG[k]; for(const e of [-1,1]){ cons
 let gateCenter=-1e6,gateTarget=-1;
 function updateScreenDoors(dt){
   const st=state==='boarding'?leg:leg+1;
-  const want=(state==='boarding'||state==='stopped')&&doorOpen?1:0;
+  const want=(state==='boarding'||state==='stopped'||state==='finale')&&doorOpen?1:0;
   if(gateTarget===st&&hdOpen===want&&Math.abs(pos-gateCenter)<24)return;
   if(gateTarget!==st)hdOpen=0;
   gateTarget=st;gateCenter=pos;
-  hdOpen+=(want-hdOpen)*Math.min(1,dt*2.8);
+  hdOpen=clamp(hdOpen+(want?dt:-dt)/.86,0,1);
   if(Math.abs(hdOpen-want)<.002)hdOpen=want;
   let n=0;
-  HG.forEach((q,k)=>{if(Math.abs(STATIONS[q.st].s-pos)<535)placeGates(k,q.st===st&&q.side<0?hdOpen:0,n++);});
+  HG.forEach((q,k)=>{if(Math.abs(STATIONS[q.st].s-pos)<535)placeGates(k,q.st===st&&q.side<0?smooth(hdOpen):0,n++);});
   hdGate.count=hdGlass.count=n*2; hdGate.instanceMatrix.needsUpdate=true; hdGlass.instanceMatrix.needsUpdate=true;
 }
 const platCrowd=new Crowd();
 people.forEach((p,i)=>{ p.st2=platCrowd.style(i,p.role==='staff'?'staff':false); p.st2.sit=p.role==='sit'; p.st2.gest=p.role==='chat'&&rnd()<0.7; if(p.role==='sit') p.st2.para=false; });
-function moveTo(p,tx,tz,dt,spd){ const dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz); if(d<0.06) return true;
-  const st=Math.min(d,dt*spd); p.x+=dx/d*st; p.z+=dz/d*st; p.face=Math.atan2(-dx,-dz); return false; }
+function moveTo(p,tx,tz,dt,spd){ const dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz); if(d<.001){ p.x=tx;p.z=tz;return true; }
+  const st=Math.min(d,dt*spd); p.x+=dx/d*st; p.z+=dz/d*st; p.face=Math.atan2(-dx,-dz); return st===d; }
 function faceToward(p,tx,tz,dt){ const want=Math.atan2(-(tx-p.x),-(tz-p.z)); let d=want-p.face; d=Math.atan2(Math.sin(d),Math.cos(d)); p.face+=d*Math.min(1,dt*2.5); }
 // ── close-up stand-ins: during the platform scenes the ~30 people nearest the camera are drawn with the refined figures ──
 const HERO_VC=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.72,side:THREE.DoubleSide});
@@ -67,39 +71,30 @@ function compactFigure(root){ root.updateMatrixWorld(true); const by=new Map();
     const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); G.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
     const m=new THREE.Mesh(G,HERO_VC); m.castShadow=false; m.receiveShadow=true; parent.add(m); });
   return root; }
+const platformLook=new THREE.Vector3();
 let stopClock=-1;
 function drawPeople(dt){
-  const lg=L(), destK=lg.to===STATIONS[leg+1]?leg+1:-1, remain=lg.stopS-pos, arriving=state==='run'&&remain<260&&remain>-5;
-  if(state==='stopped'&&doorsGo) stopClock+=dt; else stopClock=-1; updateScreenDoors(dt);
+  const lg=L(), destK=lg.to===STATIONS[leg+1]?leg+1:-1, remain=lg.stopS-pos, arriving=state==='run'&&remain<380&&remain>-5;
+  updateScreenDoors(dt);
+  EXCHANGE.tick(dt,arriving);
   START_SIG.forEach(q=>{ const red=state==='stopped'&&q.k===leg+1; q.lr.material.color.copy(red?C(0xff3020):C(0x331111)); q.lg.material.color.copy(red?C(0x113322):C(0x40ff90));
     q.gw.material.color.copy(red?C(0xff3020):C(0x40ff90)); q.gw.position.set(0,red?0.22:-0.22,0.18); });
-  people.forEach((p,i)=>{ const near=Math.abs(-p.z-pos)<320; if(!near) return; p.drawn=true; p.ph+=dt;
+  const k=remain<540?leg+1:leg;
+  if(Math.abs(STATIONS[k].s-pos)>540)return;
+  const focus=k===destK&&(replayS!=null||(arriving&&remain<200));
+  if(focus)P(replayS??pos,replayS!=null?0:-.4,2,platformLook);
+  crowdsAt[k].forEach(p=>{ const i=p.id,near=Math.abs(-p.z-pos)<320; if(!near) return; p.drawn=true; p.ph+=dt;
     let moving=false; const here=p.st===destK;
     if(p.rush&&!RUSH){ platCrowd.hide(i); return; }
     if(p.mode==='hidden'||p.mode==='gone'){ platCrowd.hide(i); return; }
     if(p.role==='walk'&&p.mode==='idle'){ if(p.pause>0) p.pause-=dt; else { const tz=p.z0+p.dir*p.range; if(moveTo(p,p.x0,tz,dt,p.spd*0.85)){ p.dir*=-1; p.pause=1+rnd()*4; } else moving=true; } }
-    if(p.role==='wait'&&p.mode==='idle'&&here&&p.side<0&&arriving){ const P0=PLAT.find(q=>q.st===p.st&&q.side<0);
-      let best=null,bd=1e9; P0.doors.forEach(dz=>{ const d=Math.abs(dz-p.z); if(d<bd){ bd=d; best=dz; } });
-      if(best!=null&&bd<14){ P0.q=P0.q||{}; const n=P0.q[best]=(P0.q[best]||0)+1; p.qi=n-1; p.doorZ=best; p.mode='toQueue'; } }
-    if(p.mode==='toQueue'){ const row=Math.floor(p.qi/2), tx=p.edge+p.side*(1.05+row*1.5), tz=p.doorZ+(p.qi%2?1.0:-1.0); if(moveTo(p,tx,tz,dt,1.25)){ p.mode='queue'; p.face=p.side<0?-Math.PI/2:Math.PI/2; } else moving=true; }
     if(p.role==='staff'){ p.st2.gest=(arriving&&here)||(replayS!=null&&here); }
     if(p.mode==='queue'||(p.mode==='idle'&&(p.role==='wait'||p.role==='staff'))){
-      if(replayS!=null&&here){ const hp=P(replayS,0,2,new THREE.Vector3()); faceToward(p,hp.x,hp.z,dt); }
-      else if(arriving&&here&&remain<200){ const cam=P(pos,-0.4,2,new THREE.Vector3()); faceToward(p,cam.x,cam.z,dt); }
+      if(focus)faceToward(p,platformLook.x,platformLook.z,dt);
       else if(p.mode==='queue'){ faceToward(p,p.edge-p.side*3,p.z,dt); }
       else { p.face+=(p.face0+0.35*Math.sin(p.ph*0.13+i)-p.face)*Math.min(1,dt*0.8); } }
-    if(here&&stopClock>=0){
-      if(p.role==='alight'&&p.mode==='hidden'){}
-      if(p.mode==='queue'&&stopClock>3.2+p.qi*0.8){ p.mode='board'; }
-      if(p.mode==='board'){ moving=true; if(moveTo(p,p.edge-p.side*0.55,p.z,dt,1.1)){ p.mode='gone'; platCrowd.hide(i); return; } }
-      if(p.mode==='alight'){ moving=true; if(moveTo(p,p.edge+p.side*2.4,p.z,dt,1.3)) p.mode='leave'; }
-      if(p.mode==='leave'){ moving=true; if(moveTo(p,p.edge+p.side*2.6,p.stairZ,dt,1.35)){ p.mode='gone'; platCrowd.hide(i); return; } } }
-  }); }
-function boardAt(k){ const P0=PLAT.find(q=>q.st===k&&q.side<0); if(!P0) return; let n=0;
-  people.forEach(p=>{ if(p.st===k&&p.role==='alight'&&p.mode==='hidden'&&n<10){ const dz=P0.doors[Math.floor(rnd()*Math.min(8,P0.doors.length))];
-    p.x=p.edge-p.side*0.5; p.z=dz+(rnd()-0.5)*0.5; p.face=p.side<0?Math.PI/2:-Math.PI/2; p.mode='hidden';
-    setTimeout(()=>{ if(p.mode==='hidden') p.mode='alight'; },1000+n*380); n++; } });
-  people.forEach(p=>{ if(p.st===k&&p.side<0&&p.role==='wait'&&p.mode==='idle'&&Math.abs(-p.z-STATIONS[k].s+60)<62&&rnd()<0.5){ p.mode='toQueue'; p.qi=6; p.doorZ=P0.doors[Math.floor(rnd()*P0.doors.length)]; } }); }
+  });
+}
 // ═══════════════════════════════════════════════════════════════
 // RIVER & TRUSS BRIDGE, BLOCK SIGNALS, ATS COILS, TURNOUTS
 // ═══════════════════════════════════════════════════════════════
@@ -227,7 +222,7 @@ function updateEvents(prev,dt){ const lg=L(), kmh=v*3.6, now=performance.now();
 // ═══════════════════════════════════════════════════════════════
 // ONCOMING TRAIN
 // ═══════════════════════════════════════════════════════════════
-const CAR_L=19.5, CAR_W=2.95;
+
 // Japanese EMUs: a commuter set in the E233 manner, and a limited express
 const TRAIN_TYPES={
   local:{ body:['#d4d8dc','#eef0f2','#b4b9be'], band:'#1f9a78', band2:'#16614c', doors:[0.13,0.38,0.62,0.87], dest:'各停 燈野', num:'クハE233-12', mask:true },
@@ -272,10 +267,12 @@ const roofGeo=new THREE.ExtrudeGeometry(roofShape,{depth:CAR_L,bevelEnabled:fals
 const TMAT={}; for(const k in TRAIN_TYPES){ const T=TRAIN_TYPES[k], fr=jpFront(T,false), tl=jpFront(T,true);
   TMAT[k]={ side:phong(0xffffff,0xcccccc,70,{map:jpSide(T),emissiveMap:jpSideEm(T),emissive:C(0xffffff),emissiveIntensity:0.5}),
     front:phong(0xffffff,0xeeeeee,110,{map:fr[0],emissiveMap:fr[1],emissive:C(0xffffff)}), tail:phong(0xffffff,0xeeeeee,110,{map:tl[0],emissiveMap:tl[1],emissive:C(0xffffff)}) }; }
-function makeCar(type,front,tail,panto){ const g=new THREE.Group(), M=TMAT[type];
-  const body=new THREE.Mesh(new THREE.BoxGeometry(CAR_W,2.75,CAR_L),[M.side,M.side,mRoof,mUnder,front?M.front:mEnd,tail?M.tail:mEnd]);
+EMU.glaze(TMAT,TRAIN_TYPES);
+function makeCar(type,front,tail,panto,own=false){ const g=new THREE.Group(), M=TMAT[type];
+  const body=new THREE.Mesh(EMU.shell(own,front),[M.side,front?M.front:mEnd,tail?M.tail:mEnd]);
   body.position.y=2.395; shadowy(body,true,true); g.add(body);
   const roof=new THREE.Mesh(roofGeo,mRoof); roof.position.y=3.77; shadowy(roof,true,false); g.add(roof);
+  EMU.assemble(g,[type==='exp',front,tail,panto,own].join('/'),body,roof,()=>{
   for(const z of (type==='exp'?[-4,4]:[-5.5,5.5])) box(2.1,0.36,3.0,lam(0xb8bcc0),0,4.25,z,true,false,g);
   for(const z of [-5,0,5]) box(2.3,0.5,3.2,mUnder,0,0.78,z,true,false,g);
   for(const bz of [-6.9,6.9]){ box(2.25,0.32,2.6,mBogie,0,0.72,bz,true,false,g);
@@ -289,13 +286,10 @@ function makeCar(type,front,tail,panto){ const g=new THREE.Group(), M=TMAT[type]
     const sk=box(2.7,0.55,0.12,lam(0x3a3e42),0,0.95,z,true,false,g); sk.rotation.x=(front?-1:1)*0.35;
     box(0.36,0.3,0.7,mBogie,0,1.05,z+(front?0.2:-0.2),false,false,g); }
   if(!front) box(1.2,2.1,0.7,mUnder,0,2.25,CAR_L/2+0.25,false,false,g);
-  // All rigid untextured underfloor, wheel and pantograph geometry shares a draw.
-  const solid=o=>o.isMesh&&o!==body&&o!==roof;
-  const equipment=new THREE.Mesh(bakeGroup(g,false,solid),new THREE.MeshLambertMaterial({vertexColors:true}));
-  for(const part of [...g.children])if(solid(part))g.remove(part);
-  equipment.castShadow=true;g.add(equipment);
+  EMU.details(g,type,front,tail,own);
+  });
   return g; }
-function makeSet(type){ const set=[]; for(let j=0;j<6;j++){ const c=makeCar(type,j===0,j===5,j===1?1:(j===4?-1:0)); c.visible=false; scene.add(c); set.push(c); } return set; }
+function makeSet(type){ const set=[]; for(let j=0;j<CAR_N;j++){ const c=makeCar(type,j===0,j===CAR_N-1,j===1?1:(j===CAR_N-3?-1:0)); c.visible=false; scene.add(c); set.push(c); } return set; }
 const SETS={local:makeSet('local'),exp:makeSet('exp'),keihin:makeSet('keihin')};
 // a rapid on the parallel line: it drifts alongside, overtakes or falls behind
 const par={head:-1e9,v:0,active:false,done:false,t:0,bias:0};
@@ -304,41 +298,40 @@ function updateParallel(dt){ const lg=L();
     par.head=pos+(ahead?40:-150); par.v=Math.max(10,v); par.t=0; par.bias=ahead?-2:5; }
   if(par.active){ par.t+=dt; const tgt=clamp(v*3.6+par.bias+Math.sin(par.t*0.11)*7,25,95)/3.6; par.v+=(tgt-par.v)*Math.min(1,dt*0.25); par.head+=par.v*dt;
     if(par.head>pos+800||par.head<pos-950) par.active=false; }
-  SETS.keihin.forEach((c,j)=>{ c.visible=par.active; if(!par.active) return; const s=par.head-(j*(CAR_L+0.6)+CAR_L/2); P(s,12.8,Y_RT,c.position); c.rotation.set(0,rotY(s)+Math.PI,0); }); }
+  SETS.keihin.forEach((c,j)=>{ c.visible=par.active; if(!par.active) return; const s=par.head-(j*CAR_PITCH+CAR_L/2); P(s,12.8,Y_RT,c.position); c.rotation.set(0,rotY(s)+Math.PI,0); }); }
 const oncoming={cars:SETS.local,head:1e9,active:false,passed:false,type:'local'};
 const hLamps=[0,1].map(()=>{ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0xfff2d0),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false}));
-  s.scale.set(2.6,2.6,1); s.visible=false; scene.add(s); return s; });
+  s.material.opacity=.72;s.scale.set(1.59,1.59,1); s.visible=false; scene.add(s); return s; });
 // a train standing at the opposite platform of some stations
 const standSet=makeSet('local'), STAND_AT=[1,3];
-function updateStanding(){ const k=leg+1, st=STATIONS[k], show=STAND_AT.includes(k)&&Math.abs(pos-st.s)<520;
-  standSet.forEach((m,j)=>{ m.visible=show; if(!show) return; const s=st.s-PLAT_BACK+6+j*(CAR_L+0.6)+CAR_L/2; P(s,4,Y_RT,m.position); m.rotation.set(0,rotY(s),0); }); }
+function updateStanding(){ const k=leg+1, st=STATIONS[k], show=STAND_AT.includes(k)&&Math.abs(pos-st.s)<(Q_LOW?365:520)&&(!oncoming.active||oncoming.head+TRAIN_LEN<st.s-PLAT_BACK-8);
+  standSet.forEach((m,j)=>{ m.visible=show; if(!show) return; const s=st.s-PLAT_BACK+6+j*CAR_PITCH+CAR_L/2; P(s,4,Y_RT,m.position); m.rotation.set(0,rotY(s),0); }); }
 // our own train, seen only from the platform during the arrival scene: sliding doors and a lit interior
-const DOOR_F=[0.13,0.38,0.62,0.87];
+
 const leafTex=ctex(64,192,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,w,0); gr.addColorStop(0,'#b8bdc2'); gr.addColorStop(0.5,'#dfe2e5'); gr.addColorStop(1,'#aeb3b8');
   g.fillStyle=gr; g.fillRect(0,0,w,h); g.fillStyle='#101418'; g.fillRect(10,26,44,78); const gl=g.createLinearGradient(0,26,0,104); gl.addColorStop(0,'#2a3644'); gl.addColorStop(1,'#5a6e80'); g.fillStyle=gl; g.fillRect(13,29,38,72);
   g.fillStyle='#e8c21a'; g.fillRect(8,120,10,10); g.fillStyle='rgba(0,0,0,0.25)'; g.fillRect(0,0,3,h); });
-const interiorTex=ctex(128,192,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#fff4dc'); gr.addColorStop(0.18,'#c8b89a'); gr.addColorStop(0.75,'#8a7c68'); gr.addColorStop(1,'#5a524a');
-  g.fillStyle=gr; g.fillRect(0,0,w,h); g.fillStyle='#d8d8d0'; g.fillRect(58,10,8,h-30); g.fillStyle='#2a5a8a'; g.fillRect(0,110,34,40); g.fillRect(94,110,34,40);
-  g.fillStyle='#6a6a64'; g.fillRect(0,h-20,w,20); g.fillStyle='#e8c21a'; g.fillRect(0,h-22,w,3); });
-const leafMat=phong(0xffffff,0xdddddd,80,{map:leafTex}), interiorMat=new THREE.MeshBasicMaterial({map:interiorTex});
+const leafMat=phong(0xffffff,0xdddddd,80,{map:leafTex});
 const ownSet=[]; let ownOpen=0;
-for(let j=0;j<6;j++){ const c=makeCar('local',j===0,j===5,j===1?1:(j===4?-1:0)); c.visible=false; c.userData.leaves=[];
+for(let j=0;j<CAR_N;j++){ const c=makeCar('local',j===0,j===CAR_N-1,j===1?1:(j===CAR_N-3?-1:0),true); c.visible=false; c.userData.leaves=[];
   DOOR_F.forEach(f=>{ const z=CAR_L/2-f*CAR_L;
-    const inn=new THREE.Mesh(new THREE.PlaneGeometry(1.28,1.95),interiorMat); inn.rotation.y=Math.PI/2; inn.position.set(CAR_W/2+0.008,2.05,z); c.add(inn);
-    for(const sg of [-1,1]){ const lf=new THREE.Mesh(new THREE.BoxGeometry(0.03,1.95,0.645),leafMat); lf.position.set(CAR_W/2+0.022,2.05,z+sg*0.322); lf.castShadow=true; c.add(lf); c.userData.leaves.push({m:lf,z0:z+sg*0.322,sg}); } });
-  if(j===0){ const z=CAR_L/2-0.75, cm=new THREE.MeshBasicMaterial({color:0x2a2e34});
-    const inn=new THREE.Mesh(new THREE.PlaneGeometry(0.62,1.82),cm); inn.rotation.y=Math.PI/2; inn.position.set(CAR_W/2+0.008,2.02,z); c.add(inn);
-    const lf=new THREE.Mesh(new THREE.BoxGeometry(0.03,1.82,0.62),leafMat); lf.position.set(CAR_W/2+0.024,2.02,z); lf.castShadow=true; c.add(lf); c.userData.crew={m:lf,z0:z}; }
+    for(const sg of [-1,1])c.userData.leaves.push({z0:z+sg*DOOR_HALF*.5,sg}); });
+  if(j===0){ const z=CAR_L/2-0.75;
+    const lf=new THREE.Mesh(new THREE.BoxGeometry(0.03,1.98,0.76),leafMat); lf.position.set(CAR_W/2+0.024,2.05,z); lf.castShadow=true; c.add(lf); c.userData.crew={m:lf,z0:z}; }
   if(j===0) for(const lx of [-1.05,1.05]){ const hl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0xfff4dc),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false}));
-    hl.scale.set(1.6,1.6,1); hl.position.set(lx,1.72,CAR_L/2+0.3); c.add(hl); const fl=hl.clone(); fl.material=hl.material.clone(); fl.material.opacity=0.35; fl.scale.set(6,4,1); c.add(fl); }
+    hl.material.opacity=.56; hl.scale.set(.91,.91,1); hl.position.set(lx,1.72,CAR_L/2+0.3); c.add(hl); const fl=hl.clone(); fl.material=hl.material.clone(); fl.material.opacity=.12; fl.scale.set(3.75,2.5,1); c.add(fl); }
   scene.add(c); ownSet.push(c); }
-function updateOwn(dt){ const show=camMode==='platform'; ownOpen+=((doorOpen&&state==='stopped'?1:0)-ownOpen)*Math.min(1,dt*1.7); const base=replayS!=null?replayS:pos;
-  ownSet.forEach((c,j)=>{ c.visible=show; if(!show) return; const s=base-(j*(CAR_L+0.6)+CAR_L/2); P(s,0,Y_RT,c.position); c.rotation.set(0,rotY(s)+Math.PI,0);
-    c.userData.leaves.forEach(q=>q.m.position.z=q.z0+q.sg*0.64*ownOpen); }); }
+function updateOwn(dt){ const show=camMode==='platform';
+  const target=doorOpen&&(state==='stopped'||state==='boarding'||state==='finale')?1:0;
+  ownOpen=clamp(ownOpen+(target?dt:-dt)/.96,0,1); const base=replayS!=null?replayS:pos;
+  ownSet.forEach((c,j)=>{ c.visible=show; if(!show) return; const s=base-(j*CAR_PITCH+CAR_L/2); P(s,0,Y_RT,c.position); c.rotation.set(0,rotY(s)+Math.PI,0);
+  });
+  EMU.slide(ownSet,show,smooth(ownOpen));
+}
 function updateOncoming(dt){ updateStanding(); updateOwn(dt); updateParallel(dt); if(!oncoming.active) return; oncoming.head-=(oncoming.type==='exp'?24:17)*dt;
-  oncoming.cars.forEach((m,j)=>{ const s=oncoming.head+j*(CAR_L+0.6)+CAR_L/2; P(s,4,Y_RT,m.position); m.rotation.set(0,rotY(s),0); m.visible=true; });
-  P(oncoming.head-0.15,4-1.05,1.8,hLamps[0].position); P(oncoming.head-0.15,4+1.05,1.8,hLamps[1].position); hLamps.forEach(l=>l.visible=true);
+  oncoming.cars.forEach((m,j)=>{ const s=oncoming.head+j*CAR_PITCH+CAR_L/2; P(s,4,Y_RT,m.position); m.rotation.set(0,rotY(s),0); m.visible=true; });
+  P(oncoming.head-0.15,4-.93,2.34,hLamps[0].position); P(oncoming.head-0.15,4+.93,2.34,hLamps[1].position); hLamps.forEach(l=>l.visible=true);
   if(!hornedFar && oncoming.head<pos+160){ hornedFar=true; if(Math.random()<0.6) farHorn(); }
   if(!oncoming.passed && oncoming.head<pos){ oncoming.passed=true; passBy(); }
-  if(oncoming.head+130<pos-40){ oncoming.active=false; oncoming.cars.forEach(m=>m.visible=false); hLamps.forEach(l=>l.visible=false); } }
+  if(oncoming.head+TRAIN_LEN<pos-40){ oncoming.active=false; oncoming.cars.forEach(m=>m.visible=false); hLamps.forEach(l=>l.visible=false); } }
 // ═══════════════════════════════════════════════════════════════

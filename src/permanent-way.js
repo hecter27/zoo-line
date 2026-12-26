@@ -36,7 +36,7 @@ const WAY=(()=>{
   ground.material.map=SURFACES.grass_ground;
   SURFACES.grass_ground.repeat.set(380,(ROUTE_END+2200)/5);
   ground.material.color.setRGB(.53,.8,.55);
-  const wet={value:0},day={value:1};
+  const wet={value:0},day={value:1},bridgeAt={value:0};
   const vertexHeader='varying vec3 surfaceLocal; varying vec3 surfaceWorld;\n';
   const common=`
     float distanceToEye=distance(cameraPosition,surfaceWorld);
@@ -49,6 +49,8 @@ const WAY=(()=>{
     float brush=sin(lineS*.14)+.63*sin(lineS*.428+2.)+.32*sin(lineS*.643);
     shade*=1.-.21*smoothstep(.6,1.38,brush);
     float grain=diffuseColor.r;
+    shade*=.52+.48*smoothstep(4.7,10.7,abs(along+bridgeAt+.94));
+
   `;
   // Project continuous surface grain in world space across the moving pool.
   function coat(o,tex,tint,coord,pattern){
@@ -56,14 +58,14 @@ const WAY=(()=>{
     if(tex)mat.map=tex;
     mat.color.copy(C(tint));mat.needsUpdate=true;
     mat.onBeforeCompile=s=>{
-      s.uniforms.trackWet=wet;s.uniforms.skyLevel=day;
+      s.uniforms.bridgeAt=bridgeAt;s.uniforms.trackWet=wet;s.uniforms.skyLevel=day;
       s.vertexShader=vertexHeader+s.vertexShader.replace('#include <project_vertex>',`
         #include <project_vertex>
         surfaceLocal=position;
         surfaceWorld=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
         ${coord?'vUv='+coord+';':''}
       `);
-      s.fragmentShader=vertexHeader+'uniform float trackWet; uniform float skyLevel;\n'+s.fragmentShader.replace('#include <tonemapping_fragment>',common+pattern+`
+      s.fragmentShader=vertexHeader+'uniform float bridgeAt;uniform float trackWet; uniform float skyLevel;\n'+s.fragmentShader.replace('#include <tonemapping_fragment>',common+pattern+`
         gl_FragColor.rgb*=shade;
         #include <tonemapping_fragment>
       `);
@@ -117,6 +119,17 @@ const WAY=(()=>{
     gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(.68))*mix(.29,.71,polished)+vec3(.46,.54,.65)*skyLevel*polished*(.13+reflection*.47);
   `);
   coat(road,asphalt,0xdadce0,'surfaceWorld.xz*.26',`
+    float soffit=step(surfaceWorld.x,7.)*max(
+      smoothstep(1160.,1200.,-along)*(1.-smoothstep(2125.,2155.,-along)),
+      smoothstep(5070.,5110.,-along)*(1.-smoothstep(5758.,5798.,-along)));
+    shade*=1.-soffit*(.32+.12*clamp(cos(along*.2094),0.,1.));
+    float worn=texture2D(map,surfaceWorld.xz*vec2(.91,.67)).g;
+    float tar=smoothstep(.21,.64,worn);
+    float joint=abs(mod(along+2.1*sin(floor(u*1.2)),7.6)-3.8);
+    float roadPatch=(1.-smoothstep(.846,.874,abs(surfaceLocal.x-1.62)))*(1.-smoothstep(1.73,1.79,joint));
+    shade*=mix(1.,.79+.39*tar-.19*roadPatch,nearBlend);
+    float seam=abs(u-2.947-.019*sin(along*4.37)-.025*tar);
+    shade*=1.-nearBlend*.39*(1.-smoothstep(.012,.031,seam));
     float tyres=abs(abs(u-1.75)-.72);
     shade*=(.76+.24*smoothstep(.08,.58,tyres))*(.63+.37*smoothstep(.0,.32,3.6-u));
     float centre=(1.-smoothstep(.046,.087,u))*step(.44,fract((surfaceLocal.z+5.)*.1));
@@ -125,15 +138,41 @@ const WAY=(()=>{
     float slot=step(.54,fract(along*9.))*step(.87,fract(along*.122));
     gl_FragColor.rgb*=1.-.32*trackWet;
     gl_FragColor.rgb+=vec3(.075,.075,.066)*gutter*(1.-slot)*skyLevel;
-    gl_FragColor.rgb+=vec3(.37,.352,.292)*max(edge,centre)*(.36+smoothstep(.012,.15,grain))*skyLevel;
-    gl_FragColor.rgb+=vec3(.055,.076,.105)*trackWet*(.18+skyLevel)*(.62+.38*sin(along*2.+u));
+    gl_FragColor.rgb+=vec3(.37,.352,.292)*max(edge,centre)*(.31+smoothstep(.012,.15,grain))*(.65+.38*tar)*skyLevel;
+    float grazing=1.-abs(normalize(cameraPosition-surfaceWorld).y);
+    float pool=trackWet*smoothstep(.12,.65,worn+gutter*.36);
+    gl_FragColor.rgb+=mix(vec3(.15,.19,.23),vec3(.65,.398,.2),smoothstep(.7,1.,cos(along*.73))*(1.-skyLevel))
+      *pool*(.32+skyLevel)*pow(grazing,3.)*(.38+.33*sin(along*2.+u)+.38*tyres);
+    shade*=1.-.2*gutter*slot;
   `);
   coat(curb,SURFACES.concrete_pavement_02,0xebe7e2,'vec2(surfaceLocal.x*.606,surfaceWorld.z*.61)',`
-    float guides=1.-smoothstep(.126,.155,abs(surfaceLocal.x-.1));
-    float rib=.72+.28*step(.44,fract(surfaceLocal.x*18.));
-    gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.41,.251,.054)*skyLevel*mix(.86,rib,nearBlend),guides*.83);
+    // Running-bond paving stones, individual bevels and a tactile guide.
+    float x=surfaceLocal.x;
+    vec2 tile=vec2((x+.8)/.196,along/.388);
+    tile.y+=.5*mod(floor(tile.x),2.);
+    vec2 cell=fract(tile);
+    float gap=min(min(cell.x,1.-cell.x),min(cell.y,1.-cell.y)*2.);
+    float mortar=1.-smoothstep(.012,.045,gap);
+    float bevel=smoothstep(.02,.07,min(cell.x,cell.y*2.))*(1.-smoothstep(.07,.12,gap));
+    float ash=fract(52.982*fract(dot(floor(tile),vec2(.06711,.00584))));
+    float top=step(.075,surfaceLocal.y);
+    float border=smoothstep(.58,.629,u);
+    float expansion=1.-smoothstep(.008,.016,abs(mod(along,1.19)-.595));
+    float joints=mix(mortar,expansion,border);
+    vec3 brick=mix(vec3(.76,.715,.67),vec3(1.13,.983,.856),ash);
+    gl_FragColor.rgb*=mix(vec3(.79),mix(brick,vec3(.91),border),top);
     shade*=1.-.25*trackWet;
-    shade*=1.-.45*smoothstep(.687,.72,u)*(1.-smoothstep(.72,.75,u));
+    shade*=1.-.46*nearBlend*joints-.46*(1.-smoothstep(.006,.019,abs(u-.615)));
+    shade+=nearBlend*.13*bevel*(1.-border);
+    float guides=1.-smoothstep(.145,.157,abs(x-.1));
+    vec2 relief=fract(vec2((x-.1)*16.+.5,along/.31));
+    float rib=smoothstep(.137,.27,relief.x)*(1.-smoothstep(.58,.8,relief.x))*step(.07,relief.y);
+    float bump=1.-smoothstep(.2,.36,length(fract(vec2(x,along)*18.)-.5));
+    float warning=1.-smoothstep(.24,.31,abs(mod(along,6.2)-3.1));
+    float raised=mix(rib,bump,warning);
+    vec3 yellow=vec3(.584,.345,.045)*(.25+skyLevel*.75)*(.9+.21*raised*nearBlend);
+    yellow*=1.-.36*nearBlend*(1.-smoothstep(.005,.026,relief.y));
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,yellow,guides*top*.87);
   `);
   coat(trough,cement,0x96948d,'vec2(surfaceWorld.x+surfaceWorld.y,surfaceWorld.z)*.8',`
     shade*=.68+.32*smoothstep(.005,.03,abs(mod(along+.5,1.)-.5));
@@ -145,6 +184,7 @@ const WAY=(()=>{
     shade*=.56+.44*smoothstep(.0,.03,abs(surfaceWorld.y-1.308));
   `);
   return {update(){
+    bridgeAt.value=L().bridge;
     wet.value=WX==='rain'?1:0;
     day.value=inTunnel()?.05:TOD==='night'?.09:TOD==='dusk'?.74:wet.value?.61:1;
     WILD.sunlight.value=day.value;

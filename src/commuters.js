@@ -9,7 +9,13 @@ const COMMUTERS=(()=>{
     ['cat',1.45,0x7a3942,0x324c62,0xe6b456,0x40778d,'pack'],
     ['dog',1.71,0xc5a57b,0x4e4844,0x226268,0x603321,'scarf'],
     ['wolf',1.78,0x4a5058,0x232e39,0x1a7067,0x49362d,'office'],
-    ['bear',1.72,0x345573,0x675647,0xb45431,0x84482a,'pack']
+    ['bear',1.72,0x345573,0x675647,0xb45431,0x84482a,'pack'],
+    ['redpanda',1.58,0x355c64,0x25354a,0xe2ad52,0x794528,'scarf'],
+    ['raccoon',1.69,0x494353,0x323040,0x8b3141,0x473224,'office'],
+    ['koala',1.51,0x9c4c49,0x383e46,0xefe2bb,0x74472a,'scarf'],
+    ['otter',1.59,0x5d755d,0x433a33,0xb06e3a,0x92502b,'pack'],
+    ['snowcat',1.74,0x213d5a,0x202938,0x4198a5,0x3b3228,'office'],
+    ['hamster',1.29,0xdba449,0x46586c,0xb34033,0x4e6463,'pack']
   ];
   function dress(variant,K,kit,bakeTo){
     const [kind,height,coat,trousers,accent,leather,style]=looks[variant];
@@ -86,7 +92,7 @@ const COMMUTERS=(()=>{
     }
     const face=new THREE.Group(),h=kit(face);
     K.head=face;face.position.set(0,1.392,.041);
-    const r=kind==='rabbit'?.168:kind==='panda'?.207:.192;
+    const r=kind==='rabbit'?.168:kind==='panda'||kind==='koala'?.207:kind==='hamster'?.234:.192;
     if(variant===3||variant===6){
       for(const s of [-1,1]){
         piece(h,0x2b2520,new THREE.TorusGeometry(.044,.0039,4,18),s*.073,.022,variant===6?.158:.177);
@@ -98,6 +104,24 @@ const COMMUTERS=(()=>{
       oval(h,accent,0,.126,0,.164,kind==='rabbit'?.045:.066,.158);
       oval(h,accent,0,.105,.118,.15,.014,.114);
       block(h,0xe9e1c3,0,.134,.156,.052,.025,.009);
+    }
+    if(variant===10||variant===9){
+      // Ear cushions and a narrow padded headband.
+      piece(h,0x302e30,new THREE.TorusGeometry(.219,.011,5,23,Math.PI),0,.014,-.034);
+      for(const side of [-1,1]){
+        oval(h,0x282729,side*.202,-.012,-.031,.041,.082,.067);
+        oval(h,accent,side*.229,-.012,-.033,.022,.064,.054);
+      }
+    }
+    if(kind==='redpanda'||kind==='raccoon'){
+      const tail=kind==='redpanda'?[0x87321c,0xd38748]:[0x312c2a,0x99846f];
+      for(let j=0;j<7;j++){
+        oval(K,tail[j%2],.068+.036*j,.822-.054*j,-.165-.046*j,.085-j*.003,.083,.078);
+      }
+    }
+    if(variant===12||variant===9){
+      for(const side of [-1,1])block(K,0xe1dfca,.066*side,1.181,.117,.086,.05,.027,side*.5);
+      block(K,brass,.112,1.041,.112,.039,.012,.009);
     }
     bakeTo(face);
     const skull=WILD.head(kind);skull.scale.setScalar(r);face.add(skull);
@@ -157,7 +181,7 @@ const COMMUTERS=(()=>{
     o.userData.dynamic=true;o.frustumCulled=false;
     return o;
   }
-  const rainColors=[0x285a83,0xe09a27,0xae3931,0x277a72,0xa7445e,0x215675,0x334257,0x7b4d39];
+  const rainColors=[0x285a83,0xe09a27,0xae3931,0x277a72,0xa7445e,0x215675,0x334257,0x7b4d39,0x227e84,0x82313c,0xd97565,0x8e7415,0x223d60,0xefd364];
   let parasols;
   function rain(street){
     if(WX!=='rain'){if(parasols)parasols.visible=false;return;}

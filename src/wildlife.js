@@ -1,10 +1,10 @@
 // Local game texture library. All geometry is usable while the images stream.
 const SURFACES=(()=>{
   const loader=new THREE.TextureLoader(),tex={};
-  for(const key of ['coats','fauna','portraits','streets','shopfronts','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
-    const t=loader.load('assets/detail/'+key+'.webp?v=3.2');
+  for(const key of ['coats','fauna','portraits','neighbours','interiors','streets','shopfronts','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
+    const t=loader.load('assets/detail/'+key+'.webp?v=3.3');
     t.encoding=THREE.sRGBEncoding;
-    const atlas=['coats','fauna','portraits','streets','shopfronts'].includes(key);
+    const atlas=['coats','fauna','portraits','neighbours','interiors','streets','shopfronts'].includes(key);
     if(!atlas)t.wrapS=t.wrapT=THREE.RepeatWrapping;
     if(atlas&&!renderer.capabilities.isWebGL2){t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;}
     t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),Q_LOW?(key==='gray_rocks'?4:2):8);
@@ -35,15 +35,34 @@ const WILD=(()=>{
     kangaroo:[14,256,8,466,213,156,134,335,.58,0xac6840,0xe7c59b],
     elephant:[15,258,4,504,241,202,178,370,.16,0x867d75,0x97887c],
     hippo:[16,255,7,498,254,105,170,251,.64,0x826254,0xa57c6f],
-    penguin:[17,258,4,466,242,177,148,300,.29,0x1f1e23,0xeeeae4]
+    penguin:[17,258,4,466,242,177,148,300,.29,0x1f1e23,0xeeeae4],
+    redpanda:[18,265,5,480,250,244,94,354,.43,0xac4e1f,0xffefdf],
+    raccoon:[19,257,6,468,244,237,101,379,.55,0x7c7468,0xded6c2],
+    koala:[20,262,8,496,241,237,123,320,.31,0x91888a,0xe9dacd],
+    otter:[21,262,5,474,248,175,126,266,.45,0x6d4935,0xdcc6ac],
+    snowcat:[22,261,5,492,248,181,124,350,.445,0xb1a491,0xfaf2e9],
+    hamster:[23,263,16,474,239,184,103,308,.185,0xc48249,0xffe8cd]
   };
+  // Directional coat grain in model space. No per-frame allocation or shell layers.
+  const nap=ctex(256,256,(g,w,h)=>{
+    g.fillStyle='#cdcdcd';g.fillRect(0,0,w,h);
+    for(let i=0;i<12700;i++){
+      const x=Math.random()*w,y=Math.random()*h,a=Math.round(Math.random()*127+128);
+      g.strokeStyle='rgba('+a+','+a+','+a+',.62)';g.lineWidth=.5+Math.random()*.8;
+      g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(.13*x+.04*y)*1.3,y+2+Math.random()*8);g.stroke();
+    }
+  },true,true);
   const cache=new Map(),sunlight={value:1};
   const material=new THREE.MeshStandardMaterial({map:SURFACES.coats,roughness:.93,morphTargets:true,vertexColors:true,side:THREE.DoubleSide,envMapIntensity:.16});
   material.onBeforeCompile=s=>{
-    s.uniforms.naturalLight=sunlight;
-    s.vertexShader='attribute vec2 portraitData; varying vec2 hairMask;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhairMask=portraitData;');
-    s.fragmentShader='varying vec2 hairMask; uniform float naturalLight;\n'+s.fragmentShader.replace('#include <color_fragment>',`
-      diffuseColor.rgb=mix(vColor.rgb,diffuseColor.rgb,hairMask.x);
+    s.uniforms.naturalLight=sunlight;s.uniforms.nap={value:nap};
+    s.vertexShader='attribute vec2 portraitData; varying vec2 hairMask; varying vec3 furCoord;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nhairMask=portraitData;furCoord=position;');
+    s.fragmentShader='varying vec2 hairMask; varying vec3 furCoord; uniform float naturalLight; uniform sampler2D nap;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+      vec2 fleece=vec2(furCoord.x+furCoord.z*.7,furCoord.y+.22*abs(furCoord.x));
+      float grain=texture2D(nap,fleece*1.49).r;
+      float tufts=texture2D(nap,fleece*.64).r;
+      vec3 guardCoat=vColor.rgb*clamp(.99+1.32*(grain-.76)+.81*(tufts-.76),.54,1.45);
+      diffuseColor.rgb=mix(guardCoat,diffuseColor.rgb,hairMask.x);
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
       roughnessFactor=mix(.97,.69,hairMask.y);
@@ -59,6 +78,8 @@ const WILD=(()=>{
   large.map=SURFACES.fauna;large.onBeforeCompile=material.onBeforeCompile;
   const extra=material.clone();
   extra.map=SURFACES.portraits;extra.onBeforeCompile=material.onBeforeCompile;
+  const residents=material.clone();
+  residents.map=SURFACES.neighbours;residents.onBeforeCompile=material.onBeforeCompile;
   function sculpt(kind,hero){
     const [tile,mid,top,chin,wide,eye,sep,snout,reach,rust,cream]=data[kind];
     const cell=tile%6, narrow=kind==='horse'||kind==='deer'||tile===12||tile===13;
@@ -98,6 +119,14 @@ const WILD=(()=>{
     grid(seg,rows,(u,t)=>{
       const p=point(u,t),{x,y,z,px,py,dy,dx,front,lid,nose}=p;
       const c=c1.clone().lerp(c2,smooth((-y-.025)*2.2)*smooth((front+.3)*1.64));
+      // Continue the nape and cheek markings around the back of the head.
+      if(tile===18||tile===19||tile===20||tile===23||tile===3||tile===0){
+        c.lerp(c2,.83*smooth((-y-.36+.18*Math.abs(x))*3.1));
+      }
+      if(tile===22){
+        const d=Math.cos(x*15+y*4)*Math.cos(y*17-z*6);
+        c.multiplyScalar(1-.48*smooth((d-.18)*3.5)*(1-smooth(front*2)));
+      }
       const jaw=kind==='rabbit'?smooth((py-15)/105)*smooth((501-py)/46):1;
       let cover=smooth((front+.006)*2.56)*smooth((py-top+5)/52)*smooth((chin-py+6)/42)*jaw;
       if(kind==='rabbit')cover*=1-smooth((dx-135)/56)*smooth((285-py)/91);
@@ -109,17 +138,17 @@ const WILD=(()=>{
     for(const side of [-1,1]){
       if(tile===17||tile===15)continue;
       const floppy=kind==='dog',long=kind==='rabbit'||kind==='kangaroo',cat=kind==='cat';
-      const round=(tile>=6&&tile<=9)||tile===16, deer=kind==='deer'||tile===13;
-      const len=tile===14?.89:tile===16?.45:round?.52:deer?.37:narrow?.51:floppy?1.32:kind==='rabbit'?1.63:long?1.23:cat?.63:hero?.94:.68;
+      const round=(tile>=6&&tile<=9)||tile===16||tile>=20, deer=kind==='deer'||tile===13;
+      const len=tile===21?.27:tile===20?.66:tile===23?.48:tile===18?.72:tile===14?.89:tile===16?.45:round?.52:deer?.37:narrow?.51:floppy?1.32:kind==='rabbit'?1.63:long?1.23:cat?.63:hero?.94:.68;
       grid(hero?18:9,hero?16:9,(u,t)=>{
         const a=u*Math.PI*2,xx=Math.sin(a),front=Math.cos(a);
         const baseRound=hero?smooth((t+.07)*5.):1;
-        const r=tile===16?.155*Math.sin(Math.PI*t)**.5:round?.262*Math.sin(Math.PI*t)**.55:narrow?.19*Math.sin(Math.PI*t)**.6:floppy?.24*(.36+Math.sin(Math.PI*t)**.68):long?.18*Math.sin(Math.PI*t)**.65:.32*(1-t)**.61*baseRound;
+        const r=tile===16?.155*Math.sin(Math.PI*t)**.5:round?(tile===20?.388:tile===21?.155:.262)*Math.sin(Math.PI*t)**.55:narrow?.19*Math.sin(Math.PI*t)**.6:floppy?.24*(.36+Math.sin(Math.PI*t)**.68):long?.18*Math.sin(Math.PI*t)**.65:.32*(1-t)**.61*baseRound;
         const x=side*((floppy?.77:long?.32:hero?.73:.63)+t*(round?.11:deer?.77:long?.29:hero?.294:.23))+r*xx;
         const y=(floppy?.55:narrow?.57:round?.455:.39)+t*len*(floppy?-1:1);
         const z=.025+(floppy?.16:hero?.068:0)-.122*t+front*r*.60-.118*Math.max(0,front)**3*Math.sin(t*Math.PI);
         const inner=smooth((front-.42)*3)*smooth(t*6)*smooth((1-t)*7);
-        const c=(kind==='panda'?C(0x191719):c1.clone()).lerp(earC,floppy?0:inner*.84).multiplyScalar(1+.24*Math.cos(6*a));
+        const c=(kind==='panda'?C(0x191719):tile===18?C(0xffe6c1):c1.clone()).lerp(earC,floppy?0:inner*.84).multiplyScalar(1+.24*Math.cos(6*a));
         const px=floppy?32+xx*24:kind==='shiba'?67+xx*51:48+xx*24;
         v(x,y,z,px,floppy?73+341*t:136-t*129,c,floppy?.61:kind==='shiba'?inner*.91:0);
       });
@@ -148,6 +177,27 @@ const WILD=(()=>{
           254+124*Math.sin(a),269+220*t,c1.clone().multiplyScalar(.8+.22*Math.cos(t*36.)),.76);
       });
     }
+    if(!hero){
+      // Soft guard hairs wrap around the back of the skull. The short
+      // whiskers use the muzzle surface as their root and follow head turns.
+      let seed=29+tile;const r=()=>((seed=seed*16807%2147483647)/2147483647);
+      for(let j=0;j<(Q_LOW?129:311);j++){
+        const p=point(r()<.5?r()*.287:.713+r()*.287,.17+.657*r());
+        const c=c1.clone().multiplyScalar(.62+.57*r()),n=P.length/3;
+        const f=tile===20?.084:.022+.037*r();
+        v(p.x,p.y,p.z,0,0,c,0);v(p.x+.013,p.y+.018,p.z+.007,0,0,c,0);
+        v(p.x*(1+f),p.y-.018-r()*.035,p.z*(1+f),0,0,c,0);I.push(n,n+1,n+2);
+      }
+      if(![10,11,12,13,15,16,17,20].includes(tile))for(const sd of [-1,1])for(let j=0;j<7;j++){
+        const p=point(.5+sd*(.047+.014*r()),Math.acos(clamp((chin+top-2*(snout+14+r()*27))/(chin-top),-.94,.94))/Math.PI);
+        const c=C(j%3?0xe1cdb8:0x715741),n=P.length/3,len=.57+.14*r();
+        for(let k=0;k<=4;k++){
+          const u=k/4,x=p.x+sd*u*len,y=p.y+(j-3)*u*.052-.106*u*u,z=p.z+u*.088-u*u*.158;
+          v(x,y,z,0,0,c,0);v(x,y+.009*(1-u),z,0,0,c,0);
+          if(k){const a=n+2*k;I.push(a-2,a-1,a,a,a-1,a+1);}
+        }
+      }
+    }
     if(hero){
       // Fine tapered guard hairs at the silhouette, sharing the head draw.
       let seed=193;const r=()=>((seed=seed*16807%2147483647)/2147483647);
@@ -163,7 +213,7 @@ const WILD=(()=>{
     const g=new THREE.BufferGeometry();
     for(const [key,buf,size] of [['position',P,3],['uv',UV,2],['color',coat,3],['portraitData',mask,2]])g.setAttribute(key,new THREE.Float32BufferAttribute(buf,size));
     g.setIndex(I);g.computeVertexNormals();g.morphAttributes.position=[new THREE.Float32BufferAttribute(target,3)];
-    const m=new THREE.Mesh(g,tile>=12?extra:tile>=6?large:material);m.castShadow=true;m.receiveShadow=true;m.name='liveFace';
+    const m=new THREE.Mesh(g,tile>=18?residents:tile>=12?extra:tile>=6?large:material);m.castShadow=true;m.receiveShadow=true;m.name='liveFace';
     return m;
   }
   function head(kind,hero=false){
@@ -171,5 +221,5 @@ const WILD=(()=>{
     if(!cache.has(key))cache.set(key,sculpt(kind,hero));
     return cache.get(key).clone();
   }
-  return {head,data,sunlight};
+  return {head,data,sunlight,nap};
 })();

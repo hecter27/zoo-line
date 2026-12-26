@@ -83,15 +83,15 @@ function sound(){ if(!ac||!A.car) return; if(ac.currentTime-lastSound<.031) retu
   const gf=kmh*3.8; A.gear.frequency.setTargetAtTime(Math.max(20,gf),T,0.05); A.gear2.frequency.setTargetAtTime(Math.max(40,gf*1.86),T,0.05);
   const gl=kmh>3?Math.min(1,kmh/40)*(0.018+load*0.022):0; A.gearG.gain.setTargetAtTime(gl,T,0.12); A.gear2G.gain.setTargetAtTime(gl*0.45,T,0.12);
   A.roarF.frequency.setTargetAtTime(480+kmh*5,T,0.3); A.roarG.gain.setTargetAtTime(Math.min(0.36,kmh*0.0052),T,0.25);
-  const cg=load>0?(0.016+load*0.032):(kmh>3?0.0025:0);
-  A.carG.gain.setTargetAtTime(cg*0.55*(1-mix*0.85),T,0.09); A.car2G.gain.setTargetAtTime(cg*(0.22+0.45*mix),T,0.09); A.car3G.gain.setTargetAtTime(cg*(0.16+0.32*mix),T,0.09); A.m12G.gain.setTargetAtTime(cg*0.1*(0.5+mix),T,0.09);
+  const cg=(beds.motor?.67:1)*(load>0?(0.016+load*0.032):(kmh>3?0.0025:0));
+  A.carG.gain.setTargetAtTime(cg*0.38*(1-mix*0.85),T,0.09); A.car2G.gain.setTargetAtTime(cg*(0.22+0.45*mix),T,0.09); A.car3G.gain.setTargetAtTime(cg*(0.16+0.32*mix),T,0.09); A.m12G.gain.setTargetAtTime(cg*0.1*(0.5+mix),T,0.09);
   if(!A.lfoOn&&A.breath){ A.lfoOn=true; A.breath.connect(A.roarG.gain); A.hunt.connect(A.rumG.gain); }
   A.hum.frequency.setTargetAtTime(40+kmh*0.9,T,0.3); A.humG.gain.setTargetAtTime(kmh>2?Math.min(0.05,kmh*0.0008):0,T,0.3);
   const bf=notch<0&&v>0.15?clamp(bc/3.5,0,1):0; A.frG.gain.setTargetAtTime(bf*Math.min(1,v/5)*0.05,T,0.12); A.frLG.gain.setTargetAtTime(bf*Math.min(1,v/4)*0.07,T,0.12);
   A.frF.frequency.setTargetAtTime(900+kmh*9,T,0.2);
   A.mot.frequency.setTargetAtTime(fm*2,T,0.05); A.mot2.frequency.setTargetAtTime(fm*6.2,T,0.05);
   A.motG.gain.setTargetAtTime(kmh>0.5?0.010+load*0.030:0,T,0.1); A.mot2G.gain.setTargetAtTime(kmh>0.5?load*0.012:0,T,0.1);
-  { const d=par.active?(pos>par.head?pos-par.head:pos<par.head-122?par.head-122-pos:0):999; A.parG.gain.setTargetAtTime(par.active?Math.max(0,1-d/160)*0.22*Math.min(1,par.v/14):0,T,0.3); A.parF.frequency.setTargetAtTime(260+par.v*14,T,0.3); }
+  { const d=par.active?(pos>par.head?pos-par.head:pos<par.head-TRAIN_LEN?par.head-TRAIN_LEN-pos:0):999; A.parG.gain.setTargetAtTime(par.active?Math.max(0,1-d/160)*0.22*Math.min(1,par.v/14):0,T,0.3); A.parF.frequency.setTargetAtTime(260+par.v*14,T,0.3); }
   { const r=WX==='rain'&&!inTunnel(); A.rainG.gain.setTargetAtTime(r?levels.ambient*(.016+v*.00044):0,T,0.6); A.rain2G.gain.setTargetAtTime(r?.025*levels.ambient:0,T,0.6); if(r&&levels.ambient&&Math.random()<0.14) burst(4500+Math.random()*3500,'highpass',0.006+Math.random()*0.01,0.012,0); }
   const ob=onBridge(pos); A.rumF.frequency.setTargetAtTime(260+kmh*6,T,0.2); A.midF.frequency.setTargetAtTime(180+kmh*1.6,T,0.3); A.midG.gain.setTargetAtTime(Math.min(0.24,kmh*0.0035)*(ob?1.4:1),T,0.25); A.rumG.gain.setTargetAtTime(Math.min(0.36,kmh*0.0055*(ob?1.6:1)),T,0.2);
   A.brdG.gain.setTargetAtTime(ob?Math.min(0.16,kmh*0.0034):0,T,0.25); A.ringG.gain.setTargetAtTime(ob?Math.min(0.018,kmh*0.0004):0,T,0.3);
@@ -99,14 +99,14 @@ function sound(){ if(!ac||!A.car) return; if(ac.currentTime-lastSound<.031) retu
   A.hissG.gain.setTargetAtTime(Math.min(0.022,kmh*0.00035),T,0.2);
   A.windF.frequency.setTargetAtTime(500+kmh*10,T,0.3); A.windG.gain.setTargetAtTime(Math.pow(kmh/100,2)*0.09,T,0.3);
   const curv=Math.abs(slope(pos+12)-slope(pos-12)); A.flG.gain.setTargetAtTime(kmh>22&&curv>0.018?Math.min(0.05,(curv-0.018)*1.6)*(kmh/60):0,T,0.25);
-  const squeal=notch<0&&kmh<11&&kmh>0.4; A.sqG.gain.setTargetAtTime(squeal?0.010+0.018*(1-kmh/11):0,T,squeal?0.15:0.05);
+  const squeal=notch<0&&kmh<11&&kmh>0.4; A.sqG.gain.setTargetAtTime(squeal?0.003+0.006*(1-kmh/11):0,T,squeal?0.15:0.05);
   A.brG.gain.setTargetAtTime(notch<0&&v>0.2&&!regen?Math.min(0.02,(-notch)*0.003)*Math.min(1,v/6):0,T,0.06);
   A.cpG.gain.setTargetAtTime(comp?0.05:0,T,0.4);
   const inSt=stationNear(); A.crG.gain.setTargetAtTime(inSt?0.045*clamp(1-kmh/25,0.15,1):0,T,0.6);
   revSend.gain.setTargetAtTime(inTunnel()?.52:inSt?.26:nearBridge(pos)?.34:.07,T,0.4);
 }
 // every axle of every car crosses the joint in turn: the "tatan… tatan…" rhythm
-const AXLES=[]; for(let c=0;c<6;c++) for(const b of [2.4,16.2]) for(const x of [0,2.1]) AXLES.push({d:c*20+b+x,c});
+const AXLES=[]; for(let c=0;c<CAR_N;c++) for(const b of [-6.9,6.9]) for(const x of [-1.05,1.05]) AXLES.push({d:c*CAR_PITCH+CAR_L/2+b+x,c});
 function clackAt(t,vol,c,pan){ try{ const o=ac.createOscillator(), og=ac.createGain(); o.type='sine';
     o.frequency.setValueAtTime(105-c*5,t); o.frequency.exponentialRampToValueAtTime(42,t+0.08);
     og.gain.setValueAtTime(vol*1.35,t); og.gain.exponentialRampToValueAtTime(0.0008,t+0.09);
@@ -152,12 +152,22 @@ function xingStrike(k,vol,pan){ if(!ac) return; try{ const T=ac.currentTime; let
   if(hasPan()){ const p=ac.createStereoPanner(); p.pan.value=pan; p.connect(bus); out=p; }
   [[k?780:880,1],[k?1250:1400,0.5],[k?2010:2230,0.25]].forEach(([f,a])=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type='sine'; o.frequency.value=f;
     g.gain.setValueAtTime(vol*a,T); g.gain.exponentialRampToValueAtTime(0.0006,T+0.34); o.connect(g); g.connect(out); o.start(T); o.stop(T+0.36); }); }catch(e){} }
-function passBy(){ if(!ac) return; try{ const T=ac.currentTime, x=ac.createBufferSource(); x.buffer=noiseBuf; x.loop=true;
-  const f=filt('lowpass',3200); f.frequency.exponentialRampToValueAtTime(420,T+3.4);
-  const g=ac.createGain(); g.gain.setValueAtTime(0.0001,T); g.gain.exponentialRampToValueAtTime(0.34,T+0.08); g.gain.exponentialRampToValueAtTime(0.001,T+3.6);
-  let out=bus; if(hasPan()){ const p=ac.createStereoPanner(); p.pan.value=0.55; p.connect(bus); out=p; }
-  x.connect(f); f.connect(g); g.connect(out); x.start(T); x.stop(T+3.7);
-  const vr=v+17; for(let c=0;c<6;c++) for(const b of [2.4,16.2]) for(const q of [0,2.1]){ const d=(c*20.1+b+q)/vr; clackAt(T+d,0.12*Math.pow(0.9,c),1,0.6); } }catch(e){} }
+function passBy(){
+  oncoming.axle=0;
+  if(!ac)return;
+  const T=ac.currentTime,dt=TRAIN_LEN/(v+(oncoming.type==='exp'?24:17));
+  const air=ac.createBufferSource(),filter=filt('lowpass',3700,.63),g=gn(.0001);
+  air.buffer=noiseBuf;air.loop=true;
+  filter.frequency.exponentialRampToValueAtTime(890,T+dt);
+  g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(.242,T+.081);
+  g.gain.exponentialRampToValueAtTime(.076,T+dt-.19);
+  g.gain.exponentialRampToValueAtTime(.0001,T+dt+.52);
+  if(hasPan()){
+    const pan=ac.createStereoPanner();pan.pan.value=.68-.16*Math.sin(CAB.yaw);
+    wire(air,filter,g,pan,bus);
+  }else wire(air,filter,g,bus);
+  air.start(T);air.stop(T+dt+.58);
+}
 function farHorn(){ if(!ac) return; try{ const T=ac.currentTime;
   [[392,0.07],[494,0.045]].forEach(([f,vol])=>{ const o=ac.createOscillator(), g=ac.createGain(); o.type='sawtooth';
     o.frequency.setValueAtTime(f*1.06,T); o.frequency.linearRampToValueAtTime(f*0.94,T+1.3);

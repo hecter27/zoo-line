@@ -131,37 +131,96 @@
         part(b,.64,2.89,l,.87,.044,.048,0x312d2b,-.382);
       }
       if(k===1){
-        part(b,.704,2.56,z+d*.365,.048,.707,.046,0x332a24);
-        part(b,.704,2.256,z+d*.365,.216,.343,.202,0xc63d27,0,foliage);
+        part(b,1.045,2.56,z+d*.365,.048,.707,.046,0x332a24);
+        part(b,1.045,2.256,z+d*.365,.216,.343,.202,0xc63d27,0,foliage);
       }
       if(j===0){
-        part(b,.62,.322,z-d*.407,.47,.592,.544,0x87543d);
-        part(b,.62,.815,z-d*.407,.377,.437,.348,0x486037,0,foliage);
-        part(b,.637,1.15,z-d*.395,.228,.26,.284,0x637f3e,0,foliage);
+        part(b,1.102,.322,z-d*.407,.47,.592,.544,0x87543d);
+        part(b,1.102,.815,z-d*.407,.377,.437,.348,0x486037,0,foliage);
+        part(b,1.117,1.15,z-d*.395,.228,.26,.284,0x637f3e,0,foliage);
       }
     }
   }
+  // Cut out the glazed portion of each elevation. Recess the interior by
+  // 46 cm and texture the jambs, sill and lintel with the adjoining trim.
+  const bays=[[.093,.309,.651,.688],[.168,.239,.633,.55],
+    [.394,.241,.625,.681],[.122,.277,.585,.696]];
+  function elevationMesh(k){
+    const [l,b,r,t]=bays[k],verts=[],tex=[],ix=[],inside=[];
+    function quad(a,c,d,e){
+      const start=verts.length/3;
+      for(const [u,v,z,du=u,dv=v] of [a,c,d,e]){
+        verts.push(z,v-.5,.5-u);
+        tex.push(k%2*.5+.007+du*.486,(k<2?.5:0)+.032+dv*.463);
+        inside.push(z<-.4&&u>=l&&u<=r&&v>=b&&v<=t?1:0);
+      }
+      ix.push(start,start+1,start+2,start,start+2,start+3);
+    }
+    const plane=(x,y,w,h,z)=>quad([x,y,z],[w,y,z],[w,h,z],[x,h,z]);
+    plane(0,0,l,1,0);plane(r,0,1,1,0);plane(l,0,r,b,0);plane(l,t,r,1,0);
+    const depth=-.456;
+    for(const side of [l,r]){
+      const inset=side===l?-.018:.018;
+      const a=[side,b,0],c=[side,t,0],d=[side,t,depth,side+inset,t],e=[side,b,depth,side+inset,b];
+      if(side===l)quad(a,c,d,e);else quad(e,d,c,a);
+    }
+    quad([l,b,0],[l,b,depth,l,b-.015],[r,b,depth,r,b-.015],[r,b,0]);
+    quad([l,t,0],[r,t,0],[r,t,depth,r,t+.015],[l,t,depth,l,t+.015]);
+    inside.fill(0);
+    plane(l,b,r,t,depth);
+    const o=new THREE.BufferGeometry();
+    o.setIndex(ix);o.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+    o.setAttribute('uv',new THREE.Float32BufferAttribute(tex,2));
+    o.setAttribute('room',new THREE.Float32BufferAttribute(inside,1));o.computeVertexNormals();
+    return o;
+  }
   for(let k=0;k<4;k++){
     const rows=groups[k];if(!rows.length)continue;
-    const geo=new THREE.PlaneGeometry().rotateY(Math.PI/2),uv=geo.attributes.uv;
-    for(let i=0;i<uv.count;i++)uv.setXY(i,(k%2)*.5+.007+uv.getX(i)*.486,(k<2?.5:0)+.032+uv.getY(i)*.463);
-    const m=lam(0xffffff,{map:SURFACES.shopfronts,emissiveMap:SURFACES.shopfronts,emissive:C(0xffd3a0),emissiveIntensity:.5});
-    m.onBeforeCompile=shader=>{
-      shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
-        #include <emissivemap_fragment>
+    const geo=elevationMesh(k);
+    const m=lam(0xffffff,{map:SURFACES.shopfronts,emissive:C(0xffdfb1),emissiveIntensity:.51,side:THREE.DoubleSide});
+    const [l,b,r,t]=bays[k];
+    m.customProgramCacheKey=()=>'retail33'+k;
+    m.onBeforeCompile=s=>{
+      s.uniforms.insideMap={value:SURFACES.interiors};
+      s.uniforms.dayFactor=WILD.sunlight;
+      const vary='varying vec3 glassView; varying vec2 roomUV; varying float inside;\n';
+      s.vertexShader=vary+'attribute float room;\n'+s.vertexShader.replace('#include <project_vertex>',`
+        #include <project_vertex>
+        vec3 eyeRay=cameraPosition-(instanceMatrix*vec4(position,1.)).xyz;
+        glassView=vec3(dot(eyeRay,-normalize(instanceMatrix[2].xyz)),eyeRay.y,dot(eyeRay,instanceMatrix[0].xyz));
+        roomUV=(vec2(.5-position.z,.5+position.y)-vec2(${l},${b}))/vec2(${r-l},${t-b});
+        inside=room;
+      `);
+      s.fragmentShader=vary+'uniform sampler2D insideMap; uniform float dayFactor;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+        vec3 baked=mapTexelToLinear(texture2D(map,vUv)).rgb;
+        vec3 ray=normalize(glassView);
+        vec2 samplePos=.19+.62*roomUV-.164*ray.xy;
+        vec2 uvRoom=vec2(${k%2*.5},${k<2?.5:0.})+.5*clamp(samplePos,.01,.99);
+        vec3 shelves=mapTexelToLinear(texture2D(insideMap,uvRoom)).rgb;
+        float sky=pow(1.-abs(ray.z),3.);
+        shelves+=vec3(.053,.081,.096)*(.12+sky)*dayFactor;
+        diffuseColor.rgb*=mix(baked,shelves,inside);
+      `).replace('#include <emissivemap_fragment>',`
         float warmth=smoothstep(.015,.236,diffuseColor.r-.47*diffuseColor.b);
-        float panelY=fract(vUv.y*2.);
-        totalEmissiveRadiance*=.17+1.65*warmth*smoothstep(.15,.28,panelY)*(1.-smoothstep(.62,.8,panelY));
+        totalEmissiveRadiance*=diffuseColor.rgb*(.16+.79*warmth+inside*(1.5-.79*dayFactor));
       `);
     };
-    const retail=IM(geo,m,rows.length,false,true);
-    retail.userData.range=Q_LOW?160:260;
-    rows.forEach(({b,z,d},i)=>{
-      const yaw=rotY(b.s)+b.rot,c=Math.cos(yaw),sn=Math.sin(yaw),x=-b.side*(b.hw+.286);
-      P(b.s,b.lat,1.832,dummy.position);
+    const retail=IM(geo,m,rows.length,false,true);retail.userData.range=Q_LOW?175:264;
+    rows.forEach(({b:building,z,d},i)=>{
+      const yaw=rotY(building.s)+building.rot,c=Math.cos(yaw),sn=Math.sin(yaw),x=-building.side*(building.hw+.827);
+      P(building.s,building.lat,1.832,dummy.position);
       dummy.position.x+=x*c+z*sn;dummy.position.z+=-x*sn+z*c;
-      dummy.rotation.set(0,yaw+(b.side>0?Math.PI:0),0);dummy.scale.set(1,3.358,d);
+      dummy.rotation.set(0,yaw+(building.side>0?Math.PI:0),0);dummy.scale.set(1,3.358,d);
       dummy.updateMatrix();retail.setMatrixAt(i,dummy.matrix);
+      const at=u=>z+(u-.5)*d*building.side;
+      const tone=[0x374532,0x322624,0x617577,0x513329][k];
+      const sill=.153+3.358*b,high=(t-b)*3.358;
+      for(const u of [l,r,(r+l)/2]){
+        part(building,.842,sill+.5*high,at(u),.081,high+.032,.046,tone);
+      }
+      part(building,.871,sill,at((l+r)/2),.218,.072,d*(r-l)+.11,tone);
+      part(building,.846,sill+high,at((l+r)/2),.16,.062,d*(r-l)+.08,tone);
+      for(const side of [-1,1])part(building,.553,1.84,z+side*d*.502,.592,3.368,.071,tone);
     });
   }
   // Bus shelters along the service road. Route boards stand perpendicular

@@ -2,12 +2,15 @@
 let volume=1,lastSound=-1,voiceData,voiceLeg=-1,duckUntil=0;
 const levels=Object.assign({voice:1,train:1,ambient:1},lsGet('zl_levels',{}));
 const beds={}, decoding=new Map();
+const vehicleBeds=new Set(['roll','blower','motor','brake','span']);
+const loops=['platform','roll','rain','coast','blower','motor','brake','span','city'];
+const effects=new Set([...loops,'doors','passby','release','switch','dooropen']);
 const audioFile=async key=>{
   if(CLIPBUF[key])return CLIPBUF[key];
   if(decoding.has(key))return decoding.get(key);
   const task=(async()=>{
     let data;
-    if(['roll','rain','doors','platform','coast','blower','passby','release','switch'].includes(key)){
+    if(effects.has(key)){
       data=await (await fetch('audio/'+key+'.mp3')).arrayBuffer();
     }else{
       const j=await voiceData;
@@ -24,16 +27,17 @@ const audioFile=async key=>{
 function loadClips(){
   if(voiceData)return;
   voiceData=fetch('audio/voice.json').then(r=>r.json()).catch(()=>({}));
-  for(const key of ['platform','roll','rain','coast','blower']){
+  for(const key of loops){
     audioFile(key).then(buf=>{
       if(!buf)return;
       const src=loopSrc(buf), level=gn(0), pan=hasPan()?ac.createStereoPanner():null;
-      if(pan){pan.pan.value=key==='coast'?.5:key==='platform'?-.25:0;wire(src,level,pan,['roll','blower'].includes(key)?bus:master);}
-      else wire(src,level,['roll','blower'].includes(key)?bus:master);
-      beds[key]={src,level,pan};
+      const train=vehicleBeds.has(key),tone=filt('lowpass',train?8400:3700,.56);
+      const out=train?bus:master;
+      if(pan)wire(src,tone,level,pan,out);else wire(src,tone,level,out);
+      beds[key]={src,level,pan,tone};
     });
   }
-  ['release','switch','passby','doors','door','c_shuppatsu','hornE','hornA','al_atsp','al_atss','al_eb','c_ats'].forEach(audioFile);
+  ['release','switch','passby','dooropen','doors','door','c_shuppatsu','hornE','hornA','al_atsp','al_atss','al_eb','c_ats'].forEach(audioFile);
   voiceData.then(async j=>{
     for(const key of Object.keys(j)){
       if(!/^(dep|arr|app)\d/.test(key)){
@@ -62,7 +66,12 @@ function playClip(key,vol=.9,queue=false){
   }else if(/^horn[AE]$/.test(key)){
     wire(src,filt('lowpass',inTunnel()?3700:6400,.65),gain,master);
     gain.connect(revSend);
-  }else if(key==='doors')wire(src,gain,bus);
+  }else if(key==='doors'||key==='dooropen'){
+    if(hasPan()){
+      const p=ac.createStereoPanner();p.pan.value=camMode==='platform'?.09:-.49;
+      wire(src,gain,p,bus);
+    }else wire(src,gain,bus);
+  }
   else wire(src,gain,master);
   src.start(T);
   if(queue)clipBusy=T+buf.duration+.16;
@@ -83,19 +92,36 @@ function mixScene(){
       }
     }
   }
-  const closed=inTunnel(),speed=clamp(v/24,0,1);
-  const zone=THEME.zoneAt(pos)?.kind;
-  const bed=(k,val)=>{
+  const closed=inTunnel(),speed=clamp(v/25,0,1),zone=THEME.zoneAt(pos)?.kind;
+  const platform=stationNear(),outside=camMode==='platform',open=outside||doorOpen;
+  // Sound from outside is muffled through the cab glass. A roof or concrete
+  // overpass returns a shorter, darker echo than the long tunnel.
+  const bridge=onBridge(pos),under=nearBridge(pos),power=state==='run'?Math.max(0,notch)/5:0;
+  const brake=clamp(bc/3.5,0,1),regen=notch<0&&notch>-9?brake*smooth((v-1)/6):0;
+  const turn=Math.sin(CAB.yaw),coast=inSea(pos)||zone==='coast'||zone==='cape';
+  const headroom=duckUntil>T?.32:1;
+  function bed(k,val,rate,hz,pan=0){
     const o=beds[k];if(!o)return;
-    o.level.gain.setTargetAtTime(val*(k==='roll'||k==='blower'?1:levels.ambient*(duckUntil>T?.25:.54)),T,.38);
-  };
-  bed('blower',.082+.037*(1-speed));
+    const g=vehicleBeds.has(k)?val:val*levels.ambient*headroom;
+    if(g===0&&o.target===0)return;
+    o.target=g;
+    o.level.gain.setTargetAtTime(g,T,k==='brake'?.083:k==='motor'?.119:.27);
+    if(!g)return;
+    o.src.playbackRate.setTargetAtTime(rate,T,.127);
+    o.tone.frequency.setTargetAtTime(hz,T,.16);
+    if(o.pan)o.pan.pan.setTargetAtTime(clamp(pan,-1,1),T,.18);
+  }
+  const running=smooth(v/2.2), traction=Math.max(power,.53*regen);
+  bed('blower',outside?.032:.072+.023*(1-speed),comp?1.074:1,3400,.08);
+  bed('motor',(.047+.47*traction)*running,.54+.96*Math.pow(speed,.75),1250+2600*traction,-turn*.14);
+  bed('brake',brake*running*(.15+.305*(1-speed)+.24*(notch===-9)),.82+.36*speed,closed?5200:7300,.13);
+  bed('roll',Math.sqrt(speed)*(closed?1.01:bridge?.57:.72),.59+.68*speed,closed?3000:under?4300:6400);
+  bed('span',Math.sqrt(speed)*(bridge?.95:closed?.46:under?.31:0),.64+.74*speed,bridge?3400:2200);
+  bed('rain',WX==='rain'&&!closed?(open?.51:.32)+speed*.074:0,1+.077*speed,open?8600:4700,turn*.27);
+  bed('coast',coast?.205:0,1,open?6600:3200,.65-.31*turn);
+  bed('city',!zone&&!coast&&!closed?(open?.33:.145)*(1-.56*speed)*(TOD==='night'?.54:1):0,1,open?6700:2000,-.3-.38*turn);
+  bed('platform',platform?(open?.281:.086)*(1-speed)*(RUSH?1.57:TOD==='night'?.55:1):0,1,open?7800:2450,-.52-.27*turn);
   soundscape(T);
-  bed('roll',Math.sqrt(speed)*(closed?1.13:.76));
-  if(beds.roll)beds.roll.src.playbackRate.setTargetAtTime(.65+.53*speed,T,.18);
-  bed('rain',WX==='rain'&&!closed?.66:0);
-  bed('coast',inSea(pos)||zone==='coast'||zone==='cape'?.37:0);
-  bed('platform',stationNear()&&TOD!=='night'?(doorOpen?.45:.14)*(1-speed):0);
   bus.gain.setTargetAtTime((duckUntil>T?.26:.58)*levels.train,T,.09);
 }
 document.addEventListener('visibilitychange',()=>{
@@ -117,8 +143,7 @@ function oneShot(id,level,rate,pan,offset){
 }
 function soundscape(T){
   const relative=Math.sin(CAB.yaw);
-  if(beds.coast?.pan)beds.coast.pan.pan.setTargetAtTime(.65-.31*relative,T,.21);
-  if(beds.platform?.pan)beds.platform.pan.pan.setTargetAtTime(-.52-.27*relative,T,.2);
+  if(A.parP)A.parP.pan.setTargetAtTime(.73-.22*relative,T,.165);
   if(state==='run'){
     if(bc>pressurePeak)pressurePeak=bc;
     if(pressurePeak-bc>.6&&T-lastVent>1.7){
@@ -128,6 +153,15 @@ function soundscape(T){
     const passRate=clamp((v+(oncoming.type==='exp'?24:17))/35,.85,1.42);
     if(!whoosh&&oncoming.active&&(oncoming.head-pos)/(v+(oncoming.type==='exp'?24:17))<2.35/passRate){
       whoosh=true;oneShot('passby',.79,passRate,.78-.23*relative,.83);
+    }
+    // Schedule the next wheel pair only as each bogie actually passes the
+    // driver's ear. An emergency stop changes the length of the pass.
+    if(oncoming.active&&oncoming.passed){
+      const gap=pos-oncoming.head,relativeSpeed=v+(oncoming.type==='exp'?24:17);
+      while(oncoming.axle<AXLES.length&&AXLES[oncoming.axle].d<=gap){
+        const ax=AXLES[oncoming.axle++];
+        if(gap-ax.d<2.7)clackAt(T,.067+.032*clamp(relativeSpeed/45,0,1),1,.74-.18*relative);
+      }
     }
     if(pos-previousS<6&&pos>previousS&&v>1.4){
       for(const s of [L().startS+91,L().startS+145,L().stopS-233]){

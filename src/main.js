@@ -27,19 +27,21 @@ function frame(now){ requestAnimationFrame(frame);
   while(acc>=STEP){ acc-=STEP; if(state==='run') step(STEP); else if(state==='boarding') boarding(STEP); airModel(STEP); }
   if(state==='stopped') resultT+=dt; pops.forEach(q=>q.t+=dt); pops=pops.filter(q=>q.t<2.6);
   if(annT>0) annT-=dt; if(hornT>0) hornT-=dt; bump*=0.86;
-  updatePools(pos); updateOncoming(dt); updateXings(dt); updateLife(dt); sound();
+  doorTiming(dt);updatePools(pos); updateOncoming(dt); updateXings(dt); updateLife(dt); sound();
   const shake=(Math.random()-0.5)*0.006*Math.min(1,v/12), sway=Math.sin(now*0.0011)*0.018*Math.min(1,v/14)+Math.sin(now*0.0027)*0.008*Math.min(1,v/14);
   accF+=( (state==='run'?accel(v):0) - accF)*Math.min(1,dt*2.5);
   P(pos,-0.42+sway,3.05+bump*0.02*Math.min(1,v/10)+shake,camPos); P(pos+45,-0.42,2.15-accF*0.32,look);
   camera.position.copy(camPos); camera.lookAt(look); if(window.DBG_CAM){ camera.position.copy(DBG_CAM.p); camera.lookAt(DBG_CAM.t); } else camera.rotateZ((slope(pos+30)-slope(pos-10))*v*0.022+sway*0.25);
   if(camMode==='platform'&&!window.DBG_CAM){ cineT+=dt; const lgc=L();
     if(cineT<REPLAY){
-      const u=clamp(cineT/(REPLAY-1.2),0,1); replayS=histPos(rStart+(tStop-rStart)*u); const hs=replayS;
+      const u=clamp(cineT/(REPLAY-1.2),0,1); replayS=histPos(rStart+(tStop-rStart)*u)+(lgc.stopS-pos)*smooth(u); const hs=replayS;
       if(camera.fov!==34){ camera.fov=34; camera.updateProjectionMatrix(); }
       P(lgc.stopS+10,-3.4,PLAT_Y+1.6,camPos); P(Math.min(hs,lgc.stopS)-30,-0.6,2.2,look); camera.position.copy(camPos); camera.lookAt(look); }
     else { if(replayS!=null||pendingK!=null){ replayS=null; openDoors(); camera.fov=camFov0; camera.updateProjectionMatrix(); }
       const k=clamp((cineT-REPLAY)/9,0,1), e=k*k*(3-2*k);
-      P(pos-30+e*9,-4.5+e*0.5,PLAT_Y+1.6,camPos); P(pos-11+e*5,-1.0,PLAT_Y+0.9,look); camera.position.copy(camPos); camera.lookAt(look);
+      const marker=pos-DOOR_F[1]*CAR_L;
+      P(marker-2.17+e*3.15,LY.port?-6.9:-6.18,PLAT_Y+1.68+e*.231,camPos);
+      P(marker,-1.84,PLAT_Y+1.02,look); camera.position.copy(camPos); camera.lookAt(look);
       if(cineT>REPLAY+9.5){ camMode='cab'; resultT=Math.max(resultT,2.7);  } } }
   CAB.orient(dt);updateWorld(); sky.position.copy(camera.position); sunSpr.position.copy(camera.position).addScaledVector(sunDir,Q_LOW?415:770);
   sun.position.copy(camPos).addScaledVector(sunDir,280); P(pos+40,0,0,sun.target.position); sun.target.updateMatrixWorld(); updateLight(now); NIGHT_FX.update(); RAIN.update(dt);

@@ -32,15 +32,7 @@ function loft(st,seg,base,paint,jit,crisp=false){ const pos=[],cols=[],rings=[];
   }
   return g; }
 const MAT=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:false,roughness:.94,envMapIntensity:.28,side:THREE.DoubleSide});
-// Directional coat grain in model space. No per-frame allocation or shell layers.
-const nap=ctex(256,256,(g,w,h)=>{
-  g.fillStyle='#cdcdcd';g.fillRect(0,0,w,h);
-  for(let i=0;i<12700;i++){
-    const x=Math.random()*w,y=Math.random()*h,a=Math.round(Math.random()*127+128);
-    g.strokeStyle='rgba('+a+','+a+','+a+',.62)';g.lineWidth=.5+Math.random()*.8;
-    g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(.13*x+.04*y)*1.3,y+2+Math.random()*8);g.stroke();
-  }
-},true,true);
+const nap=WILD.nap;
 MAT.onBeforeCompile=shader=>{
   shader.uniforms.coat={value:nap};shader.uniforms.coatDay=WILD.sunlight;
   shader.vertexShader='varying vec3 furP;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfurP=position;');
@@ -469,6 +461,10 @@ function bakeTo(parent){ const meshes=parent.children.filter(o=>o.isMesh); if(me
   const o=new THREE.Mesh(g,lids.length?flexible:MAT);o.castShadow=o.receiveShadow=true;parent.add(o);
 }
 function build(kind,opt={}){
+  if(opt.variant==null&&WILD.data[kind]?.[0]>=18){
+    const variant=COMMUTERS.looks.findIndex(row=>row[0]===kind);
+    if(variant>=0)opt={...opt,variant,height:opt.height||COMMUTERS.looks[variant][1]};
+  }
   const citizen=Number.isInteger(opt.variant);
   const key=citizen?'local'+opt.variant:opt.distant?kind+'Low':kind;let tpl=templates.get(key);
   if(!tpl){
@@ -544,12 +540,13 @@ return {build,pose,NAMES,SP,HEIGHT};
 // ═══════════════════════════════════════════════════════════════
 const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
   // one animal, its parts merged into a handful of meshes so dozens can be drawn cheaply
-  const PLAT=['shiba','shiba','dog','dog','cat','cat','rabbit','fox','fox','wolf','deer','bear','panda','lion','tiger','zebra','horse','kangaroo','penguin','penguin','raptor'];
+  // Platform residents fit the loading gauge, including their ears and tails.
+  const PLAT=['shiba','dog','rabbit','fox','cat','penguin','shiba','rabbit','cat','fox'];
   const STREET=['shiba','dog','cat','fox','panda','shiba','rabbit','deer','dog','fox','wolf','deer','bear','panda','lion','tiger','zebra','horse','giraffe','elephant','hippo','rhino','croc','kangaroo','trex','trike','stego','raptor'];
   const SMALL=['shiba','cat','fox','rabbit','dog'];
   function make(scale,list,i){
-    const citizen=(list===PLAT||list===STREET)&&i%3!==2;
-    const variant=citizen?(i-Math.floor(i/3)+(list===STREET?3:0))%COMMUTERS.looks.length:undefined;
+    const citizen=list===PLAT?i%5!==4:list===STREET&&i%3!==2;
+    const variant=citizen?(i-Math.floor(i/(list===PLAT?5:3))+(list===STREET?3:0))%COMMUTERS.looks.length:undefined;
     const [kind,height]=citizen?COMMUTERS.looks[variant]:[pk(list),undefined];
     const o=LP.build(kind,{variant,height,scale:scale*(.95+R()*.1)});
     o.visible=false;scene.add(o);return {o,kind,height:height||LP.HEIGHT[kind],rest:'stand',p:null,g:R()};
@@ -558,14 +555,14 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
   const plat=pool(Q_LOW?26:44,1,PLAT), street=pool(Q_LOW?16:24,1,STREET), drv=pool(10,1,SMALL), ride=pool(8,1,SMALL);
   drv.forEach(a=>a.o.scale.setScalar(.92)); ride.forEach(a=>a.o.scale.setScalar(.96));
   // the people they replace are never drawn
-  [...streetCrowd.all,...xingCrowd.all,...riderCrowd.all,rdNew,bkWheel,bkFrame,bkBasket].forEach(m=>{ m.visible=false; });
-  let tA=0, tS=0, k0=-1;
-  // keep each person's animal for as long as they stay in range; only free slots go to newcomers
+  [...streetCrowd.all,...xingCrowd.all,...riderCrowd.all,bkWheel,bkFrame,bkBasket].forEach(m=>{ m.visible=false; });
+  let tA=0, tS=0, k0=-1, lastRevision=-1;
+  // Keep individual identities stable. Reserve the nearest models for the open doors.
   function stable(pool,items,R){ const dOf=new Map(items.map(q=>[q.it,q.d]));
     pool.forEach(a=>{ if(a.ref&&(!dOf.has(a.ref)||dOf.get(a.ref)>R*1.25)){ a.ref.__zoo=null; a.ref=null; a.o.visible=false; } });
     const free=pool.filter(a=>!a.ref), want=items.filter(q=>!q.it.__zoo&&q.d<R).sort((x,y)=>x.d-y.d);
     let steals=4; want.forEach(q=>{ let a=free.shift();
-      if(!a&&steals>0){ let far=null; pool.forEach(b=>{ if(b.ref&&(!far||dOf.get(b.ref)>dOf.get(far.ref))) far=b; }); if(far&&dOf.get(far.ref)>q.d+25){ far.ref.__zoo=null; far.ref=null; far.o.visible=false; a=far; steals--; } }
+      if(!a&&steals>0){ let far=null; pool.forEach(b=>{ if(b.ref&&(!far||dOf.get(b.ref)>dOf.get(far.ref))) far=b; }); const margin=pool===plat&&q.d<12?3:25; if(far&&dOf.get(far.ref)>q.d+margin){ far.ref.__zoo=null; far.ref=null; far.o.visible=false; a=far; steals--; } }
       if(!a) return; a.ref=q.it; q.it.__zoo=a; }); }
   function nearestStation(){ let bd=1e9, k=-1; STATIONS.forEach((st,i)=>{ const d=Math.abs(st.s-60-pos); if(d<bd){ bd=d; k=i; } }); return bd>520?-1:k; }
   // Distant platform dogs keep ears, muzzle, four legs and a curled tail,
@@ -588,24 +585,41 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
     }
     piece(0,.523,-.304,.076,.18,.088,0xe3c8ad,-.55);
     piece(0,.643,-.257,.06,.067,.118,0xffefdf);
-    const m=IM(bakeGroup(parts),new THREE.MeshLambertMaterial({vertexColors:true}),people.length,true,true);
+    const m=IM(bakeGroup(parts),new THREE.MeshLambertMaterial({vertexColors:true}),Math.max(...crowdsAt.map(a=>a.length)),true,true);
     m.userData.dynamic=true;m.frustumCulled=false;
     const palette=[0xbc8868,0xf7eee3,0xd6975c,0x72665b,0xea9955,0xfff4e5,0x524740].map(C);
     return {m,palette};
   })();
   const BLOB=distant.m,BD=new THREE.Object3D();
   function posePlat(dt){ tA-=dt; const c=camera.position;
-    if(tA<=0){ tA=.32; const k=nearestStation(); if(k!==k0){ plat.forEach(a=>{ if(a.ref) a.ref.__zoo=null; a.ref=null; a.o.visible=false; }); k0=k; }
-      if(k0>=0) stable(plat,people.filter(p=>p.st===k0&&p.mode!=='gone'&&p.mode!=='hidden'&&(!p.rush||RUSH)).map(p=>({it:p,d:Math.hypot(p.x-c.x,p.z-c.z)})),Q_LOW?42:78); }
+    if(lastRevision!==EXCHANGE.revision){lastRevision=EXCHANGE.revision;tA=0;}
+    if(tA<=0){ tA=state==='stopped'?.13:.32; const k=nearestStation(); if(k!==k0){ plat.forEach(a=>{ if(a.ref) a.ref.__zoo=null; a.ref=null; a.o.visible=false; }); k0=k; }
+      if(k0>=0){
+        const near=[];
+        for(const p of crowdsAt[k0]){
+          if(p.mode==='gone'||(p.rush&&!RUSH))continue;
+          // Preassign arriving passengers while they are still behind
+          // closed doors. Keep them invisible until they own the lane.
+          if(p.mode==='hidden'&&!(doorsGo&&p.st===leg+1))continue;
+          const d=Math.hypot(p.x-c.x,p.z-c.z);
+          if(d<(Q_LOW?53:98))near.push({it:p,d});
+        }
+        stable(plat,near,Q_LOW?42:78);
+      }
+    }
     const hz=(OPEN.on||FIN.on)?(P(pos-5,0,0,V),V.z):null; let bUsed=0;
-    people.forEach((p,i)=>{ const show=k0>=0&&p.st===k0&&!p.__zoo&&p.mode!=='hidden'&&p.mode!=='gone'&&(!p.rush||RUSH)&&!(hz!==null&&p.x<-0.5&&Math.abs(p.z-hz)<11);
+    if(k0<0){BLOB.visible=false;return;}
+    crowdsAt[k0].forEach(p=>{ const i=p.id,show=!p.__zoo&&p.mode!=='hidden'&&p.mode!=='gone'&&(!p.rush||RUSH)&&!(hz!==null&&p.x<-0.5&&Math.abs(p.z-hz)<11);
       if(show){ const sc=0.9+((i*37)%10)/40; BD.position.set(p.x,PLAT_Y,p.z); BD.rotation.set(0,p.face+Math.PI,0); BD.scale.setScalar(sc*1.15); BD.updateMatrix(); BLOB.setColorAt(bUsed,distant.palette[i%distant.palette.length]);BLOB.setMatrixAt(bUsed++,BD.matrix); } });
     if(bUsed)BLOB.instanceColor.needsUpdate=true;
     BLOB.instanceMatrix.needsUpdate=true; BLOB.count=bUsed; BLOB.visible=bUsed>0;
-    if(k0<0) return; people.forEach((p,i)=>{ if(p.st!==k0) return; platCrowd.hide(i); const a=p.__zoo; if(!a) return; if(hz!==null&&Math.abs(p.z-hz)<11&&p.x<-0.5){ a.o.visible=false; return; }
+    crowdsAt[k0].forEach(p=>{ const a=p.__zoo; if(!a) return;
+      if(p.mode==='gone'||p.mode==='hidden'||p.rush&&!RUSH){a.o.visible=false;return;}
+      if(hz!==null&&Math.abs(p.z-hz)<11&&p.x<-0.5){ a.o.visible=false; return; }
       const d=Math.hypot(p.x-(p.ax??p.x),p.z-(p.az??p.z)); p.ax=p.x; p.az=p.z; const mv=d>0.002; a.o.visible=true;
-      const sit=p.role==='sit', ry=p.face+Math.PI, fr=mv?0:Math.max(0,a.o.userData.lp.front*a.o.scale.x-0.3);
-      a.o.position.set(p.x-Math.sin(ry)*fr,PLAT_Y+(sit?0.02:0),p.z-Math.cos(ry)*fr); a.o.rotation.y=ry; a.g+=d/Math.max(.28,a.height*.82); LP.pose(a.o,mv?'walk':'stand',a.g%1); });
+      const sit=p.role==='sit', ry=p.face+Math.PI, fr=mv||EXCHANGE.passing(p)?0:Math.max(0,a.o.userData.lp.front*a.o.scale.x-0.3);
+      const q=a.o.userData.lp;q.look=p.mode==='queue'?.13*Math.sin(p.ph*1.37):0;
+      a.o.position.set(p.x-Math.sin(ry)*fr,PLAT_Y+(sit?0.02:0),p.z-Math.cos(ry)*fr); a.o.rotation.y=ry; a.g+=d/Math.max(.28,a.height*.76); LP.pose(a.o,mv?'walk':'stand',a.g%1); });
     platCrowd.flush(); }
   const V=new THREE.Vector3();
   function at(s,lat,y0,yaw,lx,ly,lz){ P(s,lat,y0,V); const Y=rotY(s)+yaw, c=Math.cos(Y), sn=Math.sin(Y); V.x+=c*lx+sn*lz; V.y+=ly; V.z+=-sn*lx+c*lz; return Y; }

@@ -37,10 +37,10 @@ const FIN=(()=>{ let on=false, t=0, built=false, D=null, M=null, cast=[], conf=n
   function update(dt){ if(!on) return; t+=dt; const face=fw-Math.PI/2, away=fw+Math.PI/2;
     if(!cheer&&t>0.3){ cheer=true; try{ notchFX&&0; }catch(e){} }
     // cab door slides open, the driver steps out
-    { const cr=ownSet[0].userData.crew, o=sm(t/1.0); cr.m.position.z=cr.z0-0.64*o; }
-    let lat=-1.5, ry=away, mode='stand', ph=(t*1.7)%1, pitch=0, wave=0;
+    { const cr=ownSet[0].userData.crew, o=sm(t/1.0); cr.m.position.z=cr.z0-.77*o; }
+    let lat=-.26, ry=away, mode='stand', ph=(t*1.7)%1, pitch=0, wave=0;
     if(t<1.0){ D.visible=false; }
-    else if(t<2.7){ D.visible=true; lat=-1.5-2.0*sm((t-1.0)/1.7); mode='walk'; }
+    else if(t<2.7){ D.visible=true; lat=-.26-3.24*sm((t-1.0)/1.7); mode='walk'; }
     else if(t<3.4){ lat=-3.5; ry=away+Math.PI*sm((t-2.7)/0.7); }
     else if(t<6.0){ lat=-3.5; ry=face; const b=t-3.6; pitch=b<0?0:b<0.6?sm(b/0.6)*0.32:b<1.7?0.32:0.32*(1-sm((b-1.7)/0.6)); }   // 一礼 to the train
     else if(t<6.8){ lat=-3.5; ry=face+Math.PI*sm((t-6.0)/0.8); }
@@ -140,8 +140,8 @@ const OPEN=(()=>{ let on=false, t=0, D=null, said=false; const V=new THREE.Vecto
   function update(dt){ if(!on) return; t+=dt; const hp=pos, fw=rotY(hp)+Math.PI; let ds=-0.75, lat=-3.0, mode='stand', ry=fw;
     if(t<4){ ds=-12+t*2.81; mode='walk'; }
     else if(t<6.4){ mode=t>4.3?'point':'stand'; if(!said&&t>4.5){ said=true; playClip('c_shuppatsu',1.0); } }
-    else if(t<7.8){ const u=(t-6.4)/1.4; ry=fw-Math.PI/2*Math.min(1,u*2); lat=-3.0+Math.max(0,u-0.3)/0.7*1.6; mode='walk'; }
-    { const cr=ownSet[0].userData.crew, o=t<6.3?0:t<6.9?(t-6.3)/0.6:t<8.1?1:t<8.7?1-(t-8.1)/0.6:0; cr.m.position.z=cr.z0-0.64*o*o*(3-2*o); }
+    else if(t<7.8){ const u=(t-6.4)/1.4; ry=fw-Math.PI/2*Math.min(1,u*2); lat=-3.0+Math.max(0,u-.34)/.66*2.77; mode='walk'; }
+    { const cr=ownSet[0].userData.crew, o=t<6.3?0:t<6.9?(t-6.3)/0.6:t<8.1?1:t<8.7?1-(t-8.1)/0.6:0; cr.m.position.z=cr.z0-.77*o*o*(3-2*o); }
     D.visible=t<7.8; P(hp+ds,lat,PLAT_Y,D.position); D.rotation.y=ry; LP.pose(D,mode,(t*1.7)%1);
     const pt=LY.port;
     if(t<4){ P(hp-(pt?1.2:1.1),pt?-4.5:-4.3,PLAT_Y+(pt?1.3:1.1),V); P(hp+ds-0.4,lat+0.15,PLAT_Y+1.00,T); }
@@ -187,7 +187,7 @@ const CTRL=(()=>{ const C={ackT:0,cruise:false,high:true,wiper:true,mic:false,pr
   function micOff(){ if(!C.mic) return; C.mic=false; try{ if(src) src.disconnect(); if(chain) chain.disconnect(); }catch(e){} if(stream) stream.getTracks().forEach(t=>t.stop()); stream=null; src=null; chain=null; setTimeout(chimeDn,120); }
   function press(k){ if(k==='ack'&&SHIFT.isolate())return; C.press[k]=0.18; HAPTIC.tick();
     if(k==='ack'){ if(v*3.6>effLim(pos)+0.5&&!atsTrip){ C.ackT=5; pop('ATS 確認','#ffe07a'); } }
-    else if(k==='door'){ if(state==='stopped'&&!doorOpen) openDoors(); else if(state==='boarding'&&doorOpen&&bseq.mel){ boardT=Math.max(boardT,bseq.mel); } }
+    else if(k==='door'){ if(state==='stopped'&&camMode==='cab'&&!doorOpen) openDoors(); else if(state==='boarding'&&doorOpen&&bseq.mel){ boardT=Math.max(boardT,bseq.mel); } }
     else if(k==='cruise'){ if(state==='run'&&notch===0&&v>1){ C.cruise=!C.cruise; pop(C.cruise?'定速 ON':'定速 OFF','#8ab8ff'); } }
     else if(k==='head'){ C.high=!C.high; try{ NIGHT_FX.setHigh(C.high); }catch(e){} }
     else if(k==='wiper'){ C.wiper=!C.wiper; }
@@ -259,6 +259,6 @@ function nextLeg(){ SHIFT.arrived(); if(SHIFT.practice){ SHIFT.practiceEnd();ret
       document.getElementById('lb').style.display='none'; CERT.show({no:String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'-'+String(Math.floor(1000+Math.random()*9000)),name:e.name,title:e.title,stations:STATIONS.length,
         km:((STATIONS[STATIONS.length-1].s-STATIONS[0].s)/1000).toFixed(1),score:e.score,perf:e.perf,chances:LEGS.length*2,rain:e.wx==='rain',rush:e.rush,mult:multOf(WX,RUSH),photo:driverPortrait(),date:d,
         onStamp:()=>{ try{ notchFX(-8,-9); }catch(x){}  }},()=>{ document.getElementById('lb').style.display='flex'; }); }); } }
-function resetAll(){ SHIFT.reset();CAB.center(true);CERT.hide(); pops=[]; up(); CTRL.cruise=false; notch=0; bc=0; mr=8.4; comp=false; last=0; acc=0; lifeTime=1; leg=0; pos=0; v=0; total=0; perfN=0; bank=20; finalShown=false; document.getElementById('lb').style.display='none'; people.forEach(p=>{ p.mode=p.role==='alight'?'hidden':'idle'; p.x=p.x0; p.z=p.z0; p.face=p.face0; p.drawn=false; }); PLAT.forEach(q=>q.q={}); startLeg(); }
+function resetAll(){ SHIFT.reset();CAB.center(true);CERT.hide(); pops=[]; up(); CTRL.cruise=false; notch=0; bc=0; mr=8.4; comp=false; last=0; acc=0; lifeTime=1; leg=0; pos=0; v=0; total=0; perfN=0; bank=20; finalShown=false; document.getElementById('lb').style.display='none'; people.forEach(p=>{ p.mode=p.role==='alight'?'hidden':'idle'; p.x=p.x0; p.z=p.z0; p.face=p.face0; p.drawn=false; }); EXCHANGE.reset(); startLeg(); }
 
 // ═══════════════════════════════════════════════════════════════
