@@ -161,6 +161,13 @@ const floorShade=ctex(128,128,g=>{
 function shadeMat(alpha){
   return new THREE.MeshBasicMaterial({map:floorShade,transparent:true,opacity:alpha,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
 }
+// Soft contact for stationary vehicles, without per-frame shadow maps.
+{
+  const occupied=PORTS.flatMap(b=>b.parked);
+  const m=IM(new THREE.PlaneGeometry().rotateX(-Math.PI/2),shadeMat(.83),occupied.length,false,false);
+  m.userData.range=Q_LOW?68:105;
+  occupied.forEach((u,i)=>placeL(m,i,u.s,u.lat,.203,u.rot,0,0,0,1.95,1,.574));
+}
 const contact=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),shadeMat(.67),128);
 contact.userData.dynamic=true;contact.frustumCulled=false;scene.add(contact);
 const actors=scene.children.filter(o=>o.userData.lp);
@@ -295,7 +302,6 @@ function plantWindbreaks(){
   set(new THREE.BoxGeometry(),lam(0x584535),bark);
 }
 plantWindbreaks();
-placeParkedScooters();
 prepareBatches();
 // Three r128 normally recalculates all subtree matrices, even for hidden trains
 // and crowds. These groups are positioned explicitly before becoming visible.

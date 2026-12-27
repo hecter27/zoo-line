@@ -2,7 +2,7 @@
 const SURFACES=(()=>{
   const loader=new THREE.TextureLoader(),tex={};
   for(const key of ['coats','fauna','portraits','neighbours','visitors','market','interiors','streets','shopfronts','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
-    const t=loader.load('assets/detail/'+key+'.webp?v=3.9');
+    const t=loader.load('assets/detail/'+key+'.webp?v=4.0');
     t.encoding=THREE.sRGBEncoding;
     const atlas=['coats','fauna','portraits','neighbours','visitors','market','interiors','streets','shopfronts'].includes(key);
     if(!atlas)t.wrapS=t.wrapT=THREE.RepeatWrapping;

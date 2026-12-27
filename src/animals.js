@@ -1045,7 +1045,7 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
   }
   function poseStreet(dt){ const c=camera.position; tS-=dt;let simplified=0;
     if(tS<=0){ tS=.32; const items=[]; walkers.forEach(w=>{ if(Math.abs(pos-w.s)>180||inSea(w.s)||THEME.killTraffic(w.s)||(w.crossing&&THEME.zoneAt(w.s))) return; P(w.s,w.lat,0,V); items.push({it:w,d:Math.hypot(V.x-c.x,V.z-c.z)}); });
-      XINGS.forEach(x=>{ if(x.down>0.15) x.people.forEach(q=>{ P(q.s,q.lat,0,V); items.push({it:q,d:Math.hypot(V.x-c.x,V.z-c.z)}); }); }); stable(street,items,130); }
+      XINGS.forEach(x=>{ if(x.down>0.15) x.people.forEach(q=>{ items.push({it:q,d:Math.hypot(q.waitAt.x-c.x,q.waitAt.z-c.z)}); }); }); stable(street,items,130); }
     street.forEach(a=>{ const w=a.ref; if(!w){ a.o.visible=false; return; } a.o.visible=true;
       a.o.userData.lp.hasUmbrella=WX==='rain';
       if(w.spd!==undefined){
@@ -1062,7 +1062,7 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
         if(w.moving!==false)a.g+=w.spd*dt/Math.max(.45,a.height*.91);
         LP.pose(a.o,w.moving===false?'stand':'walk',a.g%1);
       }
-      else { P(w.s,w.lat,0,V); a.o.position.copy(V); a.o.rotation.y=w.face+Math.PI; LP.pose(a.o,'stand',0); }
+      else { a.o.position.copy(w.waitAt); a.o.rotation.y=w.face+Math.PI; LP.pose(a.o,'stand',0); }
       if(!a.body)return;
       const q=a.o.userData.lp,far=WX!=='rain'&&a.o.position.distanceToSquared(c)>(Q_LOW?52*52:95*95);
       if(far!==a.far){

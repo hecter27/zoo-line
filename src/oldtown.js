@@ -1,7 +1,7 @@
 // The pedestrian street reuses the exact origins of the timber houses. The
 // shop fronts and the visitors are positioned relative to the street edge.
 (()=>{
-  const blocks=[],lanterns=[],stone=[],shopWindows=[],cloth=[],green=[];
+  const blocks=[],lanterns=[],stone=[],cloth=[],green=[];
   const timber=0x4d2f21,larch=0x916442,plaster=0xead9b9;
   let seed=137;const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
   function put(list,s,x,y,w,h,d,c,ry=0,rx=0,rz=0){list.push([s,x,y,w,h,d,c,ry,rx,rz]);}
@@ -22,33 +22,10 @@
     for(let j=0;j<21000;j++){g.fillStyle=j%2?'#fff3db2b':'#170e1126';g.fillRect(rnd()*w,rnd()*h,1+rnd()*3,2);}
     for(const x of [6,490]){g.fillStyle='#373d3b';g.fillRect(x,0,15,h);for(let y=0;y<h;y+=5){g.fillStyle='#8f8a80';g.fillRect(x,y,15,2);}}
   },true);
-  const shop=ctex(512,320,(g,w,h)=>{
-    const a=g.createLinearGradient(0,0,0,h);a.addColorStop(0,'#281910');a.addColorStop(.4,'#bc7643');a.addColorStop(1,'#372118');
-    g.fillStyle=a;g.fillRect(0,0,w,h);
-    for(const y of [112,193,274]){
-      g.fillStyle='#301e17';g.fillRect(0,y,512,15);g.fillStyle='#edbc78';g.fillRect(0,y,512,3);
-      for(let j=0;j<12;j++){
-        const x=14+j*41,H=27+rnd()*30;
-        g.fillStyle=['#415644','#88422b','#65503a','#b07a32'][j%4];
-        g.fillRect(x,y-H,25,H);g.fillRect(x+6,y-H-11,13,13);g.fillStyle='#fae1af';g.fillRect(x+2,y-H*.74,20,H*.49);
-        g.fillStyle='#352311';g.font='bold 14px '+FONT_ZH;g.fillText('茶酒湯米'[j%4],x+5,y-H*.29);
-      }
-    }
-    for(let k=0;k<3;k++){
-      const x=85+170*k;
-      const r=g.createRadialGradient(x,18,4,x,20,133);r.addColorStop(0,'#ffedbf');r.addColorStop(1,'#ffb44c00');
-      g.fillStyle=r;g.fillRect(x-144,0,288,163);
-      g.fillStyle='#fff0c3';g.fillRect(x-43,7,86,13);
-    }
-    for(let i=0;i<6;i++){
-      const x=84*i;g.fillStyle='#eef2ff1e';g.beginPath();g.moveTo(x,0);g.lineTo(x+32,0);g.lineTo(x+103,h);g.lineTo(x+91,h);g.fill();
-      g.fillStyle='#311f17';g.fillRect(x,0,9,h);g.fillStyle='#996038';g.fillRect(x+9,0,2,h);
-    }
-  });
   const noren=ctex(512,160,(g,w,h)=>{
     g.fillStyle='#fff';g.fillRect(0,0,w,h);
     for(let x=0;x<w;x+=2){g.fillStyle='rgba(12,4,0,'+rnd()*.25+')';g.fillRect(x,0,1,h);}
-    g.fillStyle='#000';g.lineWidth=6;g.strokeStyle='#000';g.font='bold 79px '+FONT_ZH;g.textAlign='center';
+    g.fillStyle='#000';g.lineWidth=6;g.strokeStyle='#000';g.font='bold 79px '+FONT_JP;g.textAlign='center';
     for(let i=0;i<3;i++){const x=85+171*i;g.beginPath();g.arc(x,77,57,0,Math.PI*2);g.stroke();g.fillText('湯ノ花'[i],x,104);}
     g.clearRect(168,20,5,141);g.clearRect(339,20,5,141);
   });
@@ -80,7 +57,6 @@
     }
     for(const sign of [-1,1]){
       mark(sign*2.77,1.37,.165,.126,2.38,1.96,timber);
-      put(shopWindows,s+sign*2.77,F+d*.243,1.41,1.77,1.89,1,0xffffff,d*Math.PI/2);
       mark(sign*2.77,.435,.358,.439,.103,2.17,larch);
       mark(sign*2.77,2.445,.276,.344,.107,2.17,larch);
       mark(sign*2.111,h*.66,.164,.111,1.516,2.89,0xeece98);
@@ -131,7 +107,6 @@
   batch(blocks,unit,lam(0xffffff),Q_LOW?96:150);
   batch(lanterns,new THREE.SphereGeometry(1,10,7),lam(0xffffff,{emissive:C(0xb23612)}),160);
   batch(stone,pane,lam(0xffffff,{map:paving}),239);
-  batch(shopWindows,pane,lam(0xffffff,{map:shop,emissiveMap:shop,emissive:C(0x917452)}),125);
   batch(cloth,pane,fabric,139);
   // Crossed, mipmapped sprays keep small gaps between the maple leaves.
   const maple=ctex(256,256,g=>{

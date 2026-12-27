@@ -81,6 +81,8 @@ scene.add(sun); scene.add(sun.target);
 function ctex(w,h,fn,rep,lin){ const c=document.createElement('canvas'); c.width=w; c.height=h; fn(c.getContext('2d'),w,h);
   const t=new THREE.CanvasTexture(c); t.anisotropy=Math.min(Q_LOW?2:6,renderer.capabilities.getMaxAnisotropy());
   if(!lin) t.encoding=THREE.sRGBEncoding; if(rep){ t.wrapS=t.wrapT=THREE.RepeatWrapping; } return t; }
+const FONT_JP='"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans CJK JP","Noto Sans JP",sans-serif';
+const MINCHO='"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif';
 const FONT_ZH="'PingFang TC','Noto Sans CJK TC','Noto Sans TC','Microsoft JhengHei',sans-serif";
 const rnd=(()=>{ let x=20260905; return ()=>((x=Math.imul(x^x>>>15,x|1)^(x+Math.imul(x^x>>>7,x|61)))>>>0)/4294967296; })();
 const pick=a=>a[Math.floor(rnd()*a.length)];
@@ -257,7 +259,7 @@ const carBody=IM(new THREE.BoxGeometry(1.8,0.72,4.3),phong(0xffffff,0x888888,60)
 const carCab =IM(new THREE.BoxGeometry(1.62,0.56,2.3),phong(0x1a2028,0x999999,90),CARS_N,true,false);
 const traffic=[];
 for(let i=0;i<CARS_N;i++){ const side=i%2, dir=rnd()<0.5?1:-1;
-  traffic.push({lat:ROADS[side]+(dir>0?1.75:-1.75),dir,v:7+rnd()*7,s:rnd()*800});
+  traffic.push({lat:ROADS[side]-dir*1.75,dir,v:7+rnd()*7,s:rnd()*800});
   tmpC.setHex(pick(carCols)).convertSRGBToLinear(); carBody.setColorAt(i,tmpC); }
 // ═══════════════════════════════════════════════════════════════
 // CITY

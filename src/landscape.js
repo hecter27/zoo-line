@@ -386,31 +386,19 @@ const T2=(()=>{ const Z=k=>THEME.Z.find(z=>z.kind===k), UP=new THREE.Vector3(0,1
 
   // ═══ ONSEN 2: shopfronts on every machiya — lit shop, noren, lattice windows, signboards, banners, goods tables, red benches & parasols, queues ═══
   { const p=pool('onsen',300,60),HS=THEME.machiya.map(([s,lat,w,d,h])=>({s,lat,h}));
-    const fa=[],fl=[],eave=[],pane=[],bar=[],tbl=[],good=[],gc=[],bench=[],pole=[],umb=[],nob=[],nobP=[]; const signs={};
-    const SG=[['土産','#2a1a10','#f4e4c0'],['温泉饅頭','#9a2a1e','#ffffff'],['甘味処','#1e2a5a','#ffffff'],['旅館','#1a1a1a','#e8d090'],['湯','#2a4a8a','#ffffff'],['射的','#3a5a2a','#fff4c0'],['地酒','#3a2a1a','#ffffff'],['食事処','#5a3a1a','#ffe8b0'],['蕎麦','#1a1a1a','#ffffff']];
-    const tex=(txt,bg,fg,w,h,vert)=>{ const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); g.fillStyle=bg; g.fillRect(0,0,w,h); g.strokeStyle=fg; g.lineWidth=6; g.strokeRect(8,8,w-16,h-16); g.fillStyle=fg;
-      const F='"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","Noto Sans CJK JP",serif'; g.textAlign='center'; g.textBaseline='middle';
-      if(vert){ const n=txt.length, fs=Math.min(w*0.62,(h-40)/n); g.font=`bold ${fs}px ${F}`; [...txt].forEach((ch,i)=>g.fillText(ch,w/2,20+fs*(i+0.5)+(h-40-fs*n)/2)); } else { const fs=Math.min(h*0.62,(w-40)/txt.length); g.font=`bold ${fs}px ${F}`; g.fillText(txt,w/2,h/2+2); }
-      const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.anisotropy=4; return t; };
+    const fa=[],fl=[],eave=[],pane=[],bar=[],tbl=[],good=[],gc=[],bench=[],pole=[],umb=[];
     HS.forEach((q,i)=>{ const d=q.lat>0?-1:1, F=q.lat+d*4.5, o=x=>F+d*x, ry=d>0?Math.PI/2:-Math.PI/2, s=q.s;
       fa.push(mtx(s,o(0.03),1.35,0.06,2.7,6.6)); fl.push(mtx(s,o(0.02),0.04,1.2,0.08,6.8));
       eave.push(mtx(s,o(0.85),3.15,1.8,0.14,8.6,0,0,d*0.22));
       for(const ds of [-2.1,2.1]){ pane.push(mtx(s+ds,o(0.03),q.h*0.66,0.05,1.3,2.2)); for(let b=0;b<6;b++) bar.push(mtx(s+ds-1.0+b*0.4,o(0.07),q.h*0.66,0.06,1.4,0.07)); bar.push(mtx(s+ds,o(0.07),q.h*0.66+0.7,0.06,0.08,2.3)); }
-      const k=SG[i%SG.length][0]; (signs[k]=signs[k]||[]).push(new THREE.Matrix4().compose(P(s,o(0.28),3.85,new THREE.Vector3()),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rotY(s)+ry,0,'YXZ')),new THREE.Vector3(4.2,0.95,1)));
       if(i%2===0){ tbl.push(mtx(s-1.8,o(1.0),0.4,0.9,0.8,2.0)); for(let g2=0;g2<5;g2++){ good.push(mtx(s-2.6+g2*0.4,o(1.0),0.9,0.5,0.18,0.32)); gc.push(C2(pk(['#f4e8d0','#e85a4a','#f2c21a','#8ac85a','#d8a0c0']))); } }
       if(i%3===1){ const bs=s+2.2; bench.push(mtx(bs,o(2.0),0.45,0.9,0.1,2.0)); pole.push(mtx(bs+1.1,o(2.39),1.4,0.06,2.8,0.06)); umb.push(mtx(bs+1.1,o(2.39),2.8,1.6,0.45,1.6)); }
-      if(i%3===2){ nobP.push(mtx(s+3.6,o(1.4),1.6,0.06,3.2,0.06)); nob.push(new THREE.Matrix4().compose(P(s+3.6,o(1.42),1.75,new THREE.Vector3()),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rotY(s)+ry,0,'YXZ')),new THREE.Vector3(0.6,2.2,1))); }
       q.d=d; q.F=F; });
     inst(unit,new THREE.MeshStandardMaterial({color:C2('#3a2414'),emissive:C2('#c8781e'),emissiveIntensity:0.55,roughness:0.9}),fa,null,false); inst(unit,std('#4a3a2a',0.9),fl,null,false);
     inst(unit,std('#34363a',0.7),eave);
     inst(unit,new THREE.MeshStandardMaterial({color:C2('#f4e0b0'),emissive:C2('#e8b060'),emissiveIntensity:0.45}),pane,null,false); inst(unit,std('#2a1a10',0.8),bar,null,false);
     inst(unit,std('#7a5a3a',0.8),tbl); inst(unit,new THREE.MeshStandardMaterial({roughness:0.7}),good,gc);
     inst(unit,std('#c8281e',0.8),bench); inst(unit,std('#3a2a1a'),pole,null,false); inst(new THREE.ConeGeometry(1,1,12),std('#d8281e',0.7),umb);
-    inst(unit,std('#3a2a1a'),nobP,null,false); { const m=new THREE.MeshBasicMaterial({map:tex('名物温泉まんじゅう','#c8281e','#ffffff',96,384,true),side:THREE.DoubleSide}); inst(new THREE.PlaneGeometry(1,1),m,nob,null,false); }
-    SG.forEach(([k,bg,fg])=>{ if(!signs[k]) return; inst(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({map:tex(k,bg,fg,512,116),roughness:0.8}),signs[k],null,false); });
-    // vertical "ゆ" signs on a few inns
-    { const vs=[]; HS.forEach((q,i)=>{ if(i%4===3) vs.push(new THREE.Matrix4().compose(P(q.s-3.7,q.F+q.d*0.6,4.9,new THREE.Vector3()),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,rotY(q.s)+(q.d>0?Math.PI/2:-Math.PI/2),0,'YXZ')),new THREE.Vector3(0.7,2.4,1))); });
-      inst(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:tex('ゆ宿','#f2ede0','#9a2a1e',96,320,true),side:THREE.DoubleSide}),vs,null,false); }
     // Even spacing per lane keeps slow walkers out of both shop furniture
     // and passing pedestrians. On phones build only the visible third.
     const lanes=[-5.65,16.63,-6.65,17.52];
@@ -494,7 +482,7 @@ const T2=(()=>{ const Z=k=>THEME.Z.find(z=>z.kind===k), UP=new THREE.Vector3(0,1
     const roof=new THREE.Mesh(unit,std('#3a6a9a',0.6)); roof.scale.set(3.9,0.18,3.0); roof.position.set(0,2.4,0.2); roof.rotation.x=0.12; k.add(roof);
     const cnt=new THREE.Mesh(unit,std('#c8a060',0.7)); cnt.scale.set(3.0,0.12,0.5); cnt.position.set(0,1.05,1.35); k.add(cnt);
     const opn=new THREE.Mesh(unit,new THREE.MeshStandardMaterial({color:C2('#ffe9b0'),emissive:C2('#ffd070'),emissiveIntensity:0.4})); opn.scale.set(2.6,0.9,0.05); opn.position.set(0,1.6,1.21); k.add(opn);
-    const sg=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.5),new THREE.MeshStandardMaterial({map:(()=>{ const c=document.createElement('canvas'); c.width=256; c.height=56; const g=c.getContext('2d'); g.fillStyle='#c83a32'; g.fillRect(0,0,256,56); g.fillStyle='#fff'; g.font='bold 34px "Hiragino Sans","Noto Sans JP",sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('売店・ソフトクリーム',128,30); const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; return t; })()})); sg.position.set(0,2.15,1.24); k.add(sg);
+    const sg=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.5),new THREE.MeshStandardMaterial({map:(()=>{ const c=document.createElement('canvas'); c.width=256; c.height=56; const g=c.getContext('2d'); g.fillStyle='#c83a32'; g.fillRect(0,0,256,56); g.fillStyle='#fff'; g.font='bold 34px "Hiragino Sans","Noto Sans JP",sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('湖畔の売店  みずうみ',128,30,239); const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; return t; })()})); sg.position.set(0,2.15,1.24); k.add(sg);
     const sv=LP.build('rabbit',{scale:0.9}); sv.position.set(0,0.2,0.7); k.add(sv);
     k.traverse(q=>{ if(q.isMesh) q.castShadow=true; });
     for(let i=0;i<3;i++){ const a=LP.build(pk(BEACH),{scale:1.0}); P(ks+2.3,kl-1.6-i*1.2,0,a.position); a.rotation.y=rotY(ks)+Math.PI/2; G.add(a); }

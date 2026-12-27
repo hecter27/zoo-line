@@ -72,8 +72,8 @@
   },true);strip.repeat.x=130;
   const blue=ctex(512,256,(g,w,h)=>{
     g.fillStyle='#fcf6dc';g.fillRect(0,0,w,h);g.fillStyle='#b33c2c';g.fillRect(0,0,w,86);
-    g.font='bold 52px '+FONT_ZH;g.fillStyle='#fff';g.textAlign='center';g.fillText('ドアに注意',256,61);
-    g.fillStyle='#252c2e';g.font='bold 37px '+FONT_ZH;g.fillText('乗り降りはゆっくり',256,149);
+    g.font='bold 52px '+FONT_JP;g.fillStyle='#fff';g.textAlign='center';g.fillText('ドアに注意',256,61);
+    g.fillStyle='#252c2e';g.font='bold 37px '+FONT_JP;g.fillText('乗り降りはゆっくり',256,149);
     g.fillStyle='#635943';g.font='bold 28px sans-serif';g.fillText('MIND THE GAP',256,212);
     grain(g,w,h,340);
   });
@@ -85,7 +85,7 @@
       g.fillStyle='#f5f2df';g.fillRect(0,0,256,256);g.fillStyle='#17494a';g.fillRect(6,6,244,244);
       g.fillStyle='#34a78b';g.fillRect(6,178,244,72);
       g.fillStyle='#fffde9';g.textAlign='center';g.font='bold 149px Arial';g.fillText(i+1,128,145);
-      g.font='bold 39px '+FONT_ZH;g.fillText('号 車',128,229);
+      g.font='bold 39px '+FONT_JP;g.fillText('号 車',128,229);
       g.restore();
     }
   });

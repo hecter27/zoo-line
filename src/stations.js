@@ -260,7 +260,7 @@ function jpSide(T){ return ctex(1024,200,(g,w,h)=>{ const gr=g.createLinearGradi
   g.fillStyle=T.band; g.fillRect(0,h*0.58,w,h*0.075); g.fillStyle=T.band2; g.fillRect(0,h*0.655,w,h*(T.mask?0.012:0.03));
   if(T.mask){ g.fillStyle=T.band; g.fillRect(0,h*0.13,w,h*0.02); }
   g.fillStyle='#2a2e32'; g.font='bold 13px Helvetica'; g.fillText(T.num,w*0.47,h*0.83);
-  g.fillStyle='#1f6fb4'; g.fillRect(w*0.2,h*0.24,18,12); g.fillStyle='#fff'; g.font='bold 9px '+FONT_ZH; g.fillText('優先席',w*0.2+1,h*0.24+10);
+  g.fillStyle='#1f6fb4'; g.fillRect(w*0.2,h*0.24,18,12); g.fillStyle='#fff'; g.font='bold 9px '+FONT_JP; g.fillText('優先席',w*0.2+1,h*0.24+10);
   g.fillStyle='#3a3e42'; g.fillRect(0,h*0.93,w,h*0.07); }); }
 function jpSideEm(T){ return ctex(1024,200,(g,w,h)=>{ g.fillStyle='#000'; g.fillRect(0,0,w,h); g.fillStyle='#f0dcb8';
   const dw=0.066*w; let prev=w*0.025; T.doors.map(d=>d*w).forEach(x=>{ g.fillRect(prev+4,h*0.22,x-dw/2-8-prev-8,h*0.3); prev=x+dw/2+8; }); g.fillRect(prev+4,h*0.22,w*0.975-prev-8,h*0.3); }); }
@@ -273,7 +273,7 @@ function jpFront(T,tail){ return [ctex(256,256,(g,w,h)=>{ const gr=g.createLinea
     g.fillStyle='#8a1a14'; g.fillRect(54,190,18,14); g.fillRect(212,190,18,14);
     g.fillStyle='#2a2e32'; g.font='bold 14px Helvetica'; g.textAlign='center'; g.fillText('1742',128,236); }),
   ctex(256,256,(g,w,h)=>{ g.fillStyle='#000'; g.fillRect(0,0,w,h);
-    if(!tail){ g.fillStyle='#ff9a2a'; g.font='bold 17px '+FONT_ZH; g.textAlign='center'; g.fillText(T.dest,128,T.mask?33:47); g.fillStyle='#ff9a2a'; g.font='bold 13px Courier New'; g.fillText('17M',33,T.mask?30:44);
+    if(!tail){ g.fillStyle='#ff9a2a'; g.font='bold 17px '+FONT_JP; g.textAlign='center'; g.fillText(T.dest,128,T.mask?33:47); g.fillStyle='#ff9a2a'; g.font='bold 13px Courier New'; g.fillText('17M',33,T.mask?30:44);
       g.fillStyle='#fffaf0'; g.fillRect(26,190,26,14); g.fillRect(184,190,26,14); }
     else { g.fillStyle='#ff2a14'; g.fillRect(54,190,18,14); g.fillRect(212,190,18,14); } })]; }
 const endTex=ctex(128,128,(g)=>{ g.fillStyle='#c4c8cc'; g.fillRect(0,0,128,128); g.fillStyle='#5a6066'; g.fillRect(38,12,52,116); g.fillStyle='#2e3c4a'; g.fillRect(46,22,36,36); });
@@ -337,8 +337,8 @@ const leafTex=ctex(256,512,(g,w,h)=>{
   g.fillStyle=gl;g.fillRect(46,67,164,186);
   g.fillStyle='#c8dce72b';g.beginPath();g.moveTo(52,68);g.lineTo(92,68);g.lineTo(160,251);g.lineTo(120,251);g.fill();
   g.fillStyle='#faf5e4';g.fillRect(42,286,172,55);g.fillStyle='#a52118';g.fillRect(42,286,172,21);
-  g.fillStyle='#fff';g.textAlign='center';g.font='bold 15px '+FONT_ZH;g.fillText('立入禁止',128,302);
-  g.font='bold 22px '+FONT_ZH;g.fillStyle='#222623';g.fillText('乗務員室',128,332);
+  g.fillStyle='#fff';g.textAlign='center';g.font='bold 15px '+FONT_JP;g.fillText('立入禁止',128,302);
+  g.font='bold 22px '+FONT_JP;g.fillStyle='#222623';g.fillText('乗務員室',128,332);
   for(const x of [5,245]){g.fillStyle='#252d30';g.fillRect(x,0,5,h);g.fillStyle='#e8d394';g.fillRect(x+4,0,2,h);}
   g.fillStyle='#197f66';g.fillRect(0,379,w,54);g.fillStyle='#234d43';g.fillRect(0,428,w,6);
   for(let j=0;j<4;j++){g.fillStyle='#3b4343';g.fillRect(49,451+j*11,154,5);g.fillStyle='#cfd2cd';g.fillRect(49,456+j*11,154,2);}

@@ -22,7 +22,7 @@ function buildTerminal(i,st){
   const name=ctex(768,192,(g,w,h)=>{
     g.fillStyle=css(ink);g.fillRect(0,0,w,h);
     g.fillStyle=css(wall);g.fillRect(0,h-12,w,12);
-    g.fillStyle='#fff';g.textAlign='center';g.font='bold 77px '+FONT_ZH;g.fillText(st.name+'駅',392,94);
+    g.fillStyle='#fff';g.textAlign='center';g.font='bold 77px '+FONT_JP;g.fillText(st.name+'駅',392,94);
     g.font='bold 33px sans-serif';g.fillText(st.rom.toUpperCase()+'   /   '+landmark,392,151,503);
     g.lineWidth=5;g.strokeStyle='#fff';g.strokeRect(24,38,96,98);
     g.font='bold 27px sans-serif';g.fillText('HH',72,75);g.font='bold 47px sans-serif';g.fillText(('0'+(i+1)).slice(-2),72,121);

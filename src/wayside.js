@@ -146,7 +146,7 @@ const PALEO=(()=>{
   const sign=ctex(768,208,(g,w,h)=>{
     g.fillStyle='#24433d';g.fillRect(0,0,w,h);
     g.strokeStyle='#cdac72';g.lineWidth=6;g.strokeRect(12,12,w-24,h-24);
-    g.textAlign='center';g.fillStyle='#fff4ce';g.font='bold 88px '+FONT_ZH;
+    g.textAlign='center';g.fillStyle='#fff4ce';g.font='bold 88px '+FONT_JP;
     g.fillText('燈野 古生物公園',384,110);
     g.font='bold 33px sans-serif';g.fillStyle='#b6d6bf';g.fillText('T Ō N O    P A L E O    P A R K',384,168);
   });

@@ -121,6 +121,20 @@ for(const side of [-1,1]){ let s=-320;
     }
     s+=d[2]/2+1.5+rnd()*5;
   } }
+// Keep the station plaza clear without changing the seeded town layout.
+const onPlaza=(s,r=0)=>STATIONS.some(st=>Math.abs(s-st.s+58)<4.6+r||Math.abs(s-st.s-14)<5.3+r);
+const removedRoofs=new Set();
+for(const rows of [bldPlan,housePlan])for(const list of rows){
+  for(let i=list.length-1;i>=0;i--){
+    const b=list[i];
+    if(b.front&&b.side===1&&onPlaza(b.s,b.dd*.5)){
+      removedRoofs.add(b.s);list.splice(i,1);
+    }
+  }
+}
+for(const list of [roofItems,billboards])for(let i=list.length-1;i>=0;i--){
+  if(list[i].lat>0&&removedRoofs.has(list[i].s))list.splice(i,1);
+}
 const TINT=[0xe8e4dc,0xe0d2bc,0xccd2d8,0xc8bca8,0xb4bcc4,0xd8c4a8,0xa89c8a,0xe4dccc,0xc4a88c,0x9aa4ae];
 BTYPES.forEach((d,t)=>{ const list=bldPlan[t]; if(!list.length) return;
   const im=IM(bldGeo(d[0],d[1],d[2]),bldMats[d[3]],list.length,true,true);
@@ -190,27 +204,9 @@ walls.forEach((w,i)=>place(bwall,i,w.s,w.lat,0.406,1,.65,w.dd*.63));
 const gardenColors=garden.map(()=>new THREE.Color().setHSL(.24+rnd()*.06,.35,.56+rnd()*.147).convertSRGBToLinear());
 const hAntM=IM(new THREE.BoxGeometry(0.04,1.6,0.04),lam(0x555555),hAnt.length,false,false); const hAntX=IM(new THREE.BoxGeometry(1.2,0.04,0.04),lam(0x555555),hAnt.length,false,false);
 hAnt.forEach((q,i)=>{ place(hAntM,i,q.s,q.lat,q.y+0.8); place(hAntX,i,q.s,q.lat,q.y+1.4); });
-const SIGN_TXT=[['歯','科'],['薬','局'],['定','食'],['学','習','塾'],['金','物','店'],['旅','館'],['喫','茶'],['居','酒','屋'],['医','院'],['書','店']];
-const SIGN_COL=[['#c8202a','#fff'],['#1d4f9a','#fff'],['#f2c21a','#222'],['#fff','#c8202a'],['#1f7a4a','#fff'],['#6a2a7a','#fff']];
-const signGroups=SIGN_TXT.map((txt,k)=>{ const [bg,fg]=SIGN_COL[k%SIGN_COL.length];
-  const draw=(glow)=>(g,w,h)=>{ g.fillStyle=glow?'#000':bg; g.fillRect(0,0,w,h);
-    if(glow){ g.globalAlpha=0.5; g.fillStyle=bg; g.fillRect(0,0,w,h); g.globalAlpha=1; }
-    else { g.strokeStyle='rgba(0,0,0,0.3)'; g.lineWidth=4; g.strokeRect(2,2,w-4,h-4); }
-    g.fillStyle=glow?(fg==='#fff'?'#fff':'#ffe'):fg; g.font='bold 44px '+FONT_ZH; g.textAlign='center';
-    const step=(h-30)/txt.length; txt.forEach((c,i)=>g.fillText(c,32,34+step*i+step*0.45)); };
-  return { m:lam(0xffffff,{map:ctex(64,192,draw(false)),emissiveMap:ctex(64,192,draw(true)),emissive:C(0xffffff),emissiveIntensity:0.75,side:THREE.DoubleSide}), list:[] }; });
-signs.forEach(sg=>pick(signGroups).list.push(sg));
-signGroups.forEach(gp=>{ if(!gp.list.length) return; const im=IM(new THREE.PlaneGeometry(0.8,2.4),gp.m,gp.list.length,false,false);
-  gp.list.forEach((sg,i)=>{ P(sg.s,sg.lat,sg.y,dummy.position); dummy.rotation.set(0,sg.rs,0); dummy.scale.set(1,1,1); dummy.updateMatrix(); im.setMatrixAt(i,dummy.matrix); }); });
-const BB=[['海風サイダー','KAIFU CIDER','#1f6fb4'],['星川不動産','HOSHIKAWA REALTY','#b4441f'],['環海テレコム','KANKAI TELECOM','#1f9a78'],['燈野まつり','TŌNO SUMMER FESTIVAL','#8a2a8a']];
-BB.forEach((b,k)=>{ const list=billboards.filter((_,i)=>i%BB.length===k); if(!list.length) return;
-  const t=ctex(512,192,(g,w,h)=>{ g.fillStyle=b[2]; g.fillRect(0,0,w,h); g.fillStyle='rgba(255,255,255,0.12)'; g.fillRect(0,0,w,70);
-    g.fillStyle='#fff'; g.font='bold 76px '+FONT_ZH; g.textAlign='center'; g.fillText(b[0],w/2,100); g.font='bold 28px Helvetica,Arial'; g.fillText(b[1],w/2,150); });
-  const im=IM(new THREE.PlaneGeometry(9,3.4),lam(0xffffff,{map:t,emissiveMap:t,emissive:C(0x666666),side:THREE.DoubleSide}),list.length,true,false);
-  const fr=IM(new THREE.BoxGeometry(0.2,3.2,8),lam(0x3a3e42),list.length,true,false);
-  list.forEach((bb,i)=>{ P(bb.s,bb.lat,bb.y+3.6,dummy.position); dummy.rotation.set(0,bb.rs+(bb.side<0?Math.PI/2:-Math.PI/2),0);
-    dummy.scale.set(1,1,1); dummy.updateMatrix(); im.setMatrixAt(i,dummy.matrix);
-    P(bb.s,bb.lat+bb.side*0.3,bb.y+1.6,dummy.position); dummy.rotation.set(0,bb.rs,0); dummy.updateMatrix(); fr.setMatrixAt(i,dummy.matrix); }); });
+// Store and rooftop signs are placed after the district plan is known.
+// Preserve the deterministic tree/crossing sequence from prior releases.
+for(const sg of signs)rnd();
 const trees=[]; for(let s=-200;s<ROUTE_END+300;s+=5+rnd()*11){ if(nearStation(s)<150||nearXing(s)||nearBridge(s)||Math.abs(s-RIVER_S)<45) continue;
   for(const side of [-1,1]) if(rnd()<0.5) trees.push({s,lat:side<0?-(8.6+rnd()*2.2):(17.6+rnd()*1.6),k:0.8+rnd()*0.6}); }
 // The same tree skeleton supports the leaves from both the train and street.
@@ -363,35 +359,36 @@ carTail.setColorAt(0,C(0xffffff));
 const busTex=ctex(512,128,(g,w,h)=>{ g.fillStyle='#f2f2ee'; g.fillRect(0,0,w,h); g.fillStyle='#1f6fb4'; g.fillRect(0,h*0.72,w,h*0.12);
   g.fillStyle='#233040'; for(let x=10;x<w-10;x+=46) g.fillRect(x,h*0.18,40,h*0.40); g.fillStyle='#2a2e32'; g.fillRect(w*0.12,h*0.18,30,h*0.72); });
 const BUS_N=6, buses=[]; const busBody=IM(new THREE.BoxGeometry(2.5,2.9,11),lam(0xffffff,{map:busTex}),BUS_N,true,false);
-for(let i=0;i<BUS_N;i++){ const r=i%2, dir=i<3?1:-1; buses.push({lat:ROADS[r]+(dir>0?1.75:-1.75),dir,v:6+rnd()*2,s:rnd()*800}); }
+for(let i=0;i<BUS_N;i++){ const r=i%2, dir=i<3?1:-1; buses.push({lat:ROADS[r]-dir*1.75,dir,v:6+rnd()*2,s:rnd()*800}); }
 // moving scooters with riders
-const SC_N=Q_LOW?20:38, scooters=[];
+const SC_N=Q_LOW?6:10, scooters=[];
 const scBody=IM(new THREE.BoxGeometry(0.5,0.42,1.5),phong(0xffffff,0x888888,50),SC_N,true,false);
 const scShield=IM(new THREE.BoxGeometry(0.5,0.7,0.14),phong(0xffffff,0x888888,50),SC_N,false,false);
 const scWheel=IM(new THREE.CylinderGeometry(0.24,0.24,0.1,10),lam(0x151515),SC_N*2,false,false);
 const rider=IM(new THREE.CylinderGeometry(0.19,0.16,0.56,8),lam(0xffffff),SC_N,true,false);
 const helmet=IM(new THREE.SphereGeometry(0.155,8,6),phong(0xffffff,0xbbbbbb,70),SC_N,true,false);
 const SC_COL=[0xf2f2f0,0x1c1c1e,0xb3272a,0x2d4f7a,0x9aa1a8,0xe8c84a,0x6ab0d8];
-for(let i=0;i<SC_N;i++){ const r=i%2, dir=rnd()<0.5?1:-1; scooters.push({lat:ROADS[r]+(dir>0?3.0:-3.0)+(rnd()-0.5)*0.5,dir,v:8+rnd()*6,s:rnd()*800,r});
+for(let i=0;i<SC_N;i++){ const r=i%2, dir=rnd()<0.5?1:-1; scooters.push({lat:ROADS[r]-dir*2.96+(rnd()-.5)*.22,dir,v:8+rnd()*6,s:rnd()*800,r});
   tmpC.setHex(pick(SC_COL)).convertSRGBToLinear(); scBody.setColorAt(i,tmpC); scShield.setColorAt(i,tmpC);
   tmpC.setHex(pick(SHIRT)).convertSRGBToLinear(); rider.setColorAt(i,tmpC); tmpC.setHex(pick([0xf2f2f0,0xc8202a,0x1c1c1e,0xe8c84a,0x2d4f7a])).convertSRGBToLinear(); helmet.setColorAt(i,tmpC); }
-// parked scooters lined up in front of the arcades
-const parked=[]; for(const [r,sd] of [[0,-1],[1,1]]){ let s=-100; while(s<ROUTE_END+200){ if(rnd()<0.28){ const n=4+Math.floor(rnd()*9);
-  for(let k=0;k<n;k++) parked.push({s:s+k*0.85,lat:ROADS[r]+sd*5.1,c:pick(SC_COL)}); s+=n*0.85; } s+=16+rnd()*34; } }
+// No curbside scooter rows. Advance the legacy layout seed without
+// constructing those fleets, so unrelated junctions stay in place.
+const unusedRiders=(Q_LOW?20:38)-SC_N;
+for(let i=0;i<unusedRiders*7;i++)rnd();
+for(let side=0;side<2;side++){
+  for(let s=-100;s<ROUTE_END+200;s+=16+rnd()*34){
+    if(rnd()>=.28)continue;
+    const n=4+Math.floor(rnd()*9);
+    for(let i=0;i<n;i++)rnd();
+    s+=n*.85;
+  }
+}
 // street lamps
 const lamps=[]; for(let s=-60;s<ROUTE_END+200;s+=32) for(const [r,sd] of [[0,-1],[1,1]]) lamps.push({s:s+(r?16:0),lat:ROADS[r]+sd*4.9,sd});
 const slPole=IM(new THREE.CylinderGeometry(0.07,0.1,7,5,1,true),lam(0x6a6e72),lamps.length,false,false);
 const slArm=IM(new THREE.BoxGeometry(1.8,0.08,0.08),lam(0x6a6e72),lamps.length,false,false);
 const slHead=IM(new THREE.BoxGeometry(0.6,0.12,0.26),lampMat(0xffe2b0),lamps.length,false,false);
 lamps.forEach((q,i)=>{ place(slPole,i,q.s,q.lat,3.5); placeL(slArm,i,q.s,q.lat,0,0,-q.sd*0.9,6.95,0); placeL(slHead,i,q.s,q.lat,0,0,-q.sd*1.6,6.88,0); });
-// arcades (騎樓): pillars and the overhang along the street face of low-rise buildings
-const arc=[]; BTYPES.forEach((d,t)=>bldPlan[t].forEach(b=>{ if(!b.front||b.style===0||d[1]>30) return;
-  const face=b.lat-b.side*b.hw; for(let z=-b.dd/2+1.2; z<=b.dd/2-1.0; z+=3.4) arc.push({s:b.s+z,lat:face-b.side*1.2,top:false});
-  arc.push({s:b.s,lat:face-b.side*1.2,top:true,dd:b.dd}); }));
-const arcP=arc.filter(a=>!a.top), arcT=arc.filter(a=>a.top);
-const arcPil=IM(new THREE.BoxGeometry(0.42,3.5,0.42),lam(0xc9c0b0),arcP.length,false,true);
-const arcTop=IM(new THREE.BoxGeometry(2.6,0.5,1),lam(0xd4ccbc),arcT.length,true,true);
-arcP.forEach((a,i)=>place(arcPil,i,a.s,a.lat,1.75)); arcT.forEach((a,i)=>place(arcTop,i,a.s,a.lat+(a.lat<0?-0.1:0.1),3.75,1,1,a.dd));
 // crosswalks with pedestrian signals; cars wait while pedestrians have green
 const zebraTex=ctex(512,256,(g,w,h)=>{
   let t=28;const r=()=>((t=t*16807%2147483647)/2147483647);
@@ -415,7 +412,7 @@ const sgRed=IM(new THREE.CircleGeometry(0.1,12),lampMat(0xffffff),XW.length*2,fa
 const sgGrn=IM(new THREE.CircleGeometry(0.1,12),lampMat(0xffffff),XW.length*2,false,false);
 sgRed.material.side=sgGrn.material.side=THREE.DoubleSide;
 XW.forEach((w,i)=>{ P(w.s,ROADS[w.r],0.07,dummy.position); dummy.rotation.set(-Math.PI/2,rotY(w.s),0,'YXZ'); dummy.scale.set(1,1,1); dummy.updateMatrix(); zebra.setMatrixAt(i,dummy.matrix);
-  [-1,1].forEach((e,k)=>{ const lat=ROADS[w.r]+e*4.2; place(stopLine,i*2+k,w.s-2.19*e,ROADS[w.r]+1.73*e,.066);
+  [-1,1].forEach((e,k)=>{ const lat=ROADS[w.r]+e*4.2; place(stopLine,i*2+k,w.s-2.19*e,ROADS[w.r]-1.73*e,.066);
     place(sgPole,i*2+k,w.s+1.8,lat,1.4);
     const yaw=-e*Math.PI/2;place(sgHead,i*2+k,w.s+1.8,lat,2.9,1,1,1,yaw);
     placeL(sgRed,i*2+k,w.s+1.8,lat,0,yaw,0,3.06,.117); placeL(sgGrn,i*2+k,w.s+1.8,lat,0,yaw,0,2.74,.117); }); });
@@ -571,34 +568,12 @@ const SC2=(()=>{ const lowRB=(w,h,d,r)=>{ const sh=new THREE.Shape(), x=-w/2, y=
   const fork=ms(new THREE.BoxGeometry(.056,.34,.066),G2,g,.07,.37,-.585);
   fork.rotation.x=.14;
   ms(new THREE.BoxGeometry(.194,.122,.02),PM.mat('#faf0de',.5),g,0,.55,.731);
-  return {body:bakeGroup(g),shell:bakeGroup(g,false,o=>o.material===W),
-    trim:bakeGroup(g,false,o=>o.material!==W)};
+  return bakeGroup(g);
 })();
-const scNew=IM(SC2.body,new THREE.MeshPhongMaterial({vertexColors:true,shininess:60}),SC_N,false,true);
-// Parked vehicles share two batches. Only the painted shell takes the
-// instance colour, keeping tyres, mirrors, chrome and plates independent.
-function placeParkedScooters(){
-  const shell=IM(SC2.shell,phong(0xffffff,0x898a83,44),parked.length,false,true);
-  const trim=IM(SC2.trim,new THREE.MeshLambertMaterial({vertexColors:true}),parked.length,false,true);
-  const shade=IM(new THREE.PlaneGeometry(.875,1.98).rotateX(-Math.PI/2),shadeMat(.71),parked.length,false,false);
-  shade.userData.range=Q_LOW?89:139;
-  shell.userData.range=trim.userData.range=Q_LOW?119:218;
-  parked.forEach((q,i)=>{
-    if(nearXing(q.s)||inSea(q.s)||THEME.killTraffic(q.s)||
-       (q.lat<0&&FLYOVERS.some(s=>Math.abs(s-15-q.s)<1.57))||
-       XW.some(w=>(q.lat<0)===(w.r===0)&&Math.abs(w.s-q.s)<2.4)){
-      dummy.scale.setScalar(0);dummy.updateMatrix();shell.setMatrixAt(i,dummy.matrix);trim.setMatrixAt(i,dummy.matrix);shade.setMatrixAt(i,dummy.matrix);
-      return;
-    }
-    const yaw=Math.sign(q.lat)*Math.PI/2+.23*Math.sin(q.s*.19)+.075*Math.cos(q.s*61);
-    placeL(shell,i,q.s,q.lat,.161,yaw,0,0,0,.94,.91,.94,0,.07);
-    trim.setMatrixAt(i,dummy.matrix);
-    placeL(shade,i,q.s,q.lat,.165,yaw,0,0,0);
-    shell.setColorAt(i,tmpC.setHex(q.c).convertSRGBToLinear());
-  });
-}
+const scNew=IM(SC2,new THREE.MeshPhongMaterial({vertexColors:true,shininess:60}),SC_N,false,true);
 [scBody,scShield,scWheel,rider,helmet].forEach(m=>m.visible=false);
 for(let i=0;i<SC_N;i++){ tmpC.setHex(pick([0xf2f2f0,0xc8202a,0x2d4f7a,0x3a3a3a,0xe8c21a,0x8fb4cf])).convertSRGBToLinear(); scooters[i].paint=tmpC.clone();scNew.setColorAt(i,tmpC); tmpC.setHSL(rnd(),0.25,0.5+rnd()*0.3).convertSRGBToLinear();  }
+for(let i=0;i<unusedRiders*3;i++)rnd();
 // Buses and cars share lanes. Scooters use their own narrow lane.
 for(const fleet of [[...traffic,...buses],scooters]){
   const lanes=new Map();
@@ -661,17 +636,17 @@ function nameBoardTex(i){ const st=STATIONS[i], prev=STATIONS[i-1], next=STATION
     g.fillStyle='#fff'; g.strokeStyle=LINE.color; g.lineWidth=10; g.beginPath(); g.arc(150,150,62,0,6.28); g.fill(); g.stroke();
     g.fillStyle=LINE.color; g.textAlign='center'; g.font='bold 40px Courier New'; g.fillText(LINE.code,150,140);
     g.font='bold 50px Courier New'; g.fillText(String(i+1).padStart(2,'0'),150,192);
-    g.fillStyle='#1a1d20'; g.font='bold 148px '+FONT_ZH; g.fillText(st.name,560,190);
+    g.fillStyle='#1a1d20'; g.font='bold 148px '+FONT_JP; g.fillText(st.name,560,190);
     g.fillStyle='#4a5058'; g.font='600 44px Helvetica,Arial,sans-serif'; g.fillText(st.rom,560,250);
     g.fillStyle='#2b3035'; g.fillRect(0,282,w,102); g.fillStyle=LINE.color; g.fillRect(0,282,w,8);
-    if(prev){ g.textAlign='left'; g.font='bold 40px '+FONT_ZH; g.fillStyle='#fff'; g.fillText('◀ '+prev.name,34,350); g.font='26px Helvetica'; g.fillStyle='#aab4bc'; g.fillText(prev.rom,210,350); }
-    if(next){ g.textAlign='right'; g.font='bold 40px '+FONT_ZH; g.fillStyle='#fff'; g.fillText(next.name+' ▶',w-34,350); g.font='26px Helvetica'; g.fillStyle='#aab4bc'; g.fillText(next.rom,w-190,350); } }); }
+    if(prev){ g.textAlign='left'; g.font='bold 40px '+FONT_JP; g.fillStyle='#fff'; g.fillText('◀ '+prev.name,34,350); g.font='26px Helvetica'; g.fillStyle='#aab4bc'; g.fillText(prev.rom,210,350); }
+    if(next){ g.textAlign='right'; g.font='bold 40px '+FONT_JP; g.fillStyle='#fff'; g.fillText(next.name+' ▶',w-34,350); g.font='26px Helvetica'; g.fillStyle='#aab4bc'; g.fillText(next.rom,w-190,350); } }); }
 function hangTex(i,num){ const st=STATIONS[i]; return ctex(512,160,(g,w,h)=>{ g.fillStyle='#1d2a36'; g.fillRect(0,0,w,h); g.fillStyle=LINE.color; g.fillRect(0,h-10,w,10);
-  g.fillStyle='#fff'; g.textAlign='center'; g.font='bold 74px '+FONT_ZH; g.fillText(st.name,w/2+22,92);
+  g.fillStyle='#fff'; g.textAlign='center'; g.font='bold 74px '+FONT_JP; g.fillText(st.name,w/2+22,92);
   g.fillStyle='#b9c6d0'; g.font='600 28px Helvetica'; g.fillText(st.rom.toUpperCase(),w/2+22,134);
   g.fillStyle='#f2c21a'; g.fillRect(18,34,62,62); g.fillStyle='#111'; g.font='bold 50px Helvetica'; g.fillText(num,49,84); }); }
 function plainTex(txt,bg,fg,fs,w,h){ return ctex(w||128,h||128,(g,W2,H2)=>{ g.fillStyle=bg; g.fillRect(0,0,W2,H2); g.lineWidth=6; g.strokeStyle='#222'; g.strokeRect(3,3,W2-6,H2-6);
-  g.fillStyle=fg; g.textAlign='center'; g.textBaseline='middle'; g.font='bold '+(fs||64)+'px '+FONT_ZH; g.fillText(txt,W2/2,H2/2+4); }); }
+  g.fillStyle=fg; g.textAlign='center'; g.textBaseline='middle'; g.font='bold '+(fs||64)+'px '+FONT_JP; g.fillText(txt,W2/2,H2/2+4); }); }
 let dialMinute=-1;
 function stationClock(g,seconds){
   dialMinute=Math.floor(seconds/60);
@@ -710,7 +685,7 @@ function drinks(k){
   const paints=['#ab2222','#1e5486','#e9e4d8','#337757'];
   return ctex(256,512,(g,w,h)=>{
     const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
-    const text=(x,y,word,n,c,max)=>{g.fillStyle=c;g.font='bold '+n+'px '+FONT_ZH;g.textAlign='center';g.fillText(word,x,y,max);};
+    const text=(x,y,word,n,c,max)=>{g.fillStyle=c;g.font='bold '+n+'px '+FONT_JP;g.textAlign='center';g.fillText(word,x,y,max);};
     const shade=(x,y,w,h,a,b,c)=>{
       const grad=g.createLinearGradient(x,y,x+w,y);
       grad.addColorStop(0,a);grad.addColorStop(.37,b);grad.addColorStop(1,c);rect(x,y,w,h,grad);
@@ -747,7 +722,7 @@ for(let j=0;j<20;j++)rnd();
 const vendCols=[0xb8202a,0x1f6fb4,0xf2f2f0,0x2a7a4a],vendTex2=vendCols.map((_,i)=>drinks(i));
 const adTex=[['海風サイダー','#1f6fb4'],['星川病院','#1f9a78'],['環海テレコム','#8a2a8a'],['霧港水族館','#b4441f']].map(([t,c])=>ctex(128,256,(g)=>{
   g.fillStyle='#fff'; g.fillRect(0,0,128,256); g.fillStyle=c; g.fillRect(8,8,112,240); g.fillStyle='rgba(255,255,255,0.2)'; g.fillRect(8,8,112,90);
-  g.fillStyle='#fff'; g.font='bold 22px '+FONT_ZH; g.textAlign='center'; [...t].forEach((ch,i)=>g.fillText(ch,64,140+i*26-(t.length*13))); }));
+  g.fillStyle='#fff'; g.font='bold 22px '+FONT_JP; g.textAlign='center'; [...t].forEach((ch,i)=>g.fillText(ch,64,140+i*26-(t.length*13))); }));
 const M={ side:lam(0x7d7a74), edge:lam(0xe4e1da), yel:lam(0xffffff,{map:tactileTex}),
   roof:lam(0x5c636a), roofU:lam(0xb4b8bb), steel:lam(0x7a8187), dark:lam(0x2b3036), bench:lam(0x2f6b8a), stripe:lam(0x1f9a78),
   light:new THREE.MeshBasicMaterial({color:C(0xfff4de),toneMapped:false}), glass:phong(0x6a8090,0xffffff,80,{transparent:true,opacity:0.35}) };
@@ -758,7 +733,7 @@ const START_SIG=[], numCache={};
 function numTex(n){ if(numCache[n]) return numCache[n]; return numCache[n]=ctex(64,72,(g,w,h)=>{ g.fillStyle='#f4f4f0'; g.fillRect(0,0,w,h); g.strokeStyle='#333'; g.lineWidth=3; g.strokeRect(2,2,w-4,h-4);
   g.fillStyle='#1a1a1a'; g.font='bold 42px Helvetica'; g.textAlign='center'; g.fillText(String(n),w/2,52); }); }
 const stopBtnTex=ctex(256,154,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); for(let x=-h;x<w;x+=28){ g.fillStyle='#d8201a'; g.beginPath(); g.moveTo(x,0); g.lineTo(x+14,0); g.lineTo(x+14+h,h); g.lineTo(x+h,h); g.fill(); }
-  g.fillStyle='#fff'; g.fillRect(14,28,w-28,h-56); g.fillStyle='#d8201a'; g.font='bold 30px '+FONT_ZH; g.textAlign='center'; g.fillText('非常停止ボタン',w/2,72); g.fillStyle='#333'; g.font='16px Helvetica'; g.fillText('Emergency stop button ↓',w/2,100); });
+  g.fillStyle='#fff'; g.fillRect(14,28,w-28,h-56); g.fillStyle='#d8201a'; g.font='bold 30px '+FONT_JP; g.textAlign='center'; g.fillText('非常停止ボタン',w/2,72); g.fillStyle='#333'; g.font='16px Helvetica'; g.fillText('Emergency stop button ↓',w/2,100); });
 const ITV_M=lam(0x000000,{emissive:C(0xffffff),emissiveMap:ctex(128,96,(g,w,h)=>{ g.fillStyle='#8a9098'; g.fillRect(0,0,w,h); g.fillStyle='#b8bcc0'; g.beginPath(); g.moveTo(0,h); g.lineTo(w*0.45,h*0.3); g.lineTo(w*0.55,h*0.3); g.lineTo(w,h); g.fill();
   g.fillStyle='#d8c040'; g.fillRect(w*0.3,h*0.55,w*0.06,h*0.45); for(let k=0;k<9;k++){ g.fillStyle='#2a2e34'; g.fillRect(w*0.52+k*6,h*0.42+k*3,4,10+k*2); } g.fillStyle='rgba(255,255,255,0.8)'; g.font='9px Courier New'; g.fillText('CAM 3',4,10); })});
 const stationPieces=[];
@@ -802,9 +777,9 @@ STATIONS.forEach((st,i)=>{ const start=scene.children.length;const DY=PLAT_Y-1.1
     // departure indicator (発車標): LED rows, double-sided
     const nx=STATIONS[i+1]?STATIONS[i+1]:null, dest=side<0?STATIONS[STATIONS.length-1].name:STATIONS[0].name;
     const dep=ctex(512,128,(g,w,h)=>{ g.fillStyle='#050608'; g.fillRect(0,0,w,h); g.fillStyle='#1a1c1e'; g.fillRect(0,0,w,20);
-      g.fillStyle='#cfd8e0'; g.font='bold 14px '+FONT_ZH; g.fillText((side<0?'1':'2')+'番線  '+(dest===st.name?'当駅止まり':dest+' 方面'),10,15);
-      const row=(y,typ,col,dst,tm,info)=>{ g.fillStyle=col; g.font='bold 30px '+FONT_ZH; g.fillText(typ,10,y); g.fillStyle='#ff9a2a'; g.fillText(dst,110,y);
-        g.fillStyle='#ffb040'; g.font='bold 28px Courier New'; g.fillText(tm,262,y); g.fillStyle='#6fe0a0'; g.font='bold 22px '+FONT_ZH; g.fillText(info,380,y); };
+      g.fillStyle='#cfd8e0'; g.font='bold 14px '+FONT_JP; g.fillText((side<0?'1':'2')+'番線  '+(dest===st.name?'当駅止まり':dest+' 方面'),10,15);
+      const row=(y,typ,col,dst,tm,info)=>{ g.fillStyle=col; g.font='bold 30px '+FONT_JP; g.fillText(typ,10,y); g.fillStyle='#ff9a2a'; g.fillText(dst,110,y);
+        g.fillStyle='#ffb040'; g.font='bold 28px Courier New'; g.fillText(tm,262,y); g.fillStyle='#6fe0a0'; g.font='bold 22px '+FONT_JP; g.fillText(info,380,y); };
       const end=dest===st.name;
       const departure=side<0?(LEGS[i]?.dep??LEGS[i-1].arr):LEGS[0].dep+3*60+i*120;
       row(56,end?'終着':'各停','#6fe0a0',dest,fmtClock(departure),CAR_N+'両');
@@ -826,16 +801,16 @@ STATIONS.forEach((st,i)=>{ const start=scene.children.length;const DY=PLAT_Y-1.1
     const toList=side<0?STATIONS.slice(i+1):STATIONS.slice(0,i).reverse();
     const dirT=ctex(512,128,(g,w,h)=>{ g.fillStyle='#1d4a96'; g.fillRect(0,0,w,h); g.fillStyle='#fff'; g.fillRect(12,12,84,104); g.fillStyle='#1d4a96';
       g.font='bold 90px Helvetica'; g.textAlign='center'; g.fillText(side<0?'1':'2',54,100); g.fillStyle='#fff'; g.textAlign='left';
-      g.font='bold 42px '+FONT_ZH; g.fillText(toList.length?toList[0].name+(toList.length>1?'・'+toList[toList.length-1].name:'')+' 方面':'当駅止まり',114,62);
+      g.font='bold 42px '+FONT_JP; g.fillText(toList.length?toList[0].name+(toList.length>1?'・'+toList[toList.length-1].name:'')+' 方面':'当駅止まり',114,62);
       g.font='22px Helvetica'; g.fillText(toList.length?'for '+toList[toList.length-1].rom:'Terminal',116,100); g.fillStyle='#e8402a'; g.fillRect(w-14,0,14,h); });
     const dirM=tmat(dirT);
     for(const k of [0.24,0.6]){ const z=rz-roofL/2+roofL*k; plane(3.2,0.8,dirM,edge+side*0.95,3.66+DY,z+0.012,0); plane(3.2,0.8,dirM,edge+side*0.95,3.66+DY,z-0.012,Math.PI);
       box(3.24,0.84,0.02,M.dark,edge+side*0.95,3.66+DY,z); box(0.03,0.5,0.03,M.steel,edge+side*0.95,4.1+DY,z); }
     // yellow exit and green transfer signs hanging over the platform
-    const exitT=ctex(512,128,(g,w,h)=>{ g.fillStyle='#f2c21a'; g.fillRect(0,0,w,h); g.fillStyle='#111'; g.font='bold 64px Helvetica'; g.fillText('↑',22,92); g.font='bold 54px '+FONT_ZH; g.fillText('出口',92,76);
-      g.font='bold 26px Helvetica'; g.fillText('Exit',96,112); g.fillStyle='#1f6fb4'; g.fillRect(250,20,100,88); g.fillStyle='#fff'; g.font='bold 30px '+FONT_ZH; g.fillText('東口',262,76); g.fillStyle='#111'; g.font='bold 26px '+FONT_ZH; g.fillText('バス・タクシー',362,76); });
-    const xferT=ctex(512,128,(g,w,h)=>{ g.fillStyle='#1f8a4a'; g.fillRect(0,0,w,h); g.fillStyle='#fff'; g.font='bold 50px '+FONT_ZH; g.fillText('のりかえ',24,74); g.font='bold 24px Helvetica'; g.fillText('Transfer',28,108);
-      g.fillStyle='#fff'; g.fillRect(250,22,84,84); g.fillStyle='#1f9a78'; g.font='bold 44px Helvetica'; g.textAlign='center'; g.fillText(LINE.code,292,80); g.fillStyle='#fff'; g.font='bold 28px '+FONT_ZH; g.fillText('環海線 →',430,76); });
+    const exitT=ctex(512,128,(g,w,h)=>{ g.fillStyle='#f2c21a'; g.fillRect(0,0,w,h); g.fillStyle='#111'; g.font='bold 64px Helvetica'; g.fillText('↑',22,92); g.font='bold 54px '+FONT_JP; g.fillText('出口',92,76);
+      g.font='bold 26px Helvetica'; g.fillText('Exit',96,112); g.fillStyle='#1f6fb4'; g.fillRect(250,20,100,88); g.fillStyle='#fff'; g.font='bold 30px '+FONT_JP; g.fillText('東口',262,76); g.fillStyle='#111'; g.font='bold 26px '+FONT_JP; g.fillText('バス・タクシー',362,76); });
+    const xferT=ctex(512,128,(g,w,h)=>{ g.fillStyle='#1f8a4a'; g.fillRect(0,0,w,h); g.fillStyle='#fff'; g.font='bold 50px '+FONT_JP; g.fillText('のりかえ',24,74); g.font='bold 24px Helvetica'; g.fillText('Transfer',28,108);
+      g.fillStyle='#fff'; g.fillRect(250,22,84,84); g.fillStyle='#1f9a78'; g.font='bold 44px Helvetica'; g.textAlign='center'; g.fillText(LINE.code,292,80); g.fillStyle='#fff'; g.font='bold 28px '+FONT_JP; g.fillText('環海線 →',430,76); });
     [[0.36,exitT],[0.52,xferT],[0.78,exitT]].forEach(([k,t])=>{ const z=rz-roofL/2+roofL*k, m=tmat(t); plane(2.9,0.72,m,edge+side*2.9,3.7+DY,z+0.012,0); plane(2.9,0.72,m,edge+side*2.9,3.7+DY,z-0.012,Math.PI);
       box(2.94,0.76,0.02,M.dark,edge+side*2.9,3.7+DY,z); box(0.03,0.45,0.03,M.steel,edge+side*2.9,4.15+DY,z); });
     for(let z=rz-roofL/2+2.5; z<rz+roofL/2; z+=5) box(0.12,0.04,2.0,M.light,edge+side*3.4,4.30+DY,z);
@@ -879,7 +854,7 @@ const vendPos=[]; for(const [r,sd] of [[0,-1],[1,1]]){ let s=-50; while(s<ROUTE_
   for(let k=0;k<n;k++) vendPos.push({s:s+k*0.95,lat:ROADS[r]+sd*5.95,sd,c:k}); } }
 for(let j=0;j<80;j++)rnd();
 vendTex2.forEach((t,k)=>{
-  const list=vendPos.filter(q=>q.c===k&&!inSea(q.s)&&!inRiver(q.s)&&!nearXing(q.s));
+  const list=vendPos.filter(q=>q.c===k&&!(q.sd>0&&onPlaza(q.s,.61))&&!inSea(q.s)&&!inRiver(q.s)&&!nearXing(q.s));
   if(!list.length)return;
   const g=new THREE.BoxGeometry(.72,1.83,.935),uv=g.attributes.uv;
   // On every face except +X, sample plain enamel at the left of the panel.
@@ -887,13 +862,6 @@ vendTex2.forEach((t,k)=>{
   const vm=IM(g,lam(0xffffff,{map:t,emissiveMap:t,emissive:C(0x808080)}),list.length,true,false);
   list.forEach((q,i)=>place(vm,i,q.s,q.lat,1.075,1,1,1,q.sd>0?Math.PI:0));
 });
-const konbini=[]; STATIONS.forEach(st=>{ for(const [r,sd] of [[0,-1],[1,1]]) konbini.push({s:st.s-40+sd*55,lat:ROADS[r]+sd*6.35,sd}); });
-const kbT=ctex(512,256,(g,w,h)=>{ g.fillStyle='#f4f4f0'; g.fillRect(0,0,w,h); g.fillStyle='#1f9a4a'; g.fillRect(0,0,w,26); g.fillStyle='#f28c28'; g.fillRect(0,26,w,14); g.fillStyle='#1f5aa8'; g.fillRect(0,40,w,10);
-  g.fillStyle='#1f5aa8'; g.font='bold 34px Helvetica,Arial'; g.textAlign='center'; g.fillText('HAPPY MART',w/2,90); g.fillStyle='#222'; g.font='bold 20px '+FONT_ZH; g.fillText('ハッピーマート  24h',w/2,118);
-  const gl=g.createLinearGradient(0,130,0,h); gl.addColorStop(0,'#fff6e0'); gl.addColorStop(1,'#d8cfb8'); g.fillStyle=gl; g.fillRect(12,132,w-24,h-140);
-  g.fillStyle='rgba(60,60,60,0.5)'; for(let x=12;x<w-12;x+=62) g.fillRect(x,132,3,h-140); g.fillStyle='rgba(40,80,120,0.35)'; for(let k=0;k<6;k++) g.fillRect(30+k*78,170,50,60); });
-const kbM=lam(0xffffff,{map:kbT,emissiveMap:kbT,emissive:C(0x888888)});
-konbini.forEach(k=>{ P(k.s,k.lat,2.2,_v); const pl=plane(10,4.4,kbM,_v.x,_v.y,_v.z,rotY(k.s)+(k.sd<0?Math.PI/2:-Math.PI/2)); });
 // ═══ an elevated expressway running beside the line in the town sections ═══
 const FLYOVERS=[];
 for(const [k,a,b] of [[1,-560,380],[3,-260,420]]){
@@ -902,7 +870,7 @@ for(const [k,a,b] of [[1,-560,380],[3,-260,420]]){
 // ═══ street furniture: post boxes, guardrails, 止まれ, manholes, bus stops, pots, AC units, bicycle parking ═══
 { const RB=PM.roundBox, far=s=>Math.abs(s-RIVER_S)<50||nearXing(s);
   // red post boxes
-  const pb=[]; for(let s=60;s<ROUTE_END;s+=90+rnd()*80){ if(far(s)) continue; const r=rnd()<0.5?0:1, sd=r?1:-1; pb.push({s,lat:ROADS[r]+sd*5.25}); }
+  const pb=[]; for(let s=60;s<ROUTE_END;s+=90+rnd()*80){ if(far(s)) continue; const r=rnd()<0.5?0:1, sd=r?1:-1; if(sd<0||!onPlaza(s,.3))pb.push({s,lat:ROADS[r]+sd*5.25}); }
   const pbBody=IM(RB(0.44,0.62,0.4,0.08),lam(0xc8201a),pb.length,true,false), pbTop=IM(new THREE.CylinderGeometry(0.22,0.22,0.4,12,1,false,0,Math.PI),lam(0xc8201a),pb.length,false,false), pbLeg=IM(new THREE.BoxGeometry(0.14,0.42,0.14),lam(0x2a2a2a),pb.length,false,false);
   const pbSlot=IM(new THREE.BoxGeometry(0.46,0.03,0.2),lam(0x1a1a1a),pb.length,false,false);
   pb.forEach((q,i)=>{ place(pbLeg,i,q.s,q.lat,0.37); place(pbBody,i,q.s,q.lat,0.89); placeL(pbTop,i,q.s,q.lat,0,Math.PI/2,0,1.2,0,1,1,1,Math.PI/2,0); place(pbSlot,i,q.s,q.lat,1.02); });
@@ -915,21 +883,8 @@ for(const [k,a,b] of [[1,-560,380],[3,-260,420]]){
   const mhT=ctex(128,128,(g,w,h)=>{ g.fillStyle='#4a4c4e'; g.beginPath(); g.arc(64,64,62,0,6.28); g.fill(); g.strokeStyle='#6a6c6e'; g.lineWidth=3; for(let r=14;r<60;r+=12){ g.beginPath(); g.arc(64,64,r,0,6.28); g.stroke(); }
     for(let a=0;a<6.28;a+=0.52){ g.beginPath(); g.moveTo(64,64); g.lineTo(64+Math.cos(a)*60,64+Math.sin(a)*60); g.stroke(); } });
   const mhM=IM(new THREE.CylinderGeometry(0.32,0.32,0.012,16),lam(0xffffff,{map:mhT}),mh.length,false,true); mh.forEach((q,i)=>place(mhM,i,q.s,q.lat,0.063));
-  // 止まれ at every level crossing: sign on a pole and the lettering on the road
-  const tomT=ctex(128,112,(g,w,h)=>{ g.fillStyle='#fff'; g.beginPath(); g.moveTo(4,4); g.lineTo(124,4); g.lineTo(64,108); g.closePath(); g.fill(); g.fillStyle='#c8201a'; g.beginPath(); g.moveTo(14,10); g.lineTo(114,10); g.lineTo(64,98); g.closePath(); g.fill();
-    g.fillStyle='#fff'; g.font='bold 24px '+FONT_ZH; g.textAlign='center'; g.fillText('止まれ',64,44); },false,true);
-  const roadT=ctex(256,128,(g,w,h)=>{ g.clearRect(0,0,w,h); g.fillStyle='rgba(255,255,255,0.92)'; g.font='bold 92px '+FONT_ZH; g.textAlign='center'; g.fillText('止まれ',w/2,100); },false,true);
-  const tomM=new THREE.MeshLambertMaterial({map:tomT,transparent:true,alphaTest:0.3,side:THREE.DoubleSide}), roadM=new THREE.MeshLambertMaterial({map:roadT,transparent:true,depthWrite:false});
-  ALLX.forEach(xs=>{ for(const [lat,d] of [[-9.6,1],[13.6+RS,-1]]){ P(xs+d*4.4,lat,0,_v); box(0.07,2.3,0.07,M.steel,_v.x,1.15,_v.z,true,false);
-      const sg=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.7),tomM); sg.position.set(_v.x,2.1,_v.z); sg.rotation.y=rotY(xs)+(d>0?Math.PI/2:-Math.PI/2); scene.add(sg);
-      P(xs,lat+d*0.8,0.61,_v); const rm=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.6),roadM); rm.position.copy(_v); rm.rotation.set(-Math.PI/2,0,rotY(xs)+(d>0?-Math.PI/2:Math.PI/2),'YXZ'); rm.rotation.set(-Math.PI/2,0,0); rm.rotateZ(d>0?Math.PI/2:-Math.PI/2); scene.add(rm);
-      P(xs,lat+d*2.1,0.612,_v); const sl=new THREE.Mesh(new THREE.PlaneGeometry(0.35,5.6),new THREE.MeshLambertMaterial({color:0xf4f4f0})); sl.position.copy(_v); sl.rotation.set(-Math.PI/2,0,0); scene.add(sl); } });
-  // a bus stop near each station
-  const busT=ctex(128,160,(g,w,h)=>{ g.fillStyle='#fff'; g.beginPath(); g.arc(64,64,60,0,6.28); g.fill(); g.strokeStyle='#1f6fb4'; g.lineWidth=10; g.stroke(); g.fillStyle='#1f6fb4'; g.font='bold 30px '+FONT_ZH; g.textAlign='center'; g.fillText('バス停',64,76);
-    g.fillStyle='#f4f4f0'; g.fillRect(24,128,80,30); g.fillStyle='#333'; g.font='14px '+FONT_ZH; g.fillText('時刻表',64,148); },false,true);
-  STATIONS.forEach(st=>{ const s=st.s+30, lat=ROADS[1]+4.9; P(s,lat,0,_v); box(0.08,2.6,0.08,M.steel,_v.x,1.3,_v.z,true,false);
-    const sg=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.78),new THREE.MeshLambertMaterial({map:busT,transparent:true,alphaTest:0.3,side:THREE.DoubleSide})); sg.position.set(_v.x,2.3,_v.z); sg.rotation.y=rotY(s); scene.add(sg);
-  });
+  // Stop markings, street nameplates and local bus shelters use the
+  // same district registry in addresses.js and district.js.
   // potted plants and air-conditioner units at the house fronts
   const pots=[], acs=[]; walls.forEach((w,i)=>{ if(rnd()<0.6) pots.push({s:w.s+(rnd()-0.5)*w.dd*0.6,lat:w.lat+(w.lat>0?-0.35:0.35)}); if(rnd()<0.5) acs.push({s:w.s+w.dd/2+0.6,lat:w.lat+(w.lat>0?0.9:-0.9)}); });
   const potM=IM(new THREE.CylinderGeometry(0.2,0.15,0.3,10),lam(0xa8583a),pots.length,true,false), plM=IM(new THREE.IcosahedronGeometry(0.3,1),new THREE.MeshPhongMaterial({color:0xffffff,flatShading:true,shininess:5}),pots.length,true,false);
@@ -937,11 +892,8 @@ for(const [k,a,b] of [[1,-560,380],[3,-260,420]]){
   const acT=ctex(64,48,(g,w,h)=>{ g.fillStyle='#e8e6e0'; g.fillRect(0,0,w,h); g.fillStyle='#9a9a94'; g.beginPath(); g.arc(24,24,17,0,6.28); g.fill(); g.strokeStyle='#e8e6e0'; g.lineWidth=2; for(let a=0;a<6.28;a+=0.6){ g.beginPath(); g.moveTo(24,24); g.lineTo(24+Math.cos(a)*17,24+Math.sin(a)*17); g.stroke(); }
     g.fillStyle='rgba(0,0,0,0.12)'; for(let y=4;y<h;y+=4) g.fillRect(46,y,14,1); });
   const acM=IM(new THREE.BoxGeometry(0.28,0.55,0.78),lam(0xffffff,{map:acT}),acs.length,true,false); acs.forEach((q,i)=>place(acM,i,q.s,q.lat,0.43));
-  // bicycle parking near the stations
-  const pk2=[]; STATIONS.forEach(st=>{ for(let k=0;k<26;k++) pk2.push({s:st.s-70+k*0.62,lat:ROADS[0]-5.05,c:k}); });
-  const pbW=IM(new THREE.TorusGeometry(0.31,0.025,4,12),lam(0x2a2a2a),pk2.length*2,false,false), pbF=IM(new THREE.BoxGeometry(0.05,0.05,0.95),lam(0xffffff),pk2.length,false,false), pbK=IM(new THREE.BoxGeometry(0.3,0.2,0.28),lam(0x9a9aa0),pk2.length,false,false);
-  pk2.forEach((q,i)=>{ const yw=Math.PI/2+(rnd()-0.5)*0.12; placeL(pbW,i*2,q.s,q.lat,0,yw+Math.PI/2,0.48,0.32,0); placeL(pbW,i*2+1,q.s,q.lat,0,yw+Math.PI/2,-0.48,0.32,0); placeL(pbF,i,q.s,q.lat,0,yw,0,0.58,0); placeL(pbK,i,q.s,q.lat,0,yw,0,0.88,-0.6);
-    tmpC.setHex(pick([0xf2f2f0,0x2d4f7a,0xb3272a,0x3a3a3a,0x6ab0d8,0xe8c4a0])).convertSRGBToLinear(); pbF.setColorAt(i,tmpC); });
+  // Station parking is now in marked bays, separate from the pavement.
+  for(let i=0;i<STATIONS.length*52;i++)rnd();
 }
 // ═══════════════════════════════════════════════════════════════
 // LEVEL CROSSINGS & OVERPASSES
@@ -954,10 +906,23 @@ const xbuckTex=ctex(128,128,(g)=>{ g.translate(64,64); [0.78,-0.78].forEach(a=>{
 const xroadTex=ctex(512,64,(g,w,h)=>{ g.fillStyle='#3a3c3e'; g.fillRect(0,0,w,h);
   for(let i=0;i<2500;i++){ const c=50+rnd()*40|0; g.fillStyle=`rgba(${c},${c},${c},0.35)`; g.fillRect(rnd()*w,rnd()*h,1,1); }
   g.fillStyle='#e8e2c8'; for(let x=0;x<w;x+=28) g.fillRect(x,31,16,2);
-  g.fillStyle='#e8e8e8'; [(-6.5+15)/34,(10.5+15)/34].forEach(u=>g.fillRect(u*w-2,0,4,h)); });
+});
 // Crossings sit right beside the track, as in Japan, so they are in view from the cab.
 const xingCrowdN=ALLX.length*8, xingCrowd=new Crowd(xingCrowdN,false); let xcI=0;
-const bikeMat=lam(0x2a2e32);
+// Reuse the moving cars' paint and glazing at the barrier. A stopped
+// car faces the tracks and is positioned by its bumper, not its centre.
+function atBarrier(s,d,kind,paint){
+  const model=JIM[kind],c=new THREE.Group();
+  const x=(d>0?-5.6:18.1)-d*(1.05+model.L*.5),a=rotY(s),z=-1.5*d;
+  P(s,0,.596,c.position);
+  c.position.x+=x*Math.cos(a)+z*Math.sin(a);
+  c.position.z+=z*Math.cos(a)-x*Math.sin(a);
+  c.rotation.y=a-Math.PI/2*d;
+  const body=new THREE.InstancedMesh(model.m.geometry,model.m.material,1);
+  body.setMatrixAt(0,new THREE.Matrix4());body.setColorAt(0,C(paint));
+  c.add(body,new THREE.Mesh(model.g.geometry,model.g.material));
+  c.visible=false;scene.add(c);return c;
+}
 ALLX.forEach(s=>{
   const rw=add(new THREE.Mesh(new THREE.BoxGeometry(33+RS,0.1,6),lam(0xffffff,{map:xroadTex})),false,true); P(s,0.5+RS/2,0.545,rw.position); rw.rotation.y=rotY(s);
   for(const t of TRACKS){ const pn=box(1.3,0.05,5.8,lam(0x3a3a38),0,0,0,false,true); P(s,t,0.573,pn.position); pn.rotation.y=rotY(s);
@@ -981,18 +946,18 @@ ALLX.forEach(s=>{
     box(3.1,0.09,0.09,tmat(stripeTex),1.6,0,0,true,false,pv); box(0.45,0.28,0.28,lam(0x222222),-0.25,0,0,false,false,pv);
     for(let k=0;k<5;k++) box(0.02,0.35,0.02,lam(0x222222),0.5+k*0.6,-0.2,0,false,false,pv);
     x.arms.push(pv); }
-  // waiting traffic on both sides: a car, a bicycle, a few people
-  [[-9.0,1],[12.0+RS,-1]].forEach(([lat,d])=>{ const c=new THREE.Group(); P(s+d*1.5,lat,0,c.position); c.rotation.y=rotY(s)+Math.PI/2*d; scene.add(c);
-    box(1.8,0.72,4.3,phong(pick(carCols),0x888888,60),0,0.62,0,true,false,c); box(1.62,0.56,2.3,phong(0x1a2028,0x999999,90),0,1.25,0.2,true,false,c);
-    for(const lx of [-0.86,0.86]) for(const lz of [-1.35,1.35]){ const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.33,0.33,0.22,10),lam(0x151515)); wh.rotation.z=Math.PI/2; wh.position.set(lx,0.33,lz); c.add(wh); }
-    for(const lx of [-0.6,0.6]){ const hl=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.14,0.05),lampMat(0xfff0c8)); hl.position.set(lx,0.66,-2.16*d*0+(-2.16)); c.add(hl); }
-    c.visible=false; x.cars.push(c);
-    const bk=new THREE.Group(); P(s-d*1.4,lat+d*1.6,0,bk.position); bk.rotation.y=rotY(s)+Math.PI/2*d; scene.add(bk);
-    for(const z of [-0.52,0.52]){ const wh=new THREE.Mesh(new THREE.TorusGeometry(0.33,0.03,5,16),bikeMat); wh.rotation.y=Math.PI/2; wh.position.set(0,0.35,z); bk.add(wh); }
-    box(0.05,0.05,1.05,bikeMat,0,0.62,0,false,false,bk); box(0.05,0.5,0.05,bikeMat,0,0.62,0.18,false,false,bk); box(0.3,0.1,0.3,lam(0x9a9aa0),0,0.9,-0.62,false,false,bk);
-    bk.visible=false; x.cars.push(bk);
+  for(const d of [1,-1]){
+    const kind=['kei','sedan','van','kei','truck'][(XINGS.length+(d>0?0:2))%5];
+    x.cars.push(atBarrier(s,d,kind,pick(carCols)));
     for(let k=0;k<4;k++){ const i=xcI++; if(i>=xingCrowdN) break; const st=xingCrowd.style(i);
-      x.people.push({i,s:s+(k-1.5)*1.1+(rnd()-0.5)*0.4,lat:lat+d*(1.2+rnd()*1.8),face:rotY(s)+(d>0?-Math.PI/2:Math.PI/2)+(rnd()-0.5)*0.5,sc:0.85+rnd()*0.2,st}); } });
+      // Passengers wait on the raised apron, clear of both the stop post
+      // and the swept area of the barrier. Offset from the crossing axis.
+      const localX=(d>0?-6.41:18.91)-d*(k*1.116+rnd()*.19);
+      const localZ=-d*(3.928+rnd()*.34),a=rotY(s);
+      P(s,0,.655,_v);
+      const waitAt=new THREE.Vector3(_v.x+localX*Math.cos(a)+localZ*Math.sin(a),_v.y,
+        _v.z-localX*Math.sin(a)+localZ*Math.cos(a));
+      x.people.push({i,s:s-localZ,lat:localX,waitAt,face:rotY(s)+(d>0?-Math.PI/2:Math.PI/2)+(rnd()-0.5)*0.5,sc:0.85+rnd()*0.2,st}); } }
   // crossing-active indicator for the driver, 230 m before the crossing
   { const rs=s-230; P(rs,-2.8,0,_v); box(0.12,3.4,0.12,M.steel,_v.x,1.7,_v.z,true);
     const hd=new THREE.Group(); hd.position.set(_v.x,3.5,_v.z); hd.rotation.y=rotY(rs); scene.add(hd);
@@ -1011,13 +976,13 @@ function updateXings(dt){ const flash=Math.floor(performance.now()/420)%2===0;
     x.cars.forEach(c=>c.visible=x.down>0.15);
     x.arrows.forEach(ar=>ar.material.color.copy(x.active?C(0xffa020):C(0x2a1a08)));
     const rf=x.active && Math.floor(performance.now()/300)%2===0; x.react.lm.material.color.copy(rf?C(0xfff6e0):C(0x333333)); x.react.gw.material.opacity=rf?0.9:0;
-    x.people.forEach(q=>{ if(x.down>0.15){ P(q.s,q.lat,0,_v); xingCrowd.pose(q.i,_v.x,0,_v.z,q.face,q.sc,performance.now()/900+q.i,false,q.st); } else xingCrowd.hide(q.i); }); });
+    x.people.forEach(q=>{ if(x.down>0.15){ xingCrowd.pose(q.i,q.waitAt.x,q.waitAt.y,q.waitAt.z,q.face,q.sc,performance.now()/900+q.i,false,q.st); } else xingCrowd.hide(q.i); }); });
   xingCrowd.flush();
   bellT-=dt; if(bellT<=0){ bellT=0.42; bellK^=1; XINGS.forEach(x=>{ if(x.active){ const vol=0.07*clamp(1-x.dist/340,0,1); if(vol>0.004) xingStrike(bellK,vol,bellK?-0.5:0.5); } }); } }
-const BRIDGE_NAMES=[['青嵐跨線橋','SEIRAN OVERPASS'],['港南陸橋','KONAN BRIDGE'],['霧港跨線橋','MUKO OVERPASS'],['星川陸橋','HOSHIKAWA BRIDGE'],['白浜跨線橋','SHIRAHAMA OVERPASS'],['稲穂陸橋','INAHO BRIDGE'],['杜坂跨線橋','MORIZAKA OVERPASS'],['湯ノ花橋','YUNOHANA BRIDGE'],['月見台陸橋','TSUKIMIDAI BRIDGE']];
+const BRIDGE_NAMES=[['青嵐跨線橋','SEIRAN OVERPASS'],['汐見陸橋','SHIOMI BRIDGE'],['霧港跨線橋','KIRIMINATO OVERPASS'],['星川陸橋','HOSHIKAWA BRIDGE'],['白浜跨線橋','SHIRAHAMA OVERPASS'],['稲穂陸橋','INAHO BRIDGE'],['杜坂跨線橋','MORIZAKA OVERPASS'],['湯ノ花橋','YUNOHANA BRIDGE'],['月見台陸橋','TSUKIMIDAI BRIDGE']];
 LEGS.forEach(l=>{ const s=l.bridge;
   const nm=BRIDGE_NAMES[l.k], nt=ctex(512,128,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#f4f2ec'); gr.addColorStop(1,'#dcd8ce'); g.fillStyle=gr; g.fillRect(0,0,w,h);
-      g.strokeStyle='#5a5a54'; g.lineWidth=6; g.strokeRect(3,3,w-6,h-6); g.fillStyle='#1a1a18'; g.textAlign='center'; g.font='bold 58px '+FONT_ZH; g.fillText(nm[0],w/2,68);
+      g.strokeStyle='#5a5a54'; g.lineWidth=6; g.strokeRect(3,3,w-6,h-6); g.fillStyle='#1a1a18'; g.textAlign='center'; g.font='bold 58px '+FONT_JP; g.fillText(nm[0],w/2,68);
       g.fillStyle='#4a4a44'; g.font='600 24px Helvetica,Arial'; g.fillText(nm[1],w/2,106); g.fillStyle='rgba(90,70,40,0.12)'; g.fillRect(0,h-18,w,18); });
   const bs=plane(3.4,0.85,tmat(nt),0,0,0,0); P(s-6.62,2,9.35,bs.position); bs.rotation.y=rotY(s);
   const hs=plane(1.1,0.55,tmat(plainTex('高さ制限 4.6m','#f2c21a','#111',40,256,128)),0,0,0,0); P(s-6.62,-5.2,8.9,hs.position); hs.rotation.y=rotY(s); });

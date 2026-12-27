@@ -19,7 +19,7 @@
     // Ten slots. Each has a fascia, a menu and a route diagram.
     g.textAlign='center';g.textBaseline='middle';
     function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h);}
-    function label(x,y,word,size,c,w,face=FONT_ZH){
+    function label(x,y,word,size,c,w,face=FONT_JP){
       g.fillStyle=c;g.font='bold '+size+'px '+face;g.fillText(word,x,y,w);
     }
     function disc(x,y,r,c){
@@ -34,7 +34,7 @@
       for(const y of [6,104])rect(5,y,756,2,ink);
       disc(68,55,39,ink);disc(68,55,35,paper);disc(68,55,31,ink);
       label(68,55,title[0],42,paper,55,'serif');
-      label(389,45,title.split('').join(' '),59,ink,498,old?'serif':FONT_ZH);
+      label(389,45,title.split('').join(' '),59,ink,498,old?'serif':FONT_JP);
       label(389,87,en,18,ink,487,'Arial');
       for(let j=0;j<3;j++)for(let k=0;k<3;k++)if((k+j)%2===0)rect(668+j*19,28+k*19,18,18,ink);
       rect(0,112,768,54,'#252b29');
@@ -216,7 +216,7 @@
       g.fillStyle=['#8e441d','#95b667','#653521','#93b8c5'][j];g.fillRect(0,0,128,128);
       for(const y of [2,9,76,118]){g.fillStyle='#f8e6cc';g.fillRect(0,y,128,4);}
       g.fillStyle='#ffe8be';g.fillRect(0,80,128,31);
-      g.fillStyle='#30251d';g.font='bold 24px '+FONT_ZH;g.textAlign='center';
+      g.fillStyle='#30251d';g.font='bold 24px '+FONT_JP;g.textAlign='center';
       for(const x of [16,47,80,111])g.fillText(['紅','茶','珈','水'][j],x,104);
       g.restore();
     }
