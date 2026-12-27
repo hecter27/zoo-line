@@ -34,7 +34,19 @@ const NIGHT_FX=(()=>{ const head=new THREE.SpotLight(C(0xfff0d8),5,260,0.3,0.55,
   let on=false; return { setHigh(h){ head.intensity=h?5:2.6; head.distance=h?260:110; head.angle=h?0.3:0.42; }, set(n){ stars.visible=n&&WX!=='rain'; if(n===on) return; on=n; pts.visible=n; stars.visible=n&&WX!=='rain'; [head,...pl].forEach(L=>{ if(n) scene.add(L); else scene.remove(L); }); },
     update(){ if(!on) return; stars.position.copy(camPos); P(pos+1,-0.4,2.3,head.position); P(pos+70,0,0.6,head.target.position); head.target.updateMatrixWorld();
       let k0=0,bd=1e9; STATIONS.forEach((st,k)=>{ const d=Math.abs(st.s-60-pos); if(d<bd){ bd=d; k0=k; } }); const st=STATIONS[k0];
-      pl.forEach((L,k)=>{ const left=k<4, idx=left?k:k-4, z=-(st.s-118+idx*(left?40:70)); L.position.set(left?-4.2:8.3,PLAT_Y+3.5,z); }); } }; })();
+      // The two lamp slots available on mobile previously illuminated
+      // only the middle of the platform. Reuse them under the active canopy.
+      const at=CINEMA.canopy();
+      pl.forEach((light,k)=>{
+        if(at!==null&&k<2){
+          P(at+(k?2.17:-1.72),k?-2.54:-4.81,PLAT_Y+3.12,light.position);
+          light.intensity=k?.93:1.32;
+        }else{
+          const left=k<4,idx=left?k:k-4;
+          light.position.set(left?-4.2:8.3,PLAT_Y+3.5,-(st.s-118+idx*(left?40:70)));
+          light.intensity=1.8;
+        }
+      }); } }; })();
 function updateLight(now){ if(TOD==='night'||WX==='rain'){ CLOUDF=WX==='rain'?0.7:1; return; } const t=now/1000;
   const n=0.5+0.5*Math.sin(t*0.043)*Math.cos(t*0.027+0.7); CLOUDF=0.8+0.2*n; sun.intensity=SUN_BASE*CLOUDF; }
 // ═══ passenger comfort, weather and the rush hour ═══

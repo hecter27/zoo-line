@@ -33,7 +33,7 @@ function frame(now){ requestAnimationFrame(frame);
   accF+=( (state==='run'?accel(v):0) - accF)*Math.min(1,dt*2.5);
   P(pos,-0.42+sway,3.05+bump*0.02*Math.min(1,v/10)+shake,camPos); P(pos+45,-0.42,2.15-accF*0.32,look);
   camera.position.copy(camPos); camera.lookAt(look); if(window.DBG_CAM){ camera.position.copy(DBG_CAM.p); camera.lookAt(DBG_CAM.t); } else camera.rotateZ((slope(pos+30)-slope(pos-10))*v*0.022+sway*0.25);
-  if(camMode==='platform'&&!window.DBG_CAM){ cineT+=dt; const lgc=L();
+  if(state==='stopped'&&camMode==='platform'&&!window.DBG_CAM&&!ebCine){ cineT+=dt; const lgc=L();
     if(cineT<REPLAY){
       const u=clamp(cineT/(REPLAY-1.2),0,1); replayS=histPos(rStart+(tStop-rStart)*u)+(lgc.stopS-pos)*smooth(u); const hs=replayS;
       const fov=cineT<3.25?(LY.port?62:40):34;
@@ -49,16 +49,13 @@ function frame(now){ requestAnimationFrame(frame);
         P(lgc.stopS+10,-3.4,PLAT_Y+1.6,camPos);P(Math.min(hs,lgc.stopS)-30,-.6,2.2,look);
       }
       camera.position.copy(camPos); camera.lookAt(look); }
-    else { if(replayS!=null||pendingK!=null){ replayS=null; openDoors(); camera.fov=camFov0; camera.updateProjectionMatrix(); }
-      const k=clamp((cineT-REPLAY)/9,0,1), e=k*k*(3-2*k);
-      const marker=pos-DOOR_F[1]*CAR_L;
-      P(marker-2.17+e*3.15,LY.port?-6.9:-6.18,PLAT_Y+1.68+e*.231,camPos);
-      P(marker,-1.84,PLAT_Y+1.02,look); camera.position.copy(camPos); camera.lookAt(look);
-      if(cineT>REPLAY+9.5){ camMode='cab'; resultT=Math.max(resultT,2.7);  } } }
+    else CINEMA.arrival(dt);
+  }
+  CINEMA.sync();
   CAB.orient(dt);updateWorld(); sky.position.copy(camera.position); sunSpr.position.copy(camera.position).addScaledVector(sunDir,Q_LOW?415:770);
   sun.position.copy(camPos).addScaledVector(sunDir,280); P(pos+40,0,0,sun.target.position); sun.target.updateMatrixWorld(); updateLight(now); NIGHT_FX.update(); RAIN.update(dt);
   ATM.tick(dt); VISTA.tick(dt);
-  renderer.autoClear=false; renderer.clear(); if(ebCine){ updateEB(dt); const ex=renderer.toneMappingExposure; renderer.toneMappingExposure=ebScene.userData.exposure||ex; renderer.render(ebScene,ebCam); renderer.toneMappingExposure=ex; drawEBHud(); return; } CAB.mirror(now);renderer.render(scene,camera); CAB.render(now); drawCab(); samplePerformance(now); }
+  renderer.autoClear=false; renderer.clear(); if(ebCine){ updateEB(dt); CINEMA.sync(); const ex=renderer.toneMappingExposure; renderer.toneMappingExposure=ebScene.userData.exposure||ex; renderer.render(ebScene,ebCam); renderer.toneMappingExposure=ex; drawEBHud(); return; } CAB.mirror(now);renderer.render(scene,camera); CAB.render(now); drawCab(); samplePerformance(now); }
 updatePools(0); drawPeople(0);
 const menu=document.getElementById('intro');
 menu.querySelector('.go').firstChild.nodeValue='運転開始 ';

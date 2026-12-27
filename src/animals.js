@@ -984,6 +984,20 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
   })();
   const BLOB=distant.m,BD=new THREE.Object3D();
   BLOB.setColorAt(0,distant.palette[0]);
+  let assigned=null;
+  function featurePassengers(){
+    const group=EXCHANGE.leads;
+    if(!group||assigned===group||group.k!==k0)return;
+    assigned=group;
+    // Reuse existing articulated models at the cut, only once per stop.
+    group.people.forEach((p,i)=>{
+      const a=plat.find(m=>m.o.userData.lp.variant===group.cast[i]);
+      if(!a)return;
+      if(a.ref)a.ref.__zoo=null;
+      if(p.__zoo){p.__zoo.ref=null;p.__zoo.o.visible=false;}
+      a.ref=p;p.__zoo=a;
+    });
+  }
   function posePlat(dt){ tA-=dt; const c=camera.position;
     if(lastRevision!==EXCHANGE.revision){lastRevision=EXCHANGE.revision;tA=0;}
     if(tA<=0){ tA=state==='stopped'?.13:.32; const k=nearestStation(); if(k!==k0){ plat.forEach(a=>{ if(a.ref) a.ref.__zoo=null; a.ref=null; a.o.visible=false; }); k0=k; }
@@ -1000,6 +1014,7 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
           const d=Math.hypot(p.x-c.x,p.z-c.z);
           if(d<1.25*reach)near.push({it:p,d});
         }
+        featurePassengers();
         stable(plat,near,reach);
       }
     }

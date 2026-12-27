@@ -374,7 +374,7 @@ function bakeGroup(g,keepPaintWhite,filter){ g.updateMatrixWorld(true); const in
     for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(m); pos.push(v.x,v.y,v.z); if(N){ n.fromBufferAttribute(N,i).applyMatrix3(nm).normalize(); nor.push(n.x,n.y,n.z); } else nor.push(0,1,0); col.push(c.r,c.g,c.b); } });
   const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); G.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); return G; }
 const JCAR_T=i=>['sedan','kei','taxi','cross','van','kei','truck','sedan','cross','van','taxi','truck'][i%12];
-const JCAR_COL={ cross:[0xf4f2e9,0xaebac0,0x43564a,0x983c27,0x13213b],sedan:[0xf2f2f0,0xd8dadc,0x1a1c20,0x8a1e22,0x2d4f7a,0x6a6e72], taxi:[0x1c2a4a,0x1c2a4a,0xe8c21a], kei:[0xf2f2f0,0x8fb4cf,0xe8c4a0,0xf2e6c8,0x3a3e44,0xc84a4a], truck:[0xf2f2f0], van:[0xf4f4f2,0xdcdedf] };
+const JCAR_COL={ cross:[0xf4f2e9,0xa6543c,0x43564a,0x697483,0x13213b],sedan:[0x275276,0xf2f2f0,0x1a1c20,0x8a1e22,0x2d4f7a,0x6a6e72], taxi:[0x1c2a4a,0x1c2a4a,0xe8c21a], kei:[0xf2f2f0,0x8fb4cf,0xe8c4a0,0xf2e6c8,0x3a3e44,0xc84a4a], truck:[0xf2f2f0], van:[0x4e5f74,0xf4f4f2,0xafb8c2] };
 const JIM={};
 for(const k of Object.keys(JCAR_COL)){
   const [G,GG]=coachwork(k,PM.CARS[k]);

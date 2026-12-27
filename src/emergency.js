@@ -1,5 +1,6 @@
 // A separate, reusable carriage interior. The camera faces the leading end
 // (-Z); people and suspended fittings respond to the same deceleration.
+const EB_DURATION=7.6;
 const SALOON=(()=>{
   let room,cast=[],handles,panorama,warning,led,screen,skylight,scheduled=false;
   const white=0xf1ece2,steel=0x999f9e,chrome=0xe0e3dd,dark=0x273235;
@@ -310,7 +311,7 @@ const SALOON=(()=>{
     skylight.intensity=night?.83:1.14;
     const exterior=room.children.find(o=>o.material?.map===panorama);
     exterior.material.color.copy(C(night?0x39455b:TOD==='dusk'?0xe2ab8e:0xbac9d7));
-    ebCine={t:0,at:pos,entrySpeed:v,phi:0,omega:0};
+    ebCine={t:0,at:pos,entrySpeed:v,halt:null,phi:0,omega:0};
   }
   // Smoothly weight the sleeve and trouser fabric across the joint.
   // Reuse each morph on both sides and only allocate during cabin setup.
@@ -365,38 +366,46 @@ const SALOON=(()=>{
   }
   function stumble(a,t){
     const {q,o,x,z,blob}=a,k=q.k;
-    const step=smooth((t-.12)/.49),drop=smooth((t-.39)/.666),rise=smooth((t-2.12)/1.52);
-    const down=drop*(1-rise),catching=smooth((t-.42)/.561)*(1-smooth((t-2.14)/.76));
-    const lurch=step*(1-smooth((t-2.48)/1.34)),press=.037*Math.exp(-(((t-1.096)*10)**2));
-    const pitch=.269*lurch+1.093*down+press-.013*Math.sin(6*t)*down;
-    const hipY=q.base+k*(.76-.067*lurch-.262*down-.51*press);
-    const hipZ=z+.158*step+.236*down;
-    o.rotation.set(pitch,0,.039*lurch*(1-drop));
+    // First foot plants, palms break the fall, then weight transfers back
+    // from one hand to the feet before the shoulders come upright.
+    const step=smooth((t-.14)/.55),drop=smooth((t-.47)/.82),rise=smooth((t-3.16)/2.25);
+    const down=drop*(1-rise),brace=smooth((t-.56)/.61);
+    const lurch=step*(1-smooth((t-4.01)/1.96)),press=.039*Math.exp(-(((t-1.32)*9)**2));
+    const kneel=smooth((t-2.62)/.67)*(1-smooth((t-3.34)/1.18));
+    const sway=smooth((t-4.91)/.75)*(1-smooth((t-5.73)/.88));
+    const pitch=.269*lurch+1.093*down+press-.013*Math.sin(6*t)*down-.074*sway;
+    const hipY=q.base+k*(.76-.067*lurch-.262*down-.51*press+.027*kneel);
+    const hipZ=z+.158*step+.236*down-.104*kneel-.057*sway;
+    o.rotation.set(pitch,0,.039*lurch*(1-drop)+.052*kneel-.025*sway);
     offset.set(0,q.base+.76*k,0).applyQuaternion(o.quaternion);
     o.position.set(x,hipY,hipZ).sub(offset);
-    q.head.rotation.x=-.59*down+.143*lurch;
-    q.head.rotation.y=-.21*down-.22*smooth((t-2.1)/.8);
+    q.head.rotation.x=-.59*down+.143*lurch-.19*kneel+.055*sway;
+    q.head.rotation.y=-.21*down-.36*smooth((t-2.1)/.8)+.47*smooth((t-5)/1.74);
     for(let i=0;i<2;i++){
       const side=i?1:-1,leg=q.legs[i].g,arm=q.legs[i+2].g;
-      const split=i?Math.sin(Math.PI*step)*.323:0;
+      const split=i?Math.sin(Math.PI*step)*.323:.16*kneel;
       leg.rotation.x=-pitch-.41*down+split-.165*lurch;
       leg.scale.y=1-.074*lurch;
       plant(leg,.003+(i?.061*Math.sin(Math.PI*step):.057*Math.sin(Math.PI*rise)));
-      arm.rotation.x=-1.36*lurch-.079;arm.rotation.z=side*.26*lurch;
-      aim(arm,x+side*.223,.064,hipZ+.489*k+side*.027,.123+.022*down,catching);
+      const catching=brace*(1-smooth((t-3.12-i*.19)/1.19));
+      arm.rotation.x=-1.36*lurch-.079+.16*sway;arm.rotation.z=side*(.26*lurch+.13*sway);
+      aim(arm,x+side*.223,.064,hipZ+.489*k+side*.027,.123+.022*down+.11*kneel,catching);
     }
     blob.position.z=hipZ+.211*down;blob.scale.set(1+.16*down,1+.51*down,1);
   }
   function update(dt){
     const b=ebCine;b.t+=dt;const t=b.t;
     const brake=v>.1?clamp(-comfA,0,1.75):0;
+    if(v<=.1&&b.halt===null)b.halt=t;
+    const stopAge=b.halt===null?0:t-b.halt;
+    const recoil=Math.sin(stopAge*7)*Math.exp(-stopAge*2.8);
     for(let j=0;j<4;j++){
       const torque=brake*Math.cos(b.phi)-9.81*Math.sin(b.phi);
       b.omega+=(torque/.357-1.19*b.omega)*dt*.25;b.phi+=b.omega*dt*.25;
     }
     panorama.offset.x=(pos-b.at)*.026;
     warning.intensity=.34+.24*Math.sin(t*10.5);
-    const pulse=1-Math.exp(-t*7),release=1-smooth((t-2.53)/1.36);
+    const pulse=1-Math.exp(-t*7),release=1-smooth((t-4.68)/2.32);
     for(let i=0;i<64;i++){
       dummy.position.set(i%2?.669:-.669,2.177,-8.81+(i>>1)*.561);
       dummy.rotation.set(b.phi+.026*Math.sin(5.6*t+i)*pulse,.16*Math.sin(i*16.31),.027*Math.sin(t*5+i*2.68));
@@ -406,20 +415,22 @@ const SALOON=(()=>{
     for(const a of cast){
       if(a.extra){a.o.visible=RUSH;a.blob.visible=RUSH;if(!RUSH)continue;}
       const {o,q,x,phase,sit}=a,sd=Math.sign(x);
-      const age=Math.max(0,t-.086-phase*.263),u=age*6;
-      const effort=(1-Math.exp(-u)*Math.cos(u))*(.44+.56*brake/1.56)*release;
+      const age=Math.max(0,t-.086-phase*.39),u=age*5.72;
+      const watch=smooth((age-.82-phase*.39)/.87)*(1-smooth((age-4.61)/1.73));
+      const breathe=Math.sin(age*3.09+phase*14.2)*.017;
+      const effort=(1-Math.exp(-u)*Math.cos(u))*(.44+.56*brake/1.56)*release-.26*recoil;
       const pitching=(.8+.2*Math.cos(phase*17.3))*effort*(.109+.168*Math.sin(age*6.37)*Math.exp(-age*1.36));
       LP.pose(o,'stand',0);
-      q.head.rotation.y=-sd*((sit?.82:.286)*effort+.13*Math.sin(t+phase));
-      q.head.rotation.x=.093*effort+.074*Math.sin(t*5)*pulse;
+      q.head.rotation.y=-sd*((sit?.82:.286)*effort+.13*Math.sin(t+phase))+(sit?-.27*sd:.18)*watch;
+      q.head.rotation.x=.093*effort+.043*Math.sin(age*5)*pulse+.241*watch+breathe;
       if(!sit&&q.variant===8&&b.entrySpeed>=7){
         stumble(a,t);
       }else if(sit){
         for(const j of [2,3])q.legs[j].g.children[0].morphTargetInfluences[0]=.57+.19*effort;
-        o.rotation.z=-sd*pitching*.44;
+        o.rotation.z=-sd*(pitching*.58+breathe);o.rotation.x=.096*watch;
         q.legs[2].g.rotation.x=-.72-.34*effort;q.legs[3].g.rotation.x=-.58-.141*effort;
       }else{
-        o.rotation.x=pitching;o.rotation.z=0;o.position.set(x,0,a.z+.047*effort);
+        o.rotation.x=pitching+.026*watch+breathe;o.rotation.z=-sd*.032*watch;o.position.set(x,0,a.z+.047*effort);
         a.blob.scale.setScalar(1);
         q.legs[2].g.scale.setScalar(1);q.legs[3].g.scale.setScalar(1);
         for(let i=0;i<2;i++){
@@ -439,14 +450,17 @@ const SALOON=(()=>{
         if(q.variant===0)aim(arm,-.899,null,1.65,.42-.37*effort);
         a.blob.position.z=o.position.z;
       }
-      if(q.eyes)q.eyes.morphTargetInfluences[0]=Math.max(0,1-Math.abs(age-.209)*12);
+      if(q.eyes)q.eyes.morphTargetInfluences[0]=Math.max(0,1-Math.abs(age-.209)*12,1-Math.abs(age-1.06-phase*.68)*10,1-Math.abs(age-4.3-phase)*11);
     }
-    const kick=.057*Math.sin(t*12)*Math.exp(-t*2.25);
-    ebCam.aspect=W/H;const follow=b.entrySpeed>=7?smooth((t-.19)/.81)*(1-smooth((t-2.32)/1.47)):0;
-    ebCam.fov=(W<H?63:54)+6*follow;ebCam.updateProjectionMatrix();
-    ebCam.position.set(.066+.099*Math.sin(.66*t),1.345-.27*follow+kick,(W<H?4.84:3.93)+.26*follow-.052*t);
-    ebCam.lookAt(-.024,1.21-.711*follow+kick,.632);ebCam.rotateZ(kick*.32);
-    if(t>=4.12)ebCine=null;
+    const kick=.048*Math.sin(t*12)*Math.exp(-t*2.25)-.038*recoil;
+    const fast=b.entrySpeed>=7;
+    const follow=fast?smooth((t-.31)/.98)*(1-smooth((t-3.43)/2.15)):0;
+    const push=smooth((t-.18)/3.18),pull=smooth((t-4.88)/2.62);
+    ebCam.aspect=W/H;ebCam.fov=(W<H?63:54)+4*follow-2*push+2*pull;
+    ebCam.updateProjectionMatrix();
+    ebCam.position.set(.06+.17*push-.31*pull,1.345-.34*follow+kick,(W<H?4.91:3.95)-.18*push+.42*pull);
+    ebCam.lookAt(-.024+.12*follow,1.21-.626*follow+kick,.632);ebCam.rotateZ(kick*.38);
+    if(t>=EB_DURATION)ebCine=null;
   }
   function prepare(){
     if(scheduled||room)return;
@@ -459,14 +473,14 @@ const SALOON=(()=>{
 })();
 function startEB(){
   if(ebShown||ebCine||camMode!=='cab')return;
-  ebShown=true;SALOON.begin();oneShot('relay',.95,1.01,-.21,0);
+  up();ebShown=true;SALOON.begin();oneShot('relay',.95,1.01,-.21,0);
   thunk(.26);burst(812,'bandpass',.53,.214,0);hiss(.13,1.21);
 }
 function updateEB(dt){SALOON.update(dt);}
 function drawEBHud(){
   const g=hx,t=ebCine?.t||0,x=LY.left+10,y=LY.yTop+8,w=LY.right-x-10;
   g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,W,H);
-  g.save();g.globalAlpha=clamp(Math.min(t*7,(4.12-t)*5),0,1);
+  g.save();g.globalAlpha=clamp(Math.min(t*7,(EB_DURATION-t)*5),0,1);
   const band=g.createLinearGradient(0,H-115,0,H);
   band.addColorStop(0,'#06101700');band.addColorStop(1,'#03121bed');g.fillStyle=band;g.fillRect(0,H-115,W,115);
   enamel(g,x,y,Math.min(262,w),45,6,'#251a1af2','#fe795b');
@@ -477,5 +491,5 @@ function drawEBHud(){
   const by=H-LY.bottom-42;
   ink(g,'乗り心地   '+Math.floor(comfort)+'%',x,by,16,comfortColor(comfort),'left');
   enamel(g,x,by+16,149,4,2,'#4b5057');if(comfort>0)enamel(g,x,by+16,comfort*1.49,4,2,comfortColor(comfort));
-  ink(g,txt('輕觸返回駕駛艙','タップで運転台へ'),LY.right-12,by+7,12,'#fff','right');g.restore();
+  g.restore();
 }

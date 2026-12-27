@@ -114,7 +114,7 @@ const OPEN=(()=>{
     g.fillStyle=grad;g.fillRect(0,y-28,W,H-y+28);g.fillStyle='#57cead';g.fillRect(x,y+6,3,40);
     ink(g,STATIONS[leg].name+'   /   '+txt(cn,jp),x+12,y+14,13,'#c9ebe2','left');
     ink(g,call,x+12,y+37,18,'#fff','left');
-    ink(g,txt('輕觸略過','タップでスキップ'),LY.right-9,y+37,11,'#dedbd3','right');g.restore();
+    g.restore();
   }
   return {start,end,update,caption,get on(){return on;},get t(){return t;},rear};
 })();

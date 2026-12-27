@@ -43,21 +43,7 @@ let TOD='day';
 function drawCab(){ if(FIN.on)return; const g=hx; g.textBaseline='alphabetic'; g.setTransform(DPR,0,0,DPR,0,0); g.clearRect(0,0,W,H); const lg=L();
   if(state==='intro') return;
   if(OPEN.on){OPEN.caption(g);return;}
-  if(camMode==='platform'){ const a=clamp(Math.min(cineT,REPLAY+9.5-cineT),0,1); g.globalAlpha=a;
-    g.fillStyle='rgba(0,0,0,0.55)'; g.fillRect(0,H-64,W,64); g.fillStyle='#fff'; g.font='bold 18px '+FONT_ZH; g.textAlign='left'; g.fillText(lg.to.name+'駅  到着',18,H-36);
-    g.fillStyle='#aab8c4'; g.font='12px '+FONT_ZH; g.fillText(cineT<REPLAY?'入線  リプレイ':doorOpen?'ドア開 · 乗降中':'停車',18,H-16);
-    // Keep the platforms, station names and landmarks clear during the replay.
-    // The two newest notices fit inside the arrival strip, even on a phone.
-    const notes=pops.slice(-2),wide=W>=540;
-    g.textAlign='right';g.fillStyle='#d0dcdf';
-    if(wide||!notes.length)g.fillText('タップで運転台へ',W-16,H-16);
-    notes.forEach((q,j)=>{
-      g.globalAlpha=clamp(Math.min(q.t*5,(2.6-q.t)/.6),0,1);
-      g.textAlign=wide?'center':'right';g.fillStyle=q.col;
-      g.font='bold '+(q.big?(wide?20:16):14)+'px '+FONT_ZH;
-      g.fillText(q.txt,wide?W/2:W-16,H-37+22*j,wide?W-300:W-152);
-    });
-    g.globalAlpha=1;return; }
+  if(camMode==='platform'){CINEMA.caption(g);return;}
   drawDesk(g); drawStopGauge(g); drawPops(g); SHIFT.guidance(g);
   if(state==='stopped'&&result&&resultT>2.6){ const rows=[['停止誤差',(result.err>=0?'+':'')+result.err.toFixed(0)+' cm'],['定時誤差',(result.late>=0?'+':'')+result.late.toFixed(1)+' 秒']];
     const r=result.ride,signed=n=>(n>0?'+':'')+n;

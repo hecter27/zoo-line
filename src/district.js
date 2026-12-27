@@ -517,25 +517,41 @@ const MOTOR=(()=>{
   for(let i=0;i<4;i++)panel(0x24282b,0,.741+.073*i,-5.49,1,.037,.072);
   busBody.geometry.dispose();busBody.geometry=bakeGroup(bus);
   busBody.material=new THREE.MeshPhongMaterial({vertexColors:true,shininess:23,specular:C(0x34373a)});
-  const rim=ctex(128,128,g=>{
-    g.translate(64,64);
-    function circle(r,c){g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill();}
-    circle(64,'#18191a');circle(59,'#242426');circle(56,'#141618');circle(46,'#383a3c');
-    circle(43,'#b1b7b7');circle(40,'#242527');circle(33,'#545556');circle(32,'#393939');
-    for(let i=0;i<30;i++){
-      g.rotate(Math.PI/15);g.fillStyle='#191b1e';g.fillRect(-1,27,2,3);
-      g.fillStyle='#343537';g.fillRect(-1,58,2,4);
-    }
-    for(let i=0;i<5;i++){
-      g.rotate(2*Math.PI/5);
-      for(const j of [-1,1]){
-        g.beginPath();g.moveTo(0,9);g.lineTo(11*j,39);g.lineTo(17*j,37);g.lineTo(j*7,9);
-        g.closePath();g.fillStyle=j>0?'#a1a9ac':'#d0d4d4';g.fill();
-        g.strokeStyle='#71797e';g.lineWidth=1.3;g.stroke();
+  // Four wheel designs on a single texture. Only the UV offset varies
+  // across instances, so every car and bus stays in the same wheel pass.
+  const rim=ctex(1024,256,g=>{
+    for(let k=0;k<4;k++){
+      g.save();g.translate(128+k*256,128);
+      function disk(r,c,x=0,y=0){
+        g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
       }
+      const spoke=[5,6,8,10][k],r=[94,92,84,77][k];
+      const alloy=g.createLinearGradient(0,-r,0,r);
+      ['#f8fafb','#a2b3bb','#677179','#d1dbe0','#939fa6'].forEach((c,i)=>alloy.addColorStop(i/4,c));
+      const tyre=g.createRadialGradient(0,0,r,0,0,128);
+      ['#101115','#202125','#303338','#18191c','#101114'].forEach((c,i)=>tyre.addColorStop(i/4,c));
+      disk(127,tyre);disk(r+2,'#0b1013');disk(r,alloy);disk(r-5,'#101417');
+      disk(r*.787,'#565f66');disk(r*.73,'#40464b');disk(r*.53,'#17191e');
+      for(let j=0;j<50;j++){
+        g.rotate(Math.PI/25);disk(2,'#13161a',0,r*.677);g.fillStyle='#333539';g.fillRect(-1,117,3,6);
+      }
+      if(k===3){
+        disk(69,alloy);
+        for(let i=0;i<10;i++){g.rotate(Math.PI/5);disk(10,'#22252a',0,51);}
+      }else for(let i=0;i<spoke;i++){
+        g.rotate(2*Math.PI/spoke);
+        for(const side of [-1,1]){
+          g.beginPath();g.moveTo(-5,21);g.lineTo(side*9,48);
+          g.lineTo(side*(k===2?11:21),r-5);g.lineTo(side*(k===2?15:32),r-8);
+          g.lineTo(side*16,46);g.lineTo(10,22);g.closePath();
+          g.fillStyle=side<0&&k===1?'#414e5a':alloy;g.fill();
+          g.lineWidth=1.4;g.strokeStyle=side<0?'#8e9395':'#c7d1d7';g.stroke();
+        }
+      }
+      disk(28,alloy);disk(16,'#283236');disk(12,'#97a2a6');disk(9,'#252729');
+      for(let j=0;j<5;j++){g.rotate(Math.PI*.4);disk(4.5,'#292c30',0,21);disk(2.6,'#adb9b8',0,21);}
+      g.restore();
     }
-    circle(14,'#adb5b6');circle(8,'#54575a');circle(6,'#343639');
-    for(let i=0;i<5;i++){g.rotate(Math.PI*.4);g.fillStyle='#333739';g.fillRect(-1.5,9,3,3);}
   });
   const led=ctex(512,192,g=>{
     g.fillStyle='#121314';g.fillRect(0,0,512,192);g.fillStyle='#ffb745';
@@ -547,6 +563,11 @@ const MOTOR=(()=>{
     const o=IM(geo,mat,n,false,false);o.count=0;o.userData.dynamic=true;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);return o;
   }
   const wheels=moving(new THREE.PlaneGeometry(),lam(0xffffff,{map:rim,alphaTest:.62}),4*(BUS_N+CARS_N));
+  const styles={sedan:0,cross:1,kei:2,taxi:2,van:1,truck:3};
+  wheels.material.onBeforeCompile=s=>{
+    s.vertexShader=s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n vUv.x=.25*vUv.x+instanceColor.r;')
+      .replace('#include <color_vertex>','#include <color_vertex>\n vColor.xyz=vec3(1.);');
+  };
   const displays=moving(new THREE.PlaneGeometry(2.1,.39),new THREE.MeshBasicMaterial({map:led}),BUS_N*2);
   displays.material.onBeforeCompile=s=>{
     s.vertexShader=s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvUv.y=vUv.y*.5+instanceColor.r;')
@@ -574,9 +595,9 @@ const MOTOR=(()=>{
   };
   const tags=moving(new THREE.PlaneGeometry(.371,.191),licenceMat,CARS_N*2);
   // r128 sizes the colour attribute from the *current* draw count.
-  // Both pools start empty. Reserve a front and rear slot for every
+  // All pools start empty. Reserve every tyre, plate and display per
   // vehicle, even if no bus is visible on the very first frame.
-  for(const pool of [tags,displays]){
+  for(const pool of [tags,displays,wheels]){
     pool.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(3*pool.instanceMatrix.count),3);
     pool.instanceColor.setUsage(THREE.DynamicDrawUsage);
   }
@@ -622,14 +643,14 @@ const MOTOR=(()=>{
           const x=side*(car.w*.5+.033),r=car.wr;
           dummy.position.set(centre.x+c*x-s*f,r+.06,centre.z-s*x-c*f);
           dummy.rotation.set(0,a+side*Math.PI*.5,-side*o.roll/r,'YXZ');
-          dummy.scale.set(2*r,2*r,1);dummy.updateMatrix();wheels.setMatrixAt(n++,dummy.matrix);
+          dummy.scale.set(2*r,2*r,1);dummy.updateMatrix();wheels.setColorAt(n,tmpC.setRGB((styles[o.jt]??3)*.25,1,1));wheels.setMatrixAt(n++,dummy.matrix);
         }
       }
     }
     tags.count=plates;
     if(plates){tags.instanceMatrix.needsUpdate=true;tags.instanceColor.needsUpdate=true;}
     wheels.count=n;displays.count=m;
-    if(n)wheels.instanceMatrix.needsUpdate=true;
+    if(n)wheels.instanceMatrix.needsUpdate=wheels.instanceColor.needsUpdate=true;
     if(m)displays.instanceMatrix.needsUpdate=displays.instanceColor.needsUpdate=true;
   }
   return {visible,draw,roadFleet};

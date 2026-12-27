@@ -160,3 +160,10 @@ html,body{touch-action:manipulation}#hud{touch-action:none}#how,#cert,#lb{touch-
 @media(orientation:landscape){
   #walk41 [data-act=models]{margin-right:auto}
 }
+
+#skipScene{position:absolute;right:calc(14px + var(--r));bottom:calc(13px + var(--b));z-index:6;
+  min-height:44px;min-width:86px;padding:0 14px;border:1px solid #d7f6ec80;border-radius:24px;
+  color:white;background:#06191dd9;font:600 13px "Hiragino Sans",sans-serif;touch-action:manipulation}
+#skipScene::after{content:'»';display:inline-block;line-height:1;vertical-align:-1px;margin-left:9px;font-size:18px;color:#87e5c7}
+#skipScene:active{background:#176450}
+#skipScene[hidden]{display:none}

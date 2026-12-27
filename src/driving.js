@@ -123,7 +123,7 @@ function step(dt){
     { let i=hist.length-1; while(i>0&&hist[i][1]>lg.stopS-110) i--; rStart=Math.max(hist[i]?hist[i][0]:tStop-9,tStop-16); }
     pop(stopG?'停車  '+stopG:'停車',stopG==='PERFECT'?'#ffe060':stopG==='GREAT'?'#8fe0ff':'#dfe7ec',true);
     pop('持ち時間  '+(dBank>=0?'+':'')+dBank+' 秒',dBank>=0?'#8fe0a0':'#ff8a6a');
-    if(bank>0){ camMode='platform'; cineT=0; camFov0=camera.fov; playClip('plat',0.75);  } else openDoors(); }
+    up();camMode='platform'; cineT=0; camFov0=camera.fov; playClip('plat',0.75); }
 }
 // arrival: the last seconds of the run are replayed from the platform, then the doors open
 const REPLAY=9; let rStart=0; const dtGuard=()=>0.2; let hist=[], tStop=0, pendingK=null, doorsGo=false, replayS=null, camFov0=56;

@@ -1,7 +1,7 @@
 // One lane reservation for each pair of train and platform doors. Coordinates
 // here are world metres. This part of the alignment is straight at all stations.
 const EXCHANGE=(()=>{
-  let revision=0,station=-1,lanes=[],elapsed=0,arrival=false,admit=false;
+  let revision=0,station=-1,lanes=[],elapsed=0,arrival=false,admit=false,leads=null;
   const passing=p=>p.mode==='alight'||p.mode==='lineUp'||p.mode==='board'||p.mode==='aisle';
   const occupied=()=>lanes.some(q=>q.crossing);
   const at=(p,x,z,dt,v)=>moveTo(p,x,z,dt,v);
@@ -13,8 +13,20 @@ const EXCHANGE=(()=>{
     const waiting=eligible.filter(p=>p.role==='wait').sort((a,b)=>a.z-b.z);
     // Distribute queues along the whole consist. Each queue has two files
     // and leaves a clear centre lane for people getting off.
-    waiting.forEach((p,i)=>{
-      const q=lanes[Math.min(lanes.length-1,Math.floor(i*lanes.length/waiting.length))];
+    // Place a two-file queue at the featured doorway, without adding
+    // any new passengers or moving an existing queue after the train stops.
+    const gate=k?CINEMA.shot(k).gate:0;
+    // Distribute any extra file evenly, starting at the filmed gate.
+    // Iterate in platform order so nobody needs to cross another queue.
+    const base=Math.floor(waiting.length/lanes.length),extra=waiting.length%lanes.length;
+    const capacity=q=>{
+      const i=(q.i+lanes.length-gate)%lanes.length;
+      return base+Math.ceil((i+1)*extra/lanes.length)-Math.ceil(i*extra/lanes.length);
+    };
+    let lane=0;
+    waiting.forEach(p=>{
+      while(lanes[lane].queue.length>=capacity(lanes[lane]))lane++;
+      const q=lanes[lane];
       const slot=q.queue.length,delta=(slot%2?1:-1);
       p.qi=slot;p.doorZ=q.z;p.mode='toQueue';p.sideStep=delta;
       p.waitZ=q.z+delta*.98;p.waitX=-3.13-Math.floor(slot/2)*.86;
@@ -32,10 +44,15 @@ const EXCHANGE=(()=>{
     if(station!==k)prepare(k);
     arrival=true;admit=true;elapsed=0;
     const visitors=crowdsAt[k].filter(p=>p.role==='alight');
+    const {gate,cast}=CINEMA.shot(k);
+    // The front of the queue and the first person to step off share a
+    // doorway. The rest of the alighters spread over the other seven cars.
+    leads={k,cast,people:[visitors[0],...lanes[gate].queue.slice(0,2)]};
+    revision++;
     visitors.forEach((p,i)=>{
-      const lane=lanes[[1,4,6,9,12,15,19,22,26,30][i]];
+      const lane=lanes[(gate+i*3)%lanes.length];
       lane.out=p;p.exitTurn=false;p.mode='hidden';p.z=p.doorZ=lane.z;p.x=-.22;p.face=Math.PI/2;
-      lane.retry=(i%3)*.21;
+      lane.retry=i?((k+i*5)%6)*.108:0;
     });
   }
   function tick(dt,arriving){
@@ -56,7 +73,7 @@ const EXCHANGE=(()=>{
       if(!q.crossing&&admit&&elapsed>=q.retry){
         if(q.out){
           q.crossing=q.out;q.out=null;q.crossing.mode='alight';revision++;
-        }else if(q.queue[0]?.mode==='queue'&&elapsed<6.22){
+        }else if(q.queue[0]?.mode==='queue'){
           q.crossing=q.queue.shift();q.crossing.mode='lineUp';
         }
       }
@@ -83,6 +100,8 @@ const EXCHANGE=(()=>{
       else if(at(p,-6.46,p.stairZ,dt,1.36))p.mode='gone';
     }
   }
-  function reset(){station=-1;lanes=[];admit=arrival=false;elapsed=0;ownOpen=hdOpen=0;gateTarget=-1;}
-  return {tick,open,start,reset,occupied,passing,get revision(){return revision;}};
+  const unloading=()=>lanes.some(q=>q.out||q.crossing?.mode==='alight');
+  const complete=()=>arrival&&elapsed>0&&lanes.every(q=>!q.crossing&&!q.out&&!q.queue.length);
+  function reset(){leads=null;station=-1;lanes=[];admit=arrival=false;elapsed=0;ownOpen=hdOpen=0;gateTarget=-1;}
+  return {tick,open,start,reset,occupied,passing,complete,unloading,get clock(){return elapsed;},get leads(){return leads;},get revision(){return revision;}};
 })();
