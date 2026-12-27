@@ -4,10 +4,24 @@ function envFromSky(){ try{ if(Q_LOW) return; skyTex.mapping=THREE.Equirectangul
 // stainless bodies and painted cars reflect the sky instead of looking like plastic
 { const swap=new Map();
   for(const k in TMAT){ const T=TMAT[k]; for(const part of ['side','front','tail']){ const o=T[part]; const n=new THREE.MeshStandardMaterial({map:o.map,emissiveMap:o.emissiveMap,emissive:o.emissive,emissiveIntensity:o.emissiveIntensity,
-      metalness:part==='side'?0.55:0.35,roughness:part==='side'?0.34:0.22,envMapIntensity:0.9}); swap.set(o,n); T[part]=n; } }
+      metalness:part==='side'?0.55:0.35,roughness:part==='side'?0.34:0.22,envMapIntensity:0.9});
+      // The LED displays and the metal panels stay clear. Only the window
+      // band catches the moving horizon on a passing train.
+      n.customProgramCacheKey=()=>part==='side'?'sideGlass':'cabGlass';
+      n.onBeforeCompile=s=>{
+        s.fragmentShader=s.fragmentShader.replace('#include <tonemapping_fragment>',`
+          vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+          float pane=smoothstep(${part==='side'?'.432,.45':'.43,.45'},vUv.y)*(1.-smoothstep(${part==='side'?'.79,.805':'.81,.843'},vUv.y));
+          float glazing=pane*(1.-smoothstep(.11,.34,dot(diffuseColor.rgb,vec3(.3,.53,.17))));
+          float highlight=smoothstep(-.03,.195,ray.y);
+          gl_FragColor.rgb+=glazing*(.018+highlight*.12)*vec3(.49,.76,1.)*clamp(ambientLightColor.g*3.,.09,1.);
+          #include <tonemapping_fragment>
+        `);
+      };
+      swap.set(o,n); T[part]=n; } }
   const roofN=new THREE.MeshStandardMaterial({color:mRoof.color,metalness:0.6,roughness:0.45}); swap.set(mRoof,roofN);
   scene.traverse(o=>{ if(!o.isMesh) return; if(Array.isArray(o.material)) o.material=o.material.map(q=>swap.get(q)||q); else if(swap.has(o.material)) o.material=swap.get(o.material); });
-  scNew.material=new THREE.MeshStandardMaterial({vertexColors:true,metalness:0.3,roughness:0.35}); }
+}
 let CLOUDF=1;
 const NIGHT_FX=(()=>{ const head=new THREE.SpotLight(C(0xfff0d8),5,260,0.3,0.55,1.1); scene.add(head.target);
   const pl=[]; for(let k=0;k<(Q_LOW?2:6);k++) pl.push(new THREE.PointLight(C(0xfff2dc),1.8,26,1.6));

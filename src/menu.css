@@ -150,3 +150,13 @@ html,body{touch-action:manipulation}#hud{touch-action:none}#how,#cert,#lb{touch-
   #walk41 .where41{min-width:85px}
   #walk41 nav button{padding:0 5px;font-size:12px}
 }
+#walk41 [data-act=models]{color:#a6ffcf}
+#walk41 [data-act=models][aria-pressed=true]{color:#102f34;background:#9ce9c7}
+@media(max-width:430px){
+  #walk41 header button{padding:0 10px;font-size:13px}
+  #walk41 .number41{font-size:12px}
+  #walk41 .where41 b{font-size:13px}
+}
+@media(orientation:landscape){
+  #walk41 [data-act=models]{margin-right:auto}
+}

@@ -1,8 +1,8 @@
-# ZOO LINE V4.1 ｜ 環海線動物列車
+# ZOO LINE V4.2 ｜ 環海線動物列車
 
-[開始駕駛](https://hecter27.github.io/zoo-line/?v=4.1)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/)　[省電模式](https://hecter27.github.io/zoo-line/?q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?stats=1)
+[開始駕駛](https://hecter27.github.io/zoo-line/?v=4.2)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/)　[省電模式](https://hecter27.github.io/zoo-line/?q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?stats=1)
 
-環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V4.1。主選單可切換繁體中文和日文，車內廣播保留日語。
+環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V4.2。主選單可切換繁體中文和日文，車內廣播保留日語。
 
 ## 駕駛
 
@@ -22,9 +22,20 @@
 
 全線完成可取得乘務證書。正式網站保留原有排行榜，按「登錄成績」才送出此次成績。無法連線時仍保留本機紀錄。
 
+## V4.2　近看模型
+
+[楓樹](https://hecter27.github.io/zoo-line/?v=4.2&inspect=maple)　[杜坂花圃](https://hecter27.github.io/zoo-line/?v=4.2&inspect=azaleas)　[跨界休旅車](https://hecter27.github.io/zoo-line/?v=4.2&inspect=cross)　[街車](https://hecter27.github.io/zoo-line/?v=4.2&inspect=roadster)　[集電弓](https://hecter27.github.io/zoo-line/?v=4.2&inspect=roof)　[夜間對向車](https://hecter27.github.io/zoo-line/?v=4.2&inspect=local&light=night)
+
+在主選單選「沿線散策」，再按上方的「近看模型」。底部有 5 個分類、25 個視角，點名稱可開啟清單，左右箭頭切換上一個或下一個。拖曳可轉頭，雙指或加減鍵可縮放，右上角切換白天、黃昏和夜晚。「回到車站」會回到原來的散策地點，「返回」則回主選單。近看時會固定展示車輛的位置，方便檢視細節，不會推進班次或覆蓋存檔。
+
+- 櫸樹、樟樹、楓樹、銀杏和樺樹分別使用不同分枝與葉形。近處的葉片各有朝向和折面，遠處按枝條合併顯示。杜坂參道、民宅與月台可看到杜鵑、竹葉、蕨類與觀賞草。
+- 道路上有轎車、輕型車、跨界休旅車、計程車、廂型車與小貨車。三種機車有各自的輪徑、前叉、車燈和騎乘姿勢，車輪按行駛距離轉動。
+- 玩家列車、對向各停與特急、平行線快速車和對面月台的停靠列車均為 8 輛編組。車號隨車廂改變，對向各停顯示「青嵐」。車頭、轉向架、車廂連接處和車頂設備可在圖庫放大查看。
+- 手機依距離減少遠方的車身配件與樹葉數量。駕駛時若幀率持續偏低，會進一步調整植栽顯示距離。讀取頁、主選單和暫停選單均顯示 V4.2。
+
 ## V4.1　沿線散策、站前商店與公車
 
-[霧港站前](https://hecter27.github.io/zoo-line/?v=4.1&tour=3)　[燈野灯台](https://hecter27.github.io/zoo-line/?v=4.1&tour=10&view=3)　[湯ノ花公車站](https://hecter27.github.io/zoo-line/?v=4.1&tour=8&view=4)　[本版遊戲截圖](https://hecter27.github.io/zoo-line/gallery/#v41)
+[霧港站前](https://hecter27.github.io/zoo-line/?v=4.2&tour=3)　[燈野灯台](https://hecter27.github.io/zoo-line/?v=4.2&tour=10&view=3)　[湯ノ花公車站](https://hecter27.github.io/zoo-line/?v=4.2&tour=8&view=4)　[本版遊戲截圖](https://hecter27.github.io/zoo-line/gallery/#v41)
 
 在主選單點「沿線散策」，再點下方站名選站。每站可切換站前商店、街口、共享車、沿線風景和公車站。拖曳可轉頭，雙指或滑鼠滾輪可縮放，點倍率回正，右上角可換白天、黃昏和夜晚。散策期間不計分，返回選單會還原原來的時段，保留既有的續駛存檔。
 

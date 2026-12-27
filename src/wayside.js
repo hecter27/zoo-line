@@ -3,7 +3,7 @@
 const PALEO=(()=>{
   let seed=3570971;
   const r=()=>((seed=seed*16807%2147483647)/2147483647);
-  const small=[],built=[],leaves=[],blooms=[],reed=[],stone=[],posts=[],lights=[];
+  const small=[],built=[],blooms=[],reed=[],stone=[],posts=[],lights=[];
   function batch(list,geo,material,range){
     const m=IM(geo,material,list.length,false,false);
     m.userData.range=range;
@@ -19,7 +19,7 @@ const PALEO=(()=>{
     for(const a of [.29,1.87])reed.push([s,x,y+h*.5,h*1.82,h,1,c,a+r()*.44]);
   };
   const bush=(s,x,h,c,y=.02)=>{
-    for(const a of [0,1.17,2.23])leaves.push([s,x,y+h*.44,h*1.65,h*1.206,1,0xe3e5c8,a+r()*.47]);
+    GROVE.bed(s,x,y,h*1.3,h,r()>.51?5:9);r();r();
     for(const a of [.1,1.66])blooms.push([s,x,y+h*.61,h*1.501,h*.92,1,c,a+.33]);
   };
   const [beach,rice,hill,spa,lake,cape]=THEME.Z;
@@ -93,7 +93,7 @@ const PALEO=(()=>{
     for(let j=0;j<6;j++){
       const k=s+j*.713,h=2.1+r()*2.31;
       post(k,x,h*.5,.056,h,0x8a9351);
-      for(let n=0;n<3;n++)leaves.push([k,x,h-.471*n,1.26,1.36,1,0xbcce82,n*1.087]);
+      GROVE.bed(k,x,h-1.78,.916,1.93,6);
     }
     box(s+1.8,x,.64,.063,.109,4.31,0x6d4b32);
     for(const k of [s-.72,s+4.6]){
@@ -183,8 +183,8 @@ const PALEO=(()=>{
     }
     if(r()<.74){
       const h=4.15+r()*7.72,lat=-47.21-r()*2.57;
-      post(s,lat,h*.244,h*.023,h*.49,0x50412d);
-      for(let j=0;j<4;j++)leaves.push([s+Math.cos(j)*.56,lat+Math.sin(j)*.59,.73*h,.91*h,.763*h,1,0xc7c9aa,j*.832,.174*j]);
+
+      GROVE.tree(s,lat,h,h*.84);
     }
   }
   batch(soils,new THREE.PlaneGeometry().rotateX(-Math.PI/2),lam(0xffffff,{map:SURFACES.rough_concrete}),Q_LOW?102:194);
@@ -223,9 +223,9 @@ const PALEO=(()=>{
   batch(rings,new THREE.TorusGeometry(.256,.059,6,18),plain,126);
   batch(lights,cube,new THREE.MeshBasicMaterial({toneMapped:false}),Q_LOW?171:258);
   batch(stone,new THREE.DodecahedronGeometry(1,0),lam(0xffffff,{map:SURFACES.gray_rocks}),Q_LOW?182:320);
-  batch(leaves,leafCards.geometry,leafCards.material,Q_LOW?133:212);
-  batch(blooms,leafCards.geometry,mask(flowersTex),Q_LOW?99:163);
-  batch(reed,leafCards.geometry,mask(plumes),Q_LOW?115:199);
+
+  batch(blooms,new THREE.PlaneGeometry(),mask(flowersTex),Q_LOW?99:163);
+  batch(reed,new THREE.PlaneGeometry(),mask(plumes),Q_LOW?115:199);
   return {residents,update(){
     park.visible=pos>begin-435&&pos<end+213;
     if(!park.visible)return;

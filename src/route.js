@@ -256,11 +256,9 @@ function updatePools(pos){
     [upole,uarm,trans].forEach(m=>m.instanceMatrix.needsUpdate=true); swGeo.attributes.position.needsUpdate=true; swGeo.setDrawRange(0,o/3); }
 }
 const CARS_N=Q_LOW?31:48, carCols=[0xf2f2f0,0x1c1c1e,0x9aa1a8,0xb3272a,0x2d4f7a,0xd8d2c0,0x3a3d40,0xe7e7e7];
-const carBody=IM(new THREE.BoxGeometry(1.8,0.72,4.3),phong(0xffffff,0x888888,60),CARS_N,true,false);
-const carCab =IM(new THREE.BoxGeometry(1.62,0.56,2.3),phong(0x1a2028,0x999999,90),CARS_N,true,false);
 const traffic=[];
 for(let i=0;i<CARS_N;i++){ const side=i%2, dir=rnd()<0.5?1:-1;
   traffic.push({lat:ROADS[side]-dir*1.75,dir,v:7+rnd()*7,s:rnd()*800});
-  tmpC.setHex(pick(carCols)).convertSRGBToLinear(); carBody.setColorAt(i,tmpC); }
+  rnd(); } // Keep the original colour draw in the route seed.
 // ═══════════════════════════════════════════════════════════════
 // CITY

@@ -2,8 +2,8 @@
 const EMU=(()=>{
   const shells=new Map(),hardware=new Map();
   const R=CAR_W/2,L=CAR_L/2,H=1.375;
-  function shell(own,front,tail){
-    const id=own?(front?'cab':tail?'guard':'open'):'closed';
+  function shell(own,front,tail,type){
+    const id=[own,front,tail,type==='exp'].join('-'),a0=front?RAIL.corner(type):0,a1=tail?RAIL.corner(type):0;
     if(shells.has(id))return shells.get(id);
     const g=new THREE.BufferGeometry(),xyz=[],uv=[],indices=[];
     function quad(p,a,b,c,d){
@@ -12,7 +12,7 @@ const EMU=(()=>{
       indices.push(n,n+1,n+2,n,n+2,n+3);
     }
     function panel(a,b,y=-H,h=H){
-      if(b<=a)return;
+      a=Math.max(a,a0);b=Math.min(b,CAR_L-a1);if(b<=a)return;
       quad([[R,y,L-a],[R,y,L-b],[R,h,L-b],[R,h,L-a]],a/CAR_L,.5+y/2.75,b/CAR_L,.5+h/2.75);
     }
     if(own){
@@ -26,11 +26,22 @@ const EMU=(()=>{
       }
       panel(last,CAR_L);
     }else panel(0,CAR_L);
-    quad([[-R,-H,-L],[-R,-H,L],[-R,H,L],[-R,H,-L]],0,0,1,1);
+    quad([[-R,-H,-L+a1],[-R,-H,L-a0],[-R,H,L-a0],[-R,H,-L+a1]],a1/CAR_L,0,1-a0/CAR_L,1);
     g.addGroup(0,indices.length,0);
     for(const e of [1,-1]){
-      g.addGroup(indices.length,6,e===1?1:2);
-      quad([[-e*R,-H,e*L],[e*R,-H,e*L],[e*R,H,e*L],[-e*R,H,e*L]],0,0,1,1);
+      const start=indices.length;
+      if(e>0?front:tail){
+        const span=RAIL.profile(type);
+        for(const y of [-H,-1.17,-.51,-.19,.07,.73,1.19,H]){
+          for(let j=0;j<span.length;j++){
+            const x=span[j],n=xyz.length/3,m=n-span.length;
+            xyz.push(e*x,y,e*RAIL.face(type,x,y+2.395));
+            uv.push(.5+x/CAR_W,.5+y/2.75);
+            if(j&&y!==-H)indices.push(m-1,m,n,n,n-1,m-1);
+          }
+        }
+      }else quad([[-e*R,-H,e*L],[e*R,-H,e*L],[e*R,H,e*L],[-e*R,H,e*L]],0,0,1,1);
+      g.addGroup(start,indices.length-start,e===1?1:2);
     }
     g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
     g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();
@@ -44,14 +55,15 @@ const EMU=(()=>{
       o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,0,rz);group.add(o);
     };
     const steel=0x9fa9ab,edge=0x434c50,belt=0x20292f,light=0xd9deda;
-    boxAt(0,1.009,0,2.94,.116,CAR_L,0x706969);
+    const cut=(front||tail)?RAIL.corner(type):0,shift=(tail?1:-1)*cut*.5;
+    boxAt(0,1.009,shift,2.94,.116,CAR_L-cut,0x706969);
     for(const side of [-1,1]){
-      boxAt(1.472*side,3.748,0,.065,.065,CAR_L,edge);
-      boxAt(1.472*side,3.698,0,.042,.021,CAR_L,light);
-      boxAt(1.443*side,1.006,0,.088,.096,CAR_L,belt);
+      boxAt(1.472*side,3.748,shift,.065,.065,CAR_L-cut,edge);
+      boxAt(1.472*side,3.698,shift,.042,.021,CAR_L-cut,light);
+      boxAt(1.443*side,1.006,shift,.088,.096,CAR_L-cut,belt);
       // Rain channel and HVAC louvres share the baked car hardware.
-      boxAt(side*1.326,3.921,0,.041,.058,CAR_L,steel);
-      for(const z of type==='exp'?[-4,4]:[-5.5,5.5]){
+      boxAt(side*1.326,3.921,shift,.041,.058,CAR_L-cut,steel);
+      for(const z of RAIL.coolers(type)){
         boxAt(side*1.054,4.24,z,.026,.238,2.73,edge);
         for(let i=-2;i<=2;i++)boxAt(side*1.073,4.24+i*.045,z,.029,.017,2.76,steel);
         for(const a of [-1,1])boxAt(side*1.081,4.24,z+a*.702,.026,.255,.038,light);
@@ -74,7 +86,6 @@ const EMU=(()=>{
       }
       if(front||tail){
         const e=front?1:-1;
-        boxAt(side*1.387,2.912,e*(L+.026),.072,1.54,.106,edge);
         boxAt(side*.904,1.738,e*(L+.039),.64,.258,.088,0x242a30);
         boxAt(side*.904,1.592,e*(L+.087),.63,.03,.062,steel);
         const face=(x,y,d,w,h,th,c,angle=0)=>boxAt(side*x,y,e*(L+d),w,h,th,c,0,angle*side);
@@ -87,19 +98,13 @@ const EMU=(()=>{
         face(.678,2.442,.143,.064,.05,.022,edge);
         face(.897,1.737,.09,.54,.192,.024,steel);
         face(.897,1.737,.103,.502,.167,.013,belt);
-        for(const x of [.757,.916])face(x,1.74,.118,.136,.12,.032,front?0xfffae7:0x635451);
-        face(1.073,1.74,.116,.099,.114,.028,front?0x8a211c:0xff2418);
         for(let i=0;i<3;i++)face(.924,1.514-i*.048,.021,.544,.023,.026,edge);
-        face(.896,.869,.316,.862,.454,.089,0x757f85);
-        face(.891,.675,.357,.856,.065,.061,edge);
-        face(1.221,.893,.364,.028,.31,.031,steel);
         face(.376,1.054,.323,.106,.096,.155,steel);
         const points=[[.372,1.055,.388],[.326,.89,.441],[.463,.671,.412],[.646,.758,.397],[.648,.947,.376]];
         const hose=new THREE.CatmullRomCurve3(points.map(([x,y,d])=>new THREE.Vector3(x*side,y,(L+d)*e)));
         group.add(new THREE.Mesh(new THREE.TubeGeometry(hose,10,.03,6,false),paint.get(belt)));
         face(.644,.955,.388,.075,.083,.065,side>0?0xd4a248:0x9d332a);
 
-        boxAt(side*1.021,.787,e*(L+.276),.54,.323,.196,0x555d60);
         boxAt(side*.465,.842,e*(L+.327),.095,.482,.106,belt,0,side*.236);
       }
     }
@@ -110,8 +115,6 @@ const EMU=(()=>{
       boxAt(-.081,1.034,e*(L+.835),.117,.158,.073,steel);
       boxAt(.105,1.043,e*(L+.825),.079,.172,.055,0x171c20);
       boxAt(0,.845,e*(L+.615),.323,.066,.25,steel);
-      boxAt(0,3.768,e*(L+.013),2.81,.087,.15,edge);
-      boxAt(0,2.898,e*(L+.035),.053,1.028,.047,0x34404b);
       boxAt(0,1.207,e*(L+.159),2.644,.056,.161,belt);
     }
     for(const z of [-5,0,5])for(let n=-3;n<=3;n++)boxAt(-1.158,.813,z+n*.244,.034,.19,.062,belt);
@@ -141,10 +144,13 @@ const EMU=(()=>{
     }
     // The floor bridges the gap. Passengers turn along the aisle behind
     // a solid partition, so there is no painted wall across the entrance.
-    for(const end of [-1,1])boxAt(0,2.258,(L-.087)*end,2.897,2.329,.153,0x96948d);
-    boxAt(-1.376,2.32,0,.084,2.54,CAR_L,0xaca994);
-    boxAt(-1.31,2.543,0,.091,.877,CAR_L,0x344757);
-    boxAt(0,3.639,0,2.87,.108,CAR_L,0xcfc9af);
+    for(const end of [-1,1]){
+      const inset=(end===1?front:tail)?cut+.037:.087;
+      boxAt(0,2.258,(L-inset)*end,2.816,2.329,.153,0x96948d);
+    }
+    boxAt(-1.376,2.32,0,.084,2.54,CAR_L-cut*2,0xaca994);
+    boxAt(-1.31,2.543,0,.091,.877,CAR_L-cut*2,0x344757);
+    boxAt(0,3.639,0,2.87,.108,CAR_L-cut*2,0xcfc9af);
     boxAt(-.921,1.504,0,.666,.135,CAR_L-.36,0x386580);
     boxAt(-1.216,1.784,0,.099,.496,CAR_L-.36,0x2c5370);
     for(const f of DOOR_F){
@@ -183,7 +189,7 @@ const EMU=(()=>{
       hardware.set(key,bakeGroup(group,false,solid));
       for(const part of [...group.children])if(solid(part))group.remove(part);
     }
-    const m=new THREE.Mesh(hardware.get(key),equipMat);m.castShadow=true;group.add(m);
+    const m=new THREE.Mesh(hardware.get(key),equipMat);m.castShadow=true;group.add(m);return m;
   }
   // Project four detailed panes into the existing materials. The same
   // painted windows feed night emission, so the mullions stay dark.
@@ -218,9 +224,24 @@ const EMU=(()=>{
             }else{g.fillStyle='#000';g.fillRect(0,0,256,53);}
             g.fillStyle=lit?'#000':'#080e10';g.fillRect(15,y,43,20);g.fillRect(63,y,130,23);
             g.textAlign='center';g.fillStyle=lit?'#ef7b14':'#efab41';
-            g.font='bold 13px monospace';g.fillText('1742M',36,y+15,40);
-            g.font='bold 18px '+FONT_ZH;g.fillText(t.dest,128,y+18,125);
-            g.fillStyle='#00000050';for(let i=1;i<22;i+=2)g.fillRect(63,y+i,130,.5);
+            g.font='bold 13px monospace';g.fillText(t.run,39,y+15,36);
+            const [service,stop]=t.dest.split(' ');
+            g.fillStyle=t.mask?(name==='keihin'?'#2078a0':'#1c654b'):'#aa3922';
+            g.fillRect(66,y+1,42,21);
+            g.fillStyle=lit?'#ffe3ac':'#f9fff4';g.font='bold 16px '+FONT_JP;g.fillText(service,87,y+17,39);
+            g.fillStyle=lit?'#f59031':'#ffc969';g.font='bold 18px '+FONT_JP;g.fillText(stop,151,y+18,73);
+            g.fillStyle='#00000055';for(let i=1;i<22;i+=2)g.fillRect(63,y+i,130,.5);
+            if(!lit){
+              const stripe=t.mask?148:140;
+              g.fillStyle=t.band;g.fillRect(0,stripe,256,19);
+              g.fillStyle=t.band2;g.fillRect(0,stripe+19,256,4);
+              g.fillStyle='#dae7e6';g.fillRect(0,stripe+2,256,1);
+              g.fillStyle='#131b1e';g.fillRect(201,y,33,19);
+              g.fillStyle='#cdeae4';g.font='bold 10px Helvetica';g.fillText(t.mask?'HH':'EX',217,y+13);
+              g.fillStyle='#131b1e';g.fillRect(230,y,4,19);
+              g.fillStyle='#f4fff9';g.font='italic bold 9px Helvetica';g.fillText('ZL',211,stripe+14);
+              g.fillStyle='#20313e';g.font='italic bold 10px Helvetica';g.fillText('ZOO LINE',128,195);
+            }
           });
         }
         function windows(g,lights){
@@ -251,7 +272,7 @@ const EMU=(()=>{
             g.textAlign='center';g.fillText(t.dest,x+41,19,74);g.textAlign='left';
           }
         }
-        paint(m.side.map, name==='local'?2:1,g=>{
+        paint(m.side.map, 2,g=>{
           for(let i=0;i<184;i++){
             g.fillStyle=i%3?'#37444b0d':'#fff4e131';g.fillRect(0,i,1024,.55);
           }
@@ -261,6 +282,7 @@ const EMU=(()=>{
               g.fillStyle='#666e73';g.fillRect(x+35*sign,19,1,167);
               g.fillStyle='#eff6f0';g.fillRect(x+35*sign+1,19,1,167);
               g.fillStyle='#f6f6ee';g.fillRect(x+sign*13-8,83,16,9);
+              g.fillStyle='#412d21';g.font='4px '+FONT_JP;g.fillText('注意',x+sign*13-4,90);
               g.fillStyle='#af321d';g.fillRect(x+sign*13-8,83,16,3);
               g.fillStyle='#d09732';g.fillRect(x+sign*2,25,1,158);
             }
@@ -275,7 +297,7 @@ const EMU=(()=>{
         paint(m.side.emissiveMap,1,g=>windows(g,true));
       }
     };
-    img.src='assets/detail/railcar.webp?v=4.1';
+    img.src='assets/detail/railcar.webp?v=4.2';
   }
   let leaves,interiors;
   function slide(cars,show,f){

@@ -333,7 +333,8 @@ function drawDesk(g){
   const warn=state==='run'?nextRestr():null;
   if(warn||over||atsTrip){
     const d=warn?Math.max(0,Math.round(warn.s-pos)):0;
-    const text=atsTrip?'ATS 作動　非常ブレーキ':over?'速度超過　減速してください':warn.name+'   '+warn.sub+'    ／    '+d+' m';
+    const restriction=warn?(warn.name.endsWith(warn.sub)?warn.name:warn.name+'   '+warn.sub):'';
+    const text=atsTrip?'ATS 作動　非常ブレーキ':over?'速度超過　減速してください':restriction+'    ／    '+d+' m';
     const bw=Math.min(W-56,275), by=y+(short?71:1), hot=over||atsTrip||warn?.kmh===0;
     enamel(g,(W-bw)/2,by,bw,31,6,hot?'#7e2119f5':'#19242bf2',hot?'#ffa187':'#ffcb72');
     ink(g,text,W/2,by+16,13,hot?'#fff':'#ffda8c');

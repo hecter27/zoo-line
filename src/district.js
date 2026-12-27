@@ -84,6 +84,8 @@ const SHOP_GARDEN=(()=>{
       part(b,1.17,h*.506,0,.056,.19,d*.9,0xd8d2b8);
       for(const f of [-.41,.39]){
         part(b,.62,.36,f*d,.45,.7,1.18,0xa45b38);
+        part(b,.62,.689,f*d,.478,.061,1.21,0xc8825c);
+        part(b,.62,.722,f*d,.387,.009,1.111,0x503828);
         part(b,.62,.79,f*d,.38,.37,.86,0x506032,0,foliage);
         part(b,.77,1.03,f*d,.22,.21,.55,f<0?0xb54b44:0xe3ab57,0,foliage);
       }
@@ -144,6 +146,8 @@ const SHOP_GARDEN=(()=>{
       }
       if(j===0&&k<4){
         part(b,1.102,.322,z-d*.407,.47,.592,.544,0x87543d);
+        part(b,1.102,.607,z-d*.407,.502,.04,.571,0xb58560);
+        part(b,1.102,.628,z-d*.407,.417,.01,.483,0x4a3828);
         part(b,1.102,.815,z-d*.407,.377,.437,.348,0x486037,0,foliage);
         part(b,1.117,1.15,z-d*.395,.228,.26,.284,0x637f3e,0,foliage);
       }
@@ -251,14 +255,14 @@ const SHOP_GARDEN=(()=>{
     }
   });
   // Set the front of each blossom at a slightly different angle.
-  for(const q of [...flowers,...fronds]){
+  for(const q of flowers){
     const x=q[4],z=q[6],a=Math.sign(x)*(1.57+.27*Math.sin(z*53));
     q[3]+=a;q[4]=Math.cos(a)*x-Math.sin(a)*z;q[6]=Math.sin(a)*x+Math.cos(a)*z;
     q[7]*=2.57;q[8]*=2.56;q[10]=-.31;
   }
   const petals=lam(0xffffff,{map:flowerMap,alphaTest:.45,side:THREE.DoubleSide});
   stream(flowers,new THREE.PlaneGeometry(),petals,Q_LOW?51:84);
-  stream(fronds,leafCards.geometry,leafCards.material,Q_LOW?51:84);
+  for(const q of fronds)GROVE.pot(q);
   stream(fine,new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?48:86);
   stream(goods,new THREE.SphereGeometry(1,7,5),lam(0xffffff),Q_LOW?42:75);
   stream(rims,new THREE.TorusGeometry(1,.047,5,20).rotateY(Math.PI/2),lam(0xffffff),Q_LOW?51:84);
@@ -365,18 +369,7 @@ const SHOP_GARDEN=(()=>{
       fixed(x-4,h+.77,z,2.71,1.33,2.3,0xd7cec4);
       for(let f=1;f<5;f++)fixed(x,h*f/4-.16,z-5.22,16,.134,.657,0xa19887);
     }
-    const canopies=IM(leafCards.geometry,leafCards.material,19*10,false,true);
-    canopies.userData.range=114;
-    for(let i=0;i<19;i++){
-      const x=-19+3.46*i,z=182+Math.cos(i*5.6)*1.13,h=3.15+Math.sin(i*1.71)*.92;
-      fixed(x,h*.5,z,.21,h,.212,0x544539);
-      for(let j=0;j<10;j++){
-        const a=j*2.42+i*2;
-        const dx=Math.cos(a)*1.571,dz=Math.sin(a)*1.23;
-        place(canopies,i*10+j,-z-dz,x+dx,h+.276*j,3.8,3.45,1,a*.63,.243*Math.cos(a*2.8));
-        canopies.setColorAt(i*10+j,new THREE.Color(.621,.724,.627).multiplyScalar(.73+.068*j));
-      }
-    }
+    for(let i=0;i<19;i++)GROVE.tree(-182-Math.cos(i*5.6)*1.13,-19+3.46*i,6.5+Math.sin(i*1.71)*.92,5.8);
     fixed(2,.61,178,56,1.22,.32,0x79776c);
     fixed(10.53,3.8,180,.212,7.6,.212,0x534c47);
     for(let j=0;j<4;j++){
@@ -441,19 +434,11 @@ const SHOP_GARDEN=(()=>{
   const boards=IM(new THREE.PlaneGeometry(2.37,.463).rotateY(-Math.PI/2),boardMat,stops.length,false,false);
   stops.forEach(({b,i},j)=>{place(boards,j,b.s,b.lat-1.68,2.6);boards.setColorAt(j,new THREE.Color(i/10,1,1));});
   stream(items,new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?135:220);
-  const greenery=[],lanterns=[];
+  const lanterns=[];
   for(const a of foliage){
-    if(a[12]===0xc63d27){lanterns.push(a);continue;}
-    const b=a.slice();b[3]+=Math.PI/2;b[4]=-a[6];b[6]=a[4];b[7]*=3;b[8]*=2.8;
-    b[12]=a[12]===0x486037?0xc1d9ae:0xc9dfbc;
-    greenery.push(b);
-    const c=b.slice();c[3]-=1.18;
-    // Recompute local coordinates to keep the crossed leaf planes centred.
-    const x=b[4],z=b[6];
-    c[4]=Math.cos(1.18)*x+Math.sin(1.18)*z;c[6]=-Math.sin(1.18)*x+Math.cos(1.18)*z;
-    greenery.push(c);
+    if(a[12]===0xc63d27)lanterns.push(a);
+    else GROVE.pot(a);
   }
-  stream(greenery,leafCards.geometry,leafCards.material,96);
   const ricePaper=ctex(256,256,(g,w,h)=>{
     g.fillStyle='#ffede2';g.fillRect(0,0,w,h);
     for(let j=2;j<h;j+=7){
@@ -535,9 +520,22 @@ const MOTOR=(()=>{
   const rim=ctex(128,128,g=>{
     g.translate(64,64);
     function circle(r,c){g.fillStyle=c;g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill();}
-    circle(64,'#201f1f');circle(58,'#111214');circle(47,'#313235');circle(42,'#929390');circle(37,'#181b1c');
-    for(let i=0;i<7;i++){g.rotate(2*Math.PI/7);g.fillStyle='#bdc2bf';g.fillRect(-6,4,12,35);g.fillStyle='#777873';g.fillRect(-6,4,2,35);}
-    circle(16,'#999a95');circle(9,'#484945');
+    circle(64,'#18191a');circle(59,'#242426');circle(56,'#141618');circle(46,'#383a3c');
+    circle(43,'#b1b7b7');circle(40,'#242527');circle(33,'#545556');circle(32,'#393939');
+    for(let i=0;i<30;i++){
+      g.rotate(Math.PI/15);g.fillStyle='#191b1e';g.fillRect(-1,27,2,3);
+      g.fillStyle='#343537';g.fillRect(-1,58,2,4);
+    }
+    for(let i=0;i<5;i++){
+      g.rotate(2*Math.PI/5);
+      for(const j of [-1,1]){
+        g.beginPath();g.moveTo(0,9);g.lineTo(11*j,39);g.lineTo(17*j,37);g.lineTo(j*7,9);
+        g.closePath();g.fillStyle=j>0?'#a1a9ac':'#d0d4d4';g.fill();
+        g.strokeStyle='#71797e';g.lineWidth=1.3;g.stroke();
+      }
+    }
+    circle(14,'#adb5b6');circle(8,'#54575a');circle(6,'#343639');
+    for(let i=0;i<5;i++){g.rotate(Math.PI*.4);g.fillStyle='#333739';g.fillRect(-1.5,9,3,3);}
   });
   const led=ctex(512,192,g=>{
     g.fillStyle='#121314';g.fillRect(0,0,512,192);g.fillStyle='#ffb745';
@@ -586,11 +584,16 @@ const MOTOR=(()=>{
   const busModel={w:2.53,wr:.45,wheels:[3.18,-3.02]};
   const roadFleet=[...traffic,...buses];
   for(const j of Object.values(JIM)){
-    const m=j.g.material;m.opacity=.72;m.metalness=.16;
+    const m=j.g.material;m.opacity=.86;m.metalness=.29;
     m.onBeforeCompile=s=>{
       s.fragmentShader=s.fragmentShader.replace('#include <tonemapping_fragment>',`
-        float reflectSky=smoothstep(-.24,.76,reflect(-normalize(vViewPosition),normal).y);
-        gl_FragColor.rgb+=vec3(.054,.092,.123)*reflectSky;
+        vec3 r=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+        float sky=smoothstep(-.03,.36,r.y);
+        float stripe=smoothstep(.0,.035,r.y)*(1.-smoothstep(.09,.21,r.y));
+        gl_FragColor.rgb+=vec3(.048,.084,.128)*sky+vec3(.042,.053,.067)*stripe;
+        float horizon=1.-smoothstep(.02,.08,abs(r.y-.053));
+        gl_FragColor.rgb+=vec3(.027,.039,.043)*horizon;
+        gl_FragColor.a=.537+.222*sky;
         #include <tonemapping_fragment>
       `);
     };

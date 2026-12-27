@@ -4,11 +4,11 @@
 const VISTA=(()=>{
   let seed=230027,clock=0;
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
-  const tau=2*Math.PI,blocks=[],roof=[],flats=[],trees=[],roofs=[];
+  const tau=2*Math.PI,blocks=[],roof=[],flats=[],roofs=[];
   const box=(s,x,y,w,h,d,c,a=0)=>blocks.push([s,x,y,w,h,d,a,0,c]);
   const tree=(s,x,h)=>{
-    box(s,x,h*.32,.19,h*.65,.19,0x5a4d3d);
-    for(let j=0;j<3;j++)trees.push([s,x,h*.67,h*.84,h*.96,1,j*1.047+random()*.22,0,0xe9eacb]);
+    GROVE.tree(s,x,h,h*.84);
+    for(let j=0;j<3;j++)random();
   };
   function instances(list,geometry,material,range){
     const o=IM(geometry,material,list.length,false,false);o.userData.range=range;
@@ -65,10 +65,7 @@ const VISTA=(()=>{
   const drums=[],domes=[],harbours=[];
   STATIONS.forEach(({s},i)=>{
     for(const x of [-7.08,10.08])for(const z of [s+PLAT_FWD-3,s-PLAT_BACK+3]){
-      for(let k=0;k<3;k++)for(let a=0;a<3;a++){
-        trees.push([z+.499*(k-1),x,PLAT_Y+.76+(k===1?.12:0),1.27,.994,1,
-          a*1.047+.235*k,.19*(1-a),[0xe3d39b,0xf6ffe2,0xbaceac][(i+k)%3]]);
-      }
+      for(let k=0;k<3;k++)GROVE.bed(z+.499*(k-1),x,PLAT_Y+.33,.95,k===1?1.03:.88,5+k);
     }
     const p=s-74, pale=0xe3e4d5,iron=0x425862,red=0xb64732;
     const pt=(z,x,h)=>P(p+z,x,h).clone();
@@ -245,6 +242,17 @@ const VISTA=(()=>{
     }
     if(i===6){
       for(let j=0;j<4;j++)garden(23,36+j*12,10+j*4);
+      // Leave the approach through the torii clear. Shade-loving ferns
+      // grow beside the stone edging, with azaleas farther beneath the trees.
+      for(const side of [-1,1])for(let n=0;n<17;n++){
+        const z=p+31+side*(7.35+n*1.73);
+        box(z,35.94,.072,2.49,.158,1.728,n%2?0x4a4034:0x504735);
+        box(z,34.72,.098,.173,.258,1.71,n%3===0?0x797974:0x87847d);
+        box(z,37.19,.094,.15,.242,1.706,0x747572);
+        if(n===0||n===16)box(z+side*(n?.787:-.787),35.946,.088,2.49,.247,.159,0x757573);
+        GROVE.bed(z,36.1+.4*Math.sin(n),.141,1.59,.96+.29*Math.sin(n*1.17),n%3?5:9);
+        GROVE.bed(z-.47,35.34,.141,1.18,.586+.14*Math.cos(n),n%2?7:8);
+      }
       for(const e of [-1,1])box(p+31+e*5,35,4.8,.87,9.6,.87,red);
       for(const e of [-1,1]){
         mast(31+e*5,35,1.12,.841,iron);
@@ -318,7 +326,7 @@ const VISTA=(()=>{
   add(new THREE.Mesh(sailGeometry,lam(0xfff8e4,{side:THREE.DoubleSide})));
   instances(flats,bldGeo(20,48,22),bldMats[0],Q_LOW?430:676);
   instances([...blocks,...roofs],new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?340:530);
-  instances(trees,leafCards.geometry,leafCards.material,Q_LOW?273:414);
+
   const steel=[...lattice,...wire];
   const pylons=IM(new THREE.BoxGeometry(),lam(0xffffff),steel.length,false,false);
   steel.forEach(([a,c],i)=>{pylons.setMatrixAt(i,a);pylons.setColorAt(i,C(c));});

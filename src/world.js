@@ -11,7 +11,7 @@ function updateLife(dt){
 const routeBatches=[];
 function prepareBatches(){
   const dynamic=new Set([ballast,ballast3,gravel,shoulder,trough,clip,tiePlate,sleeper,railHead,railBody,jointBar,jointBolt,
-    fence,post,beam,regArm,insul,road,curb,upole,uarm,trans,carHead,carTail,busBody,scNew,JK.cone,hdGate,hdGlass,...Object.values(JIM).flatMap(j=>[j.g,j.m])]);
+    fence,post,beam,regArm,insul,road,curb,upole,uarm,trans,carHead,carTail,busBody,...TWINS.all,JK.cone,hdGate,hdGlass,...Object.values(JIM).flatMap(j=>[j.g,j.m])]);
   scene.traverse(m=>{
     if(!m.isInstancedMesh||!m.visible||m.count<8||dynamic.has(m)||m.userData.crowd||m.userData.dynamic)return;
     const matrices=m.instanceMatrix.array,tints=m.instanceColor?.array;
@@ -87,7 +87,7 @@ function updateWorld(){
   }
   stationRoots.forEach((g,k)=>{const d=STATIONS[k].s+camera.position.z;g.visible=d>-150&&d<(Q_LOW?515:830);
     if(g.visible)g.userData.fixtures.visible=d<PLAT_BACK+(Q_LOW?115:236);});
-  WAY.update();shadows();selectBatches();
+  WAY.update();GROVE.update();RAIL.update();shadows();selectBatches();
 }
 let fpsStart=0,frames=0,slow=0,fast=0,thermal=0;
 function tuneResolution(dt){
@@ -211,12 +211,18 @@ function shadows(){
     dummy.scale.set(Math.min(1.56,len*.77),len*1.32,1);
     dummy.updateMatrix();contact.setMatrixAt(i++,dummy.matrix);
   }
+  for(const b of scooters){
+    if(i>=128||!MOTOR.visible(b,pos)||Math.abs(b.s-pos)>71)continue;
+    P(b.s,b.lat,.084,dummy.position);
+    dummy.rotation.set(-Math.PI/2,rotY(b.s),0,'YXZ');dummy.scale.set(1.25,2.773,1);
+    dummy.updateMatrix();contact.setMatrixAt(i++,dummy.matrix);
+  }
   for(const v of MOTOR.roadFleet){
     if(i>=128||!MOTOR.visible(v,pos)||Math.abs(v.s-pos)>88)continue;
     const model=v.jt?PM.CARS[v.jt]:null;
     P(v.s,v.lat,.079,dummy.position);
     dummy.rotation.set(-Math.PI/2,rotY(v.s),0,'YXZ');
-    dummy.scale.set(model?model.w*1.54:3.44,v.half*2.76,1);
+    dummy.scale.set(model?model.w*1.83:3.84,v.half*2.871,1);
     dummy.updateMatrix();contact.setMatrixAt(i++,dummy.matrix);
   }
   contact.count=i;contact.instanceMatrix.needsUpdate=true;
@@ -254,7 +260,7 @@ if(LIGHT){clip.visible=false;jointBolt.visible=false;}
 // Shrubs and windbreaks. One geometry for a clump plus one flat contact shade.
 // The same route slice as the city keeps these below a handful of draws.
 function plantWindbreaks(){
-  const pieces=[],tints=[],foot=[],twig=[],bark=[];
+  const foot=[];
   let seed=22552;
   const r=()=>((seed=seed*16807%2147483647)/2147483647);
   function at(s,x,y,w,h,d){
@@ -270,15 +276,12 @@ function plantWindbreaks(){
         if(z.kind==='lake'&&side<0||r()<.29)continue;
         const x=side<0?-5.9-r()*5:17.9+r()*1.4;
         const size=.37+r()*.77;
-        for(let j=0;j<3;j++){
-          const h=(.34+r()*.64)*size;
-          pieces.push(at(s+j*size,x+r()*.6,.44*h,2.34*size,1.24*h,1));
-          tints.push(new THREE.Color().setHSL(.15+r()*.09,.23+r()*.18,.71+r()*.19).convertSRGBToLinear());
-        }
+        GROVE.bed(s+size,x,.074,1.86*size,size,5+Math.floor(r()*5));
+        if(r()<.69)GROVE.bed(s,x+.21,.064,.95*size,.71*size,7);
         foot.push(at(s+size,x,.116,3.65*size,.012,6*size));
         if(side>0||z.kind==='mountain'||r()>.65)continue;
         const far=-47-r()*50, k=3+r()*7;
-        twig.push(at(s,far,k*.71,k*1.35,k*1.21,1));bark.push(at(s,far,k*.24,k*.055,k*.48,k*.055));
+        GROVE.tree(s,far,k,k*.96);
       }
     }
   }
@@ -287,21 +290,11 @@ function plantWindbreaks(){
     ms.forEach((x,i)=>{o.setMatrixAt(i,x);if(colors)o.setColorAt(i,colors[i]);});
     scene.add(o);return o;
   };
-  const cross=(ms,c)=>{
-    const turn=new THREE.Matrix4().makeRotationY(1.571);
-    const pair=ms.map(m=>{
-      const p=new THREE.Vector3(),q=new THREE.Quaternion(),k=new THREE.Vector3();
-      m.decompose(p,q,k);
-      return new THREE.Matrix4().makeRotationFromQuaternion(q).multiply(turn).scale(k).setPosition(p);
-    });
-    set(leafCards.geometry,c?leafCards.material:leafCards.material.clone(),ms.concat(pair),c?c.concat(c):null).userData.range=Q_LOW?168:284;
-  };
-  cross(pieces,tints);
   set(new THREE.PlaneGeometry().rotateX(-Math.PI/2),shadeMat(.63),foot).userData.range=185;
-  cross(twig);
-  set(new THREE.BoxGeometry(),lam(0x584535),bark);
+
 }
 plantWindbreaks();
+GROVE.ready();
 prepareBatches();
 // Three r128 normally recalculates all subtree matrices, even for hidden trains
 // and crowds. These groups are positioned explicitly before becoming visible.

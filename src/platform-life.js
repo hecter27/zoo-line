@@ -14,7 +14,7 @@
     ['燈野みやげ','TŌNO   ·   GIFTS','灯台もなか','海の塩','絵はがき']
   ];
   const dark=0x293338,pearl=0xf3ead9,gold=0xc49c5a;
-  const signs=[],cases=[],details=[],rounds=[],flowers=[],leaves=[],lights=[],containers=[];
+  const signs=[],cases=[],details=[],rounds=[],flowers=[],lights=[],containers=[];
   const atlas=ctex(1536,1280,(g,w,h)=>{
     // Ten slots. Each has a fascia, a menu and a route diagram.
     g.textAlign='center';g.textBaseline='middle';
@@ -96,7 +96,7 @@
         for(let k=0;k<7;k++){
           const y=.823+.066*Math.sin(k*2.6);
           const x=edge+side*(frame-.045),pz=at-.834+.282*k-STATIONS[st].s;
-          leaves.push([x,PLAT_Y+y,pz,.562,.45,1,0xecffdf,.076,-side*1.57]);
+          GROVE.bed(-pz,x,PLAT_Y+.7,.362,y-.446,(st+k)%3===0?9:5);
           for(let n=0;n<2;n++){
             flowers.push([x-side*.116,PLAT_Y+y+.071+.089*n,pz-.079+.14*n,.176,.177,1,
               [0xffb658,0xf36b65,pearl,0xc2a6ff][(st+k+n)%4],.23*k,-side*1.57]);
@@ -228,7 +228,7 @@
   };
   batch(containers,bottle,bottles,Q_LOW?37:62);
   batch(flowers,new THREE.PlaneGeometry(),SHOP_GARDEN.petals,Q_LOW?52:91);
-  batch(leaves,leafCards.geometry,leafCards.material,Q_LOW?52:91);
+
   batch(lights,new THREE.SphereGeometry(1,12,9),SHOP_GARDEN.paper,94);
   batch(cases,new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?98:166);
   batch(details,new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?46:82);

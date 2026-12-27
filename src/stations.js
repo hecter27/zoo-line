@@ -188,7 +188,7 @@ function shiftAlong(o,ds){ const s0=-o.position.z, lat=o.position.x-tx(s0); cons
 JK.moveTo=function(na){ const d=na-JK.a; if(Math.abs(d)<0.5) return; JK.crew.forEach(c=>{ shiftAlong(c.f,d); c.s+=d; }); JK.lamps.forEach(g=>shiftAlong(g,d)); JK.signs.forEach(m=>shiftAlong(m,d));
   for(let i=0;i<JK.cone.count;i++) place(JK.cone,i,na+i*12,-2.95,0.36); JK.cone.instanceMatrix.needsUpdate=true; JK.a=na; JK.b=na+320; };
 // the blocked crossing (leg 4): a car stuck on the rails and the special signal that warns the driver
-const OB=(()=>{ const l=LEGS[3], x=l.xings[1]||l.xings[0], car=PM.buildCar(PM.CARS.kei); P(x,0.6,0.55,car.position); car.rotation.y=rotY(x)+0.25; car.visible=false; scene.add(car);
+const OB=(()=>{ const l=LEGS[3], x=l.xings[1]||l.xings[0], car=new THREE.Group(); fixedCar(car,JIM.kei,0xe2bf84); P(x,.6,.599,car.position); car.rotation.y=rotY(x)+.25-Math.PI/2; car.visible=false; scene.add(car);
   const sp=x-640; P(sp,-2.8,0,_v); const pole=box(0.14,4.2,0.14,M.steel,_v.x,2.1,_v.z,true);
   const hd=new THREE.Group(); hd.position.set(_v.x,4.1,_v.z); hd.rotation.y=rotY(sp); scene.add(hd); box(0.9,0.9,0.2,lam(0x111111),0,0,0,false,false,hd);
   const lm=[]; for(let k=0;k<5;k++){ const a=k/5*Math.PI*2; const m=new THREE.Mesh(new THREE.CircleGeometry(0.1,12),new THREE.MeshBasicMaterial({color:C(0x331111),toneMapped:false})); m.position.set(Math.sin(a)*0.28,Math.cos(a)*0.28,0.11); hd.add(m);
@@ -242,9 +242,10 @@ function updateEvents(prev,dt){ const lg=L(), kmh=v*3.6, now=performance.now();
 
 // Japanese EMUs: a commuter set in the E233 manner, and a limited express
 const TRAIN_TYPES={
-  local:{ body:['#d4d8dc','#eef0f2','#b4b9be'], band:'#1f9a78', band2:'#16614c', doors:[0.13,0.38,0.62,0.87], dest:'各停 燈野', num:'クハE233-12', mask:true },
-  keihin:{ body:['#d4d8dc','#eef0f2','#b4b9be'], band:'#00a7db', band2:'#006fa8', doors:[0.13,0.38,0.62,0.87], dest:'快速 燈野', num:'クハE233-1022', mask:true },
-  exp:  { body:['#f2f2ee','#ffffff','#d8d8d2'], band:'#2a3f8a', band2:'#c8a020', doors:[0.08,0.92], dest:'特急 あまみ', num:'クハE257-5', mask:false } };
+  local:{ run:'1742M',body:['#d4d8dc','#eef0f2','#b4b9be'], band:'#1f9a78', band2:'#16614c', doors:[0.13,0.38,0.62,0.87], dest:'各停 燈野', num:'クハE233-12', mask:true },
+  keihin:{ run:'1738M',body:['#d4d8dc','#eef0f2','#b4b9be'], band:'#00a7db', band2:'#006fa8', doors:[0.13,0.38,0.62,0.87], dest:'快速 燈野', num:'クハE233-1022', mask:true },
+  exp:  { run:'1725M',body:['#f2f2ee','#ffffff','#d8d8d2'], band:'#2a3f8a', band2:'#c8a020', doors:[0.08,0.92], dest:'特急 あまみ', num:'クハE257-5', mask:false } };
+TRAIN_TYPES.inbound={...TRAIN_TYPES.local,run:'1741M',dest:'各停 青嵐',num:'クハE233-23'};
 function jpSide(T){ return ctex(1024,200,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,T.body[0]); gr.addColorStop(0.45,T.body[1]); gr.addColorStop(1,T.body[2]);
   g.fillStyle=gr; g.fillRect(0,0,w,h);
   if(T.mask){ g.fillStyle='rgba(0,0,0,0.05)'; for(let x=0;x<w;x+=5) g.fillRect(x,h*0.68,1,h*0.24); }
@@ -259,7 +260,6 @@ function jpSide(T){ return ctex(1024,200,(g,w,h)=>{ const gr=g.createLinearGradi
     g.fillStyle='#e8c21a'; g.fillRect(x-dw/2+4,h*0.6,8,8); });
   g.fillStyle=T.band; g.fillRect(0,h*0.58,w,h*0.075); g.fillStyle=T.band2; g.fillRect(0,h*0.655,w,h*(T.mask?0.012:0.03));
   if(T.mask){ g.fillStyle=T.band; g.fillRect(0,h*0.13,w,h*0.02); }
-  g.fillStyle='#2a2e32'; g.font='bold 13px Helvetica'; g.fillText(T.num,w*0.47,h*0.83);
   g.fillStyle='#1f6fb4'; g.fillRect(w*0.2,h*0.24,18,12); g.fillStyle='#fff'; g.font='bold 9px '+FONT_JP; g.fillText('優先席',w*0.2+1,h*0.24+10);
   g.fillStyle='#3a3e42'; g.fillRect(0,h*0.93,w,h*0.07); }); }
 function jpSideEm(T){ return ctex(1024,200,(g,w,h)=>{ g.fillStyle='#000'; g.fillRect(0,0,w,h); g.fillStyle='#f0dcb8';
@@ -271,12 +271,12 @@ function jpFront(T,tail){ return [ctex(256,256,(g,w,h)=>{ const gr=g.createLinea
     g.fillStyle=T.band; g.fillRect(0,154,w,18); g.fillStyle=T.band2; g.fillRect(0,172,w,T.mask?4:8);
     g.fillStyle='#1a1c1e'; g.fillRect(22,186,54,22); g.fillRect(180,186,54,22); g.fillStyle='#e8e8e8'; g.fillRect(26,190,26,14); g.fillRect(184,190,26,14);
     g.fillStyle='#8a1a14'; g.fillRect(54,190,18,14); g.fillRect(212,190,18,14);
-    g.fillStyle='#2a2e32'; g.font='bold 14px Helvetica'; g.textAlign='center'; g.fillText('1742',128,236); }),
+    g.fillStyle='#2a2e32'; g.font='bold 14px Helvetica'; g.textAlign='center'; g.fillText(T.run,128,228); }),
   ctex(256,256,(g,w,h)=>{ g.fillStyle='#000'; g.fillRect(0,0,w,h);
-    if(!tail){ g.fillStyle='#ff9a2a'; g.font='bold 17px '+FONT_JP; g.textAlign='center'; g.fillText(T.dest,128,T.mask?33:47); g.fillStyle='#ff9a2a'; g.font='bold 13px Courier New'; g.fillText('17M',33,T.mask?30:44);
+    if(!tail){ g.fillStyle='#ff9a2a'; g.font='bold 17px '+FONT_JP; g.textAlign='center'; g.fillText(T.dest,128,T.mask?33:47); g.fillStyle='#ff9a2a'; g.font='bold 13px Courier New'; g.fillText(T.run,33,T.mask?30:44);
       g.fillStyle='#fffaf0'; g.fillRect(26,190,26,14); g.fillRect(184,190,26,14); }
     else { g.fillStyle='#ff2a14'; g.fillRect(54,190,18,14); g.fillRect(212,190,18,14); } })]; }
-const endTex=ctex(128,128,(g)=>{ g.fillStyle='#c4c8cc'; g.fillRect(0,0,128,128); g.fillStyle='#5a6066'; g.fillRect(38,12,52,116); g.fillStyle='#2e3c4a'; g.fillRect(46,22,36,36); });
+const endTex=ctex(128,128,(g)=>{ g.fillStyle='#7d8384'; g.fillRect(0,0,128,128); g.fillStyle='#5a6066'; g.fillRect(38,12,52,116); g.fillStyle='#2e3c4a'; g.fillRect(46,22,36,36); });
 const mRoof=lam(0x8e959b), mUnder=lam(0x2a2d30), mBogie=lam(0x1e2124), mWheel=phong(0x3a3a3a,0x777777,40), mEnd=lam(0xffffff,{map:endTex}), mPanto=lam(0x3a3e42);
 const roofShape=new THREE.Shape(); roofShape.moveTo(-CAR_W/2,0);
 for(let k=0;k<=12;k++){ const a=Math.PI*(k/12); roofShape.lineTo(-Math.cos(a)*CAR_W/2,Math.sin(a)*0.34); }
@@ -286,28 +286,22 @@ const TMAT={}; for(const k in TRAIN_TYPES){ const T=TRAIN_TYPES[k], fr=jpFront(T
     front:phong(0xffffff,0xeeeeee,110,{map:fr[0],emissiveMap:fr[1],emissive:C(0xffffff)}), tail:phong(0xffffff,0xeeeeee,110,{map:tl[0],emissiveMap:tl[1],emissive:C(0xffffff)}) }; }
 EMU.glaze(TMAT,TRAIN_TYPES);
 function makeCar(type,front,tail,panto,own=false){ const g=new THREE.Group(), M=TMAT[type];
-  const body=new THREE.Mesh(EMU.shell(own,front,tail),[M.side,front?M.front:mEnd,tail?M.tail:mEnd]);
+  const body=new THREE.Mesh(EMU.shell(own,front,tail,type),[M.side,front?M.front:mEnd,tail?M.tail:mEnd]);
   body.position.y=2.395; shadowy(body,true,true); g.add(body);
-  const roof=new THREE.Mesh(roofGeo,mRoof); roof.position.y=3.77; shadowy(roof,true,false); g.add(roof);
-  EMU.assemble(g,[type==='exp',front,tail,panto,own].join('/'),body,roof,()=>{
-  for(const z of (type==='exp'?[-4,4]:[-5.5,5.5])) box(2.1,0.36,3.0,lam(0xb8bcc0),0,4.25,z,true,false,g);
+  const roof=new THREE.Mesh(RAIL.roof(roofGeo,type,front,tail),mRoof); roof.position.y=3.77; shadowy(roof,true,false); g.add(roof);
+  const hardware=EMU.assemble(g,[type==='exp',front,tail,panto,own].join('/'),body,roof,()=>{
+  for(const z of RAIL.coolers(type)) box(2.1,0.36,3.0,lam(0xb8bcc0),0,4.25,z,true,false,g);
   for(const z of [-5,0,5]) box(2.3,0.5,3.2,mUnder,0,0.78,z,true,false,g);
   for(const bz of [-6.9,6.9]){ box(2.25,0.32,2.6,mBogie,0,0.72,bz,true,false,g);
     for(const wz of [-1.05,1.05]) for(const wx of [-0.72,0.72]){ const wl=new THREE.Mesh(new THREE.CylinderGeometry(0.43,0.43,0.13,14),mWheel); wl.rotation.z=Math.PI/2; wl.position.set(wx,0.43,bz+wz); g.add(wl); } }
-  if(panto){ const pz=panto*6.4; box(1.2,0.12,1.3,mUnder,0,4.16,pz,false,false,g);
-    for(const x of [-0.45,0.45]){ const ins=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.18,8),lam(0x6a3a2a)); ins.position.set(x,4.3,pz); g.add(ins); }
-    const a1=box(0.08,0.08,1.35,mPanto,0,4.6,pz+0.4,false,false,g); a1.rotation.x=-0.55;       // single-arm: lower arm
-    const a2=box(0.06,0.06,1.5,mPanto,0,5.0,pz-0.25,false,false,g); a2.rotation.x=0.5;         // upper arm
-    box(1.75,0.06,0.16,lam(0x2a2e32),0,5.32,pz-0.85,false,false,g); }
-  if(front||tail){ const z=(front?1:-1)*(CAR_L/2+0.2);
-    const sk=box(2.7,0.55,0.12,lam(0x3a3e42),0,0.95,z,true,false,g); sk.rotation.x=(front?-1:1)*0.35;
-    box(0.36,0.3,0.7,mBogie,0,1.05,z+(front?0.2:-0.2),false,false,g); }
+  if(front||tail)box(.36,.3,.7,mBogie,0,1.05,(front?1:-1)*(CAR_L/2+.4),false,false,g);
   if(!front) box(1.2,2.1,0.7,mUnder,0,2.25,CAR_L/2+0.25,false,false,g);
   EMU.details(g,type,front,tail,own);
   });
+  RAIL.fit(g,hardware,type,front,tail,panto,own);
   return g; }
 function makeSet(type){ const set=[]; for(let j=0;j<CAR_N;j++){ const c=makeCar(type,j===0,j===CAR_N-1,j===1?1:(j===CAR_N-3?-1:0)); c.visible=false; scene.add(c); set.push(c); } return set; }
-const SETS={local:makeSet('local'),exp:makeSet('exp'),keihin:makeSet('keihin')};
+const SETS={local:makeSet('inbound'),exp:makeSet('exp'),keihin:makeSet('keihin')};
 // a rapid on the parallel line: it drifts alongside, overtakes or falls behind
 const par={head:-1e9,v:0,active:false,done:false,t:0,bias:0};
 function updateParallel(dt){ const lg=L();
@@ -317,10 +311,8 @@ function updateParallel(dt){ const lg=L();
     if(par.head>pos+800||par.head<pos-950) par.active=false; }
   SETS.keihin.forEach((c,j)=>{ c.visible=par.active; if(!par.active) return; const s=par.head-(j*CAR_PITCH+CAR_L/2); P(s,12.8,Y_RT,c.position); c.rotation.set(0,rotY(s)+Math.PI,0); }); }
 const oncoming={cars:SETS.local,head:1e9,active:false,passed:false,type:'local'};
-const hLamps=[0,1].map(()=>{ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0xfff2d0),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false}));
-  s.material.opacity=.72;s.scale.set(1.59,1.59,1); s.visible=false; scene.add(s); return s; });
 // a train standing at the opposite platform of some stations
-const standSet=makeSet('local'), STAND_AT=[1,3];
+const standSet=makeSet('inbound'), STAND_AT=[1,3];
 function updateStanding(){ const k=leg+1, st=STATIONS[k], show=STAND_AT.includes(k)&&Math.abs(pos-st.s)<(Q_LOW?365:520)&&(!oncoming.active||oncoming.head+TRAIN_LEN<st.s-PLAT_BACK-8);
   standSet.forEach((m,j)=>{ m.visible=show; if(!show) return; const s=st.s-PLAT_BACK+6+j*CAR_PITCH+CAR_L/2; P(s,4,Y_RT,m.position); m.rotation.set(0,rotY(s),0); }); }
 // our own train, seen only from the platform during the arrival scene: sliding doors and a lit interior
@@ -350,9 +342,8 @@ for(let j=0;j<CAR_N;j++){ const c=makeCar('local',j===0,j===CAR_N-1,j===1?1:(j==
     for(const sg of [-1,1])c.userData.leaves.push({z0:z+sg*DOOR_HALF*.5,sg}); });
   if(j===0||j===CAR_N-1){ const z=(j===0?1:-1)*(CAR_L/2-.75);
     const lf=new THREE.Mesh(new THREE.BoxGeometry(0.03,1.98,0.76),leafMat); lf.position.set(CAR_W/2+0.024,2.05,z); lf.castShadow=true; c.add(lf); c.userData.crew={m:lf,z0:z}; }
-  if(j===0) for(const lx of [-1.05,1.05]){ const hl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0xfff4dc),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false}));
-    hl.material.opacity=.56; hl.scale.set(.91,.91,1); hl.position.set(lx,1.72,CAR_L/2+0.3); c.add(hl); const fl=hl.clone(); fl.material=hl.material.clone(); fl.material.opacity=.12; fl.scale.set(3.75,2.5,1); c.add(fl); }
   scene.add(c); ownSet.push(c); }
+RAIL.labels();
 function updateOwn(dt){ const show=camMode==='platform';
   const target=doorOpen&&(state==='stopped'||state==='boarding'||state==='finale')?1:0;
   ownOpen=clamp(ownOpen+(target?dt:-dt)/.96,0,1); const base=replayS!=null?replayS:pos;
@@ -362,8 +353,7 @@ function updateOwn(dt){ const show=camMode==='platform';
 }
 function updateOncoming(dt){ updateStanding(); updateOwn(dt); updateParallel(dt); if(!oncoming.active) return; oncoming.head-=(oncoming.type==='exp'?24:17)*dt;
   oncoming.cars.forEach((m,j)=>{ const s=oncoming.head+j*CAR_PITCH+CAR_L/2; P(s,4,Y_RT,m.position); m.rotation.set(0,rotY(s),0); m.visible=true; });
-  P(oncoming.head-0.15,4-.93,2.34,hLamps[0].position); P(oncoming.head-0.15,4+.93,2.34,hLamps[1].position); hLamps.forEach(l=>l.visible=true);
   if(!hornedFar && oncoming.head<pos+160){ hornedFar=true; if(Math.random()<0.6) farHorn(); }
   if(!oncoming.passed && oncoming.head<pos){ oncoming.passed=true; passBy(); }
-  if(oncoming.head+TRAIN_LEN<pos-40){ oncoming.active=false; oncoming.cars.forEach(m=>m.visible=false); hLamps.forEach(l=>l.visible=false); } }
+  if(oncoming.head+TRAIN_LEN<pos-40){ oncoming.active=false; oncoming.cars.forEach(m=>m.visible=false); } }
 // ═══════════════════════════════════════════════════════════════

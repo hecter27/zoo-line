@@ -933,12 +933,13 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
     const citizen=list===PLAT?i%5!==4:list===STREET&&i%3!==2;
     const variant=citizen?passengers[(i-Math.floor(i/(list===PLAT?5:3))+(list===STREET?1:0))%passengers.length]:undefined;
     const [kind,height]=citizen?COMMUTERS.looks[variant]:[pk(list),undefined];
-    const o=LP.build(kind,{variant,height,scale:scale*(.95+R()*.1)});
+    const k=scale*(.95+R()*.1);
+    const o=list===SMALL?WILD.head(kind):LP.build(kind,{variant,height,scale:k});
     o.visible=false;scene.add(o);return {o,kind,height:height||LP.HEIGHT[kind],rest:'stand',p:null,g:R()};
   }
   const pool=(n,scale,list)=>Array.from({length:n},(_,i)=>make(scale,list,i));
-  const plat=pool(Q_LOW?26:44,1,PLAT), street=pool(Q_LOW?22:36,1,STREET), drv=pool(10,1,SMALL), ride=pool(8,1,SMALL);
-  drv.forEach(a=>a.o.scale.setScalar(.92)); ride.forEach(a=>a.o.scale.setScalar(.96));
+  const plat=pool(Q_LOW?26:44,1,PLAT), street=pool(Q_LOW?22:36,1,STREET), drv=pool(10,1,SMALL);
+
   // the people they replace are never drawn
   [...streetCrowd.all,...xingCrowd.all,...riderCrowd.all,bkWheel,bkFrame,bkBasket].forEach(m=>{ m.visible=false; });
   let tA=0, tS=0, k0=-1, lastRevision=-1;
@@ -1079,11 +1080,26 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
     if(simplified){middle.instanceMatrix.needsUpdate=true;middle.instanceColor.needsUpdate=true;}
     COMMUTERS.rain(street);
   }
-  function poseDrivers(){ stable(drv,traffic.map(c=>({it:c,d:inSea(c.s)||THEME.killTraffic(c.s)||c.s<pos-40||c.s>pos+(Q_LOW?166:340)?1e9:Math.abs(c.s-pos)})),200);
-    drv.forEach(a=>{ const c=a.ref; if(!c||!MOTOR.visible(c,pos)||(Q_LOW&&Math.abs(c.s-pos)>58)){ a.o.visible=false; return; } const yw=c.dir>0?0:Math.PI, fwd=c.jt==='truck'?-1.25:-0.3, hy=c.jt==='kei'||c.jt==='van'?0.62:0.5;
-      const Y=at(c.s,c.lat,0,yw,0.36,hy,fwd); a.o.position.copy(V); a.o.rotation.y=Y+Math.PI; a.o.visible=true; LP.pose(a.o,'stand',0); }); }
-  function poseRiders(){ stable(ride,scooters.map(q=>({it:q,d:!MOTOR.visible(q,pos)?1e9:Math.abs(q.s-pos)})),180);
-    ride.forEach(a=>{ const q=a.ref; if(!q||!MOTOR.visible(q,pos)||(Q_LOW&&Math.abs(q.s-pos)>76)){ a.o.visible=false; return; } const yw=q.dir>0?0:Math.PI; const Y=at(q.s,q.lat,0,yw,0,0.62,0.12); a.o.position.copy(V); a.o.rotation.y=Y+Math.PI; a.o.visible=true; LP.pose(a.o,'stand',0); }); }
-  return {posePlat,poseStreet,poseDrivers,poseRiders,refreshStreet(){tS=0;}}; })();
+  function poseDrivers(){
+    const range=Q_LOW?48:72;
+    stable(drv,traffic.map(c=>({it:c,d:MOTOR.visible(c,pos)?Math.abs(c.s-pos):1e9})),range);
+    const now=performance.now();
+    for(const a of drv){
+      const c=a.ref;
+      if(!c||!MOTOR.visible(c,pos)||Math.abs(c.s-pos)>range){a.o.visible=false;continue;}
+      const seat=PM.CARS[c.jt].driver;
+      const Y=at(c.s,c.lat,.06,c.dir>0?0:Math.PI,seat.x,seat.y,seat.z);
+      if(!a.expression){
+        const geo=a.o.geometry;
+        if(!geo.boundingBox)geo.computeBoundingBox();
+        a.crown=geo.boundingBox.max.y;
+        a.expression={eyes:a.o,t:a.g};
+      }
+      a.o.position.copy(V);a.o.rotation.y=Y+Math.PI+.074*Math.sin(now*.0013+a.g*5);
+      a.o.scale.setScalar(Math.min(.188,(seat.roof-seat.y-.014)/a.crown));
+      a.o.visible=true;WILD.express(a.expression,now,false);
+    }
+  }
+  return {posePlat,poseStreet,poseDrivers,refreshStreet(){tS=0;}}; })();
 { const dp=drawPeople; drawPeople=function(dt){ dp(dt); ZOO.posePlat(dt||0.016); };
-  const ut=updateTraffic; updateTraffic=function(dt,p){ ut(dt,p); ZOO.poseStreet(dt||0.016); ZOO.poseDrivers(); ZOO.poseRiders(); }; }
+  const ut=updateTraffic; updateTraffic=function(dt,p){ ut(dt,p); ZOO.poseStreet(dt||0.016); ZOO.poseDrivers(); }; }

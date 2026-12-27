@@ -110,18 +110,13 @@ const THEME=(()=>{ const machiya=[], KINDS=['coast','paddy','mountain','onsen','
   // houses: a body and a pitched roof, as two instanced meshes
   const houses=(list,wall,roof)=>{ const B=[],Rf=[],cw=[],cr=[]; list.forEach(([s,lat,w,d,h,ry])=>{ B.push(mtx(s,lat,h/2,w,h,d,ry)); Rf.push(mtx(s,lat,h,w*1.12,h*0.55,d*1.12,ry)); cw.push(C2(wall[Math.floor(R()*wall.length)])); cr.push(C2(roof[Math.floor(R()*roof.length)])); });
     inst(countryHouse,new THREE.MeshStandardMaterial({map:SURFACES.streets,roughness:0.85}),B,true,cw); inst(roofPrism,new THREE.MeshStandardMaterial({roughness:0.7,flatShading:true}),Rf,true,cr); };
-  function crown(matrices,s,x,h,w){
-    for(let j=0;j<3;j++)matrices.push(mtx(s,x,h*.65,w,h*.92,1,j*1.047+s%1));
-  }
-  const forest=(z,l0,l1,step,hmin,hmax)=>{
-    const T=[],K=[];
+  function forest(z,l0,l1,step,hmin,hmax){
     for(let s=z.a;s<z.b;s+=step)for(let lat=l0;lat<l1;lat+=step){
       const ss=s+(R()-.5)*step,ll=lat+(R()-.5)*step,h=hmin+R()*(hmax-hmin);
-      crown(K,ss,ll,h,h*.739);T.push(mtx(ss,ll,h*.24,.214,h*.48,.214));
+      if(ll<0&&ll>-18.5)continue;
+      GROVE.tree(ss,ll,h,h*.815);
     }
-    inst(leafCards.geometry,leafCards.material.clone(),K,false).userData.range=Q_LOW?275:475;
-    inst(new THREE.CylinderGeometry(.52,1,1,6),flat('#5a3e28'),T,false);
-  };
+  }
   const hills=(z,side,col,big)=>{ const H=[]; for(let s=z.a-60;s<z.b+60;s+=big*0.9){ const lat=side*(big*1.5+R()*big*0.6); H.push(mtx(s,lat,-big*0.18,big*(0.6+R()*0.4),big*(0.3+R()*0.22),big*(0.6+R()*0.35))); } const m=inst(hill,lam(0xffffff,{color:C2(col),map:soil}),H,false);m.userData.range=Q_LOW?535:824; };
   const water=(z,l0,l1,col)=>{ const g=ground(z,col,l0,l1,0.18); g.material=new THREE.MeshStandardMaterial({map:rippleTexture(),color:C2(col).multiplyScalar(0.92),roughness:0.55,metalness:0.0,envMapIntensity:0.25,polygonOffset:true,polygonOffsetFactor:-2}); ATM.water(g.material);return g; };
   const sprites=[];
@@ -151,7 +146,7 @@ const tb=ta+300; z.tunnel=[ta,tb]; }
     if(z.kind==='lake'){ ground(z,'#91b465',16.6,26.5,.035); water(z,26,1200,'#2a6a7a'); hills(z,1,'#496c5a',144);
       const pier=[]; for(let i=0;i<4;i++){ const s=z.a+L*(0.2+i*0.2); pier.push(mtx(s,34,0.4,3,0.3,24,Math.PI/2)); } inst(unit,std('#8a6a4a',0.8),pier);
       const sw=[]; for(let i=0;i<8;i++) sw.push(mtx(z.a+R()*L,45+R()*200,0.6,1.6,1.2,2.4,R()*6)); inst(new THREE.SphereGeometry(1,10,8),std('#f4f4f2',0.6),sw);
-      const tr=[]; for(let s=z.a;s<z.b;s+=70+R()*60) crown(tr,s,20+R()*4,6.2,5.6); inst(leafCards.geometry,leafCards.material.clone(),tr,false); }
+      for(let s=z.a;s<z.b;s+=70+R()*60)GROVE.tree(s,20+R()*4,6.2,5.6); }
     if(z.kind==='cape'){
       const lawn=ground(z,'#86a65a',-400,70);
       const lawnUV=lawn.geometry.attributes.uv;

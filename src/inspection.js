@@ -1,0 +1,55 @@
+// Close-up lenses share the service meshes, liveries and lighting. WALK
+// calls these only from the title screen and owns the traffic snapshot.
+const INSPECT=(()=>{
+  const tabs=zh?['列車','汽車','機車','路樹','植栽']:['電車','車','バイク','街路樹','植栽'];
+  const views=[];
+  const item=(tab,id,title,stage,vehicle)=>views.push({tab,id,title,stage,vehicle});
+  function rail(id,title,set,dir,head,x,eye){
+    item(0,id,title,({look})=>{
+      look(...eye);
+      set.forEach((car,j)=>{
+        const s=head+dir*(j*CAR_PITCH+CAR_L/2);
+        P(s,x,Y_RT,car.position);
+        car.rotation.set(0,rotY(s)+(dir<0?Math.PI:0),0);
+        car.visible=true;
+      });
+      if(set===ownSet)EMU.slide(set,true,0);
+      return ()=>{
+        for(const car of set)car.visible=false;
+        if(set===ownSet)EMU.slide(set,false,0);
+      };
+    });
+  }
+  rail('own',txt('1742M　玩家列車','1742M　自列車'),ownSet,-1,382,0,[390.11,-4.41,2.57,378.92,0,2.83,34]);
+  rail('local','1741M　各停 青嵐',SETS.local,1,413,4,[406.49,.71,2.47,417.64,4,2.81,35]);
+  rail('express','1725M　特急 あまみ',SETS.exp,1,413,4,[405.65,.72,2.42,417.05,4,2.92,33]);
+  rail('rapid','1738M　快速 燈野',SETS.keihin,-1,417,12.8,[423.14,7.56,3.4,413.14,12.8,2.91,35]);
+  rail('bogie',txt('轉向架與懸吊','台車とサスペンション'),SETS.local,1,413,4,[416,.98,1.25,417.28,4,1.48,52]);
+  rail('roof',txt('集電弓與空調','パンタグラフと空調'),SETS.local,1,413,4,[446,11.82,9.34,440.3,4,4.32,46]);
+  rail('doors',txt('側窗與車門','側窓と乗降扉'),SETS.local,1,413,4,[416,-.58,2.6,421.65,4,2.8,39]);
+  rail('rear',txt('車尾標誌燈','後部標識灯'),SETS.local,1,413,4,[581,8.42,2.36,570.62,4,2.33,37]);
+  function street(tab,id,title,vehicle,s,eye){
+    item(tab,id,title,({look})=>{
+      look(...eye);
+      const {lat,dir}=vehicle;
+      Object.assign(vehicle,{s,cur:0,lat:24.25,dir:1});
+      return ()=>Object.assign(vehicle,{lat,dir});
+    },vehicle);
+  }
+  for(const [id,label] of [
+    ['sedan',txt('四門轎車','セダン')],['cross',txt('跨界休旅車','クロスオーバー')],
+    ['kei',txt('輕型車','軽自動車')],['taxi',txt('計程車','タクシー')],
+    ['van',txt('廂型車','ミニバン')],['truck',txt('輕型貨車','軽トラック')]
+  ])street(1,id,label,traffic.find(c=>c.jt===id),386,[391.45,20.36,1.19,386.53,24.25,.923,30]);
+  street(2,'scooter',txt('復古速克達','レトロスクーター'),scooters[0],387,[389.28,21.75,1.15,386.9,24.25,.94,41]);
+  street(2,'maxi',txt('運動速克達','スポーツスクーター'),scooters[1],394,[394.42,21.57,.92,394,24.25,.92,48]);
+  street(2,'roadster',txt('街車','ネイキッドバイク'),scooters[2],386,[388.28,21.35,1.14,385.9,24.25,.94,40]);
+  const names=zh?['櫸樹','樟樹','楓樹','銀杏','樺樹']:['ケヤキ','クスノキ','カエデ','イチョウ','シラカバ'];
+  ['zelkova','camphor','maple','ginkgo','birch'].forEach((id,k)=>{
+    item(3,id,names[k],({tree})=>tree(GROVE.specimen(k)));
+  });
+  item(4,'shrine',txt('杜坂參道','杜坂の参道'),({look})=>look(10840,21,2.6,10857,35,4.4,41));
+  item(4,'azaleas',txt('杜鵑花叢','ツツジの植え込み'),({look})=>look(10843,33.31,1.25,10844.79,35.7,.711,38));
+  item(4,'fern',txt('蕨類與觀賞草','シダとススキ'),({look})=>look(10844.1,34.09,.751,10845.26,35.52,.427,45));
+  return {tabs,views};
+})();

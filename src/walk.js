@@ -12,6 +12,7 @@ const WALK=(()=>{
     <div class="lens41" aria-hidden="true"></div>
     <header>
       <button data-act="close" aria-label="${txt('返回主選單','メニューへ')}">‹　${txt('返回','戻る')}</button>
+      <button data-act="models" aria-pressed="false">${txt('近看模型','模型を見る')}</button>
       <button data-act="light"></button>
     </header>
     <div class="adjust41">
@@ -71,6 +72,47 @@ const WALK=(()=>{
       streetTime=40+1.28-w.off;
     }
   }
+  const selector=$('select'),stationOptions=selector.innerHTML;
+  const toggle=$('[data-act=models]'),{views}=INSPECT;
+  let sample=-1,unstage=null;
+  function switchPanel(models){
+    const list=models?INSPECT.tabs:modes;
+    tabs.forEach((el,i)=>el.textContent=list[i]);
+    toggle.setAttribute('aria-pressed',String(models));
+    toggle.textContent=models?txt('回到車站','駅に戻る'):txt('近看模型','模型を見る');
+    selector.innerHTML=models?views.map((v,i)=>'<option value="'+i+'">'+num(i)+'　'+v.title+'</option>').join(''):stationOptions;
+    selector.setAttribute('aria-label',models?txt('選擇模型','模型を選ぶ'):txt('選擇車站','駅を選ぶ'));
+    $('[data-act=prev]').setAttribute('aria-label',models?txt('上一個','前の模型'):txt('上一站','前の駅'));
+    $('[data-act=next]').setAttribute('aria-label',models?txt('下一個','次の模型'):txt('下一站','次の駅'));
+  }
+  function tree(q){
+    anchor=q.s;
+    origin.set(-.573*q.h,.489*q.h,.264*q.h).add(q.p);
+    target.copy(q.p);target.y+=.784*q.h;fov=44;
+  }
+  function inspect(i){
+    if(sample<0)switchPanel(true);
+    if(unstage)unstage();
+    sample=(i+views.length)%views.length;
+    const v=views[sample];
+    resetLens();
+    // Keep other traffic out of the foreground while the lens is stationary.
+    unstage=v.stage({look,tree});
+    for(const o of fleet)if(o!==v.vehicle){o.s=anchor+420;o.cur=0;}
+    base=Math.max(0,LEGS.findIndex(q=>q.stopS>anchor));
+    selector.value=sample;
+    $('.number41').textContent=num(sample)+' / '+views.length;
+    $('.where41 b').textContent=v.title;
+    $('.where41 small').textContent=INSPECT.tabs[v.tab]+'　·　ZOO LINE';
+    tabs.forEach((el,k)=>el.setAttribute('aria-pressed',String(k===v.tab)));
+    light.textContent='◐　'+lights[times.indexOf(TOD)];
+    ZOO.refreshStreet();lastSlice=-1e6;lastFrame=0;lifeTime=1;
+  }
+  function leaveLens(){
+    if(sample<0)return;
+    if(unstage)unstage();
+    sample=-1;unstage=null;switchPanel(false);
+  }
   function point(i,m){
     station=(i+STATIONS.length)%STATIONS.length;mode=m;resetLens();
     const st=STATIONS[station],s=st.s,shop=ADDRESSES.facilities[station],p=PORTS[station];
@@ -113,20 +155,26 @@ const WALK=(()=>{
     light.textContent='◐　'+lights[times.indexOf(TOD)];
     lastSlice=-1e6;lifeTime=1;lastFrame=0;
   }
-  function open(i=0,m=0,hour=null){
+  // Pool bindings and face meshes belong to the live renderer. Restoring a
+  // stale binding would leave a walker or driver assigned to two positions.
+  function snapshot(o){
+    const {__zoo,face,expression,...motion}=o;
+    return motion;
+  }
+  function open(i=0,m=0,hour=null,lens=-1){
     if(active||state!=='intro')return;
     previous={mode:camMode,tod:TOD,display:hud.style.display,scroll:menu.scrollTop,
-      time:streetTime,vehicles:fleet.map(o=>({...o})),walkers:walkers.map(o=>({...o}))};
+      time:streetTime,vehicles:fleet.map(snapshot),walkers:walkers.map(snapshot)};
     active=true;camMode='walk';root.hidden=false;menu.style.display='none';hud.style.display='none';
     if(times.includes(hour)&&hour!==TOD)setTOD(hour);
-    point(i,m);
+    if(lens>=0)inspect(lens);else point(i,m);
     $('[data-act=close]').focus({preventScroll:true});
     $('.note41').hidden=false;
     cue=setTimeout(()=>$('.note41').hidden=true,2600);
   }
   function close(){
     if(!active)return;
-    clearTimeout(cue);active=false;root.hidden=true;pointers.clear();
+    leaveLens();clearTimeout(cue);active=false;root.hidden=true;pointers.clear();
     streetTime=previous.time;
     fleet.forEach((o,i)=>Object.assign(o,previous.vehicles[i]));
     walkers.forEach((o,i)=>Object.assign(o,previous.walkers[i]));
@@ -153,7 +201,14 @@ const WALK=(()=>{
       camera.position.copy(origin);camera.lookAt(target);camera.rotateY(pan);camera.rotateX(pitch);
       updatePools(pos);
       lifeTime+=dt;
-      if(!Q_LOW||lifeTime>=.048){updateTraffic(Math.min(.097,lifeTime),pos);lifeTime=0;}
+      if(sample>=0){
+        if(lifeTime>=1){updateTraffic(0,pos);lifeTime=0;}
+        else if(lifeTime>=.068&&views[sample].vehicle){
+          // Keep the riders blinking even with the wheels at rest.
+          if(views[sample].tab===2)TWINS.draw(0,pos);else ZOO.poseDrivers();
+          lifeTime=0;
+        }
+      }else if(!Q_LOW||lifeTime>=.048){updateTraffic(Math.min(.097,lifeTime),pos);lifeTime=0;}
       updateWorld();sky.position.copy(camera.position);
       sunSpr.position.copy(camera.position).addScaledVector(sunDir,Q_LOW?415:770);
       sun.position.copy(camera.position).addScaledVector(sunDir,280);
@@ -166,8 +221,9 @@ const WALK=(()=>{
     switch(act){
       case 'close':close();break;
       case 'light':setTOD(times[(times.indexOf(TOD)+1)%3]);light.textContent='◐　'+lights[times.indexOf(TOD)];break;
-      case 'prev':point(station-1,mode);break;
-      case 'next':point(station+1,mode);break;
+      case 'models':if(sample<0)inspect(0);else{leaveLens();point(station,mode);}break;
+      case 'prev':if(sample>=0)inspect(sample-1);else point(station-1,mode);break;
+      case 'next':if(sample>=0)inspect(sample+1);else point(station+1,mode);break;
       case 'reset':resetLens();break;
       case 'in':zoomTo(zoom+.25);break;
       case 'out':zoomTo(zoom-.25);break;
@@ -175,10 +231,11 @@ const WALK=(()=>{
   }
   root.addEventListener('click',e=>{
     const el=e.target.closest('button');if(!el)return;
-    if(el.dataset.view!==undefined)point(station,+el.dataset.view);
-    else change(el.dataset.act);
+    if(el.dataset.view===undefined)change(el.dataset.act);
+    else if(sample>=0)inspect(views.findIndex(v=>v.tab===+el.dataset.view));
+    else point(station,+el.dataset.view);
   });
-  $('select').onchange=e=>point(+e.target.value,mode);
+  selector.onchange=e=>sample>=0?inspect(+e.target.value):point(+e.target.value,mode);
   function span(){const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y);}
   lens.onpointerdown=e=>{
     lens.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -205,6 +262,8 @@ const WALK=(()=>{
   function setup(){
     controller.onclick=()=>open();
     // Optional direct link for showing a station without a saved game.
+    const id=views.findIndex(v=>v.id===search.get('inspect'));
+    if(id>=0){open(0,0,search.get('light'),id);return;}
     const i=Number(search.get('tour')),v=Number(search.get('view'));
     if(Number.isInteger(i)&&i>=1&&i<=STATIONS.length)open(i-1,Number.isInteger(v)&&v>=0&&v<modes.length?v:0,search.get('light'));
   }
