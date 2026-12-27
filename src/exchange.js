@@ -8,7 +8,7 @@ const EXCHANGE=(()=>{
   function prepare(k,origin=false){
     revision++;station=k;elapsed=0;admit=arrival=false;
     const bank=PLAT.find(q=>q.st===k&&q.side<0);
-    lanes=bank.doors.map((z,i)=>({z,i,queue:[],out:null,crossing:null,retry:0}));
+    lanes=bank.doors.map((z,i)=>({z,i,queue:[],out:[],crossing:null,retry:0}));
     const eligible=crowdsAt[k].filter(p=>p.side<0&&(!p.rush||RUSH));
     const waiting=eligible.filter(p=>p.role==='wait').sort((a,b)=>a.z-b.z);
     // Distribute queues along the whole consist. Each queue has two files
@@ -43,16 +43,20 @@ const EXCHANGE=(()=>{
   function open(k){
     if(station!==k)prepare(k);
     arrival=true;admit=true;elapsed=0;
-    const visitors=crowdsAt[k].filter(p=>p.role==='alight');
+    const visitors=crowdsAt[k].filter(p=>p.role==='alight'&&(!p.rush||RUSH));
+    const terminal=k===STATIONS.length-1;
     const {gate,cast}=CINEMA.shot(k);
     // The front of the queue and the first person to step off share a
     // doorway. The rest of the alighters spread over the other seven cars.
-    leads={k,cast,people:[visitors[0],...lanes[gate].queue.slice(0,2)]};
+    leads={k,cast,people:terminal?visitors.slice(0,3):[visitors[0],...lanes[gate].queue.slice(0,2)]};
     revision++;
     visitors.forEach((p,i)=>{
-      const lane=lanes[(gate+i*3)%lanes.length];
-      lane.out=p;p.exitTurn=false;p.mode='hidden';p.z=p.doorZ=lane.z;p.x=-.22;p.face=Math.PI/2;
-      lane.retry=i?((k+i*5)%6)*.108:0;
+      // At the terminus three successive actors use the featured door.
+      // Interleave the other cars without ever reserving a doorway twice.
+      const offset=terminal?(i<3?0:1+((i-3)*7)%(lanes.length-1)):i*3;
+      const lane=lanes[(gate+offset)%lanes.length];
+      if(!lane.out.length)lane.retry=i?((k+i*5)%6)*.108:0;
+      lane.out.push(p);p.exitTurn=false;p.mode='hidden';p.z=p.doorZ=lane.z;p.x=-.22;p.face=Math.PI/2;
     });
   }
   function tick(dt,arriving){
@@ -71,8 +75,8 @@ const EXCHANGE=(()=>{
       }
       if(!clear)continue;
       if(!q.crossing&&admit&&elapsed>=q.retry){
-        if(q.out){
-          q.crossing=q.out;q.out=null;q.crossing.mode='alight';revision++;
+        if(q.out.length){
+          q.crossing=q.out.shift();q.crossing.mode='alight';revision++;
         }else if(q.queue[0]?.mode==='queue'){
           q.crossing=q.queue.shift();q.crossing.mode='lineUp';
         }
@@ -100,8 +104,8 @@ const EXCHANGE=(()=>{
       else if(at(p,-6.46,p.stairZ,dt,1.36))p.mode='gone';
     }
   }
-  const unloading=()=>lanes.some(q=>q.out||q.crossing?.mode==='alight');
-  const complete=()=>arrival&&elapsed>0&&lanes.every(q=>!q.crossing&&!q.out&&!q.queue.length);
+  const unloading=()=>lanes.some(q=>q.out.length||q.crossing?.mode==='alight');
+  const complete=()=>arrival&&elapsed>0&&lanes.every(q=>!q.crossing&&!q.out.length&&!q.queue.length);
   function reset(){leads=null;station=-1;lanes=[];admit=arrival=false;elapsed=0;ownOpen=hdOpen=0;gateTarget=-1;}
   return {tick,open,start,reset,occupied,passing,complete,unloading,get clock(){return elapsed;},get leads(){return leads;},get revision(){return revision;}};
 })();

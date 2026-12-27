@@ -9,7 +9,11 @@ STATIONS.forEach((st,i)=>{ for(const side of [-1,1]){
   const stairZ=rz+roofL*0.35, benches=[]; for(let z=zS+25; z<zE-8; z+=24) benches.push(z);
   const doors=[]; if(side<0) for(let c=0;c<CAR_N;c++) for(const f of DOOR_F) doors.push(-(st.s-(c*CAR_PITCH+f*CAR_L)));
   PLAT.push({st:i,side,edge,wdt,stairZ,doors});
+  const terminus=side<0&&i===STATIONS.length-1;
   const add=(role,x,z,extra)=>{
+    // This is a terminating service, with departures on the opposite track.
+    // Reuse the existing cast for alighting, including the rush-hour extras.
+    if(terminus&&role==='wait')role='alight';
     if((role==='chat'||role==='wait')&&x*side>edge*side+2.72&&
       benches.some(b=>Math.abs(b-z)<1.56||Math.abs(b+2.4-z)<.59))x=edge+side*2.645;
     const q=Object.assign({st:i,side,edge,role,x,z,x0:x,z0:z,face:side<0?-Math.PI/2:Math.PI/2,sc:0.9+rnd()*0.18,ph:rnd()*20,
@@ -77,16 +81,25 @@ function compactFigure(root){ root.updateMatrixWorld(true); const by=new Map();
 const platformLook=new THREE.Vector3();
 let stopClock=-1;
 function departureClear(k){
-  if(k>=LEGS.length||state==='stopped'&&k===leg+1)return false;
-  if(state==='boarding'&&k===leg)return !!bseq.ready&&doorsSecured();
-  return true;
+  if(k!==leg||k>=LEGS.length||!doorsSecured())return false;
+  if(state==='boarding')return !!bseq.ready;
+  return state==='run'&&pos<STATIONS[k].s+34;
 }
 function drawPeople(dt){
   const lg=L(), destK=lg.to===STATIONS[leg+1]?leg+1:-1, remain=lg.stopS-pos, arriving=state==='run'&&remain<380&&remain>-5;
   updateScreenDoors(dt);
   EXCHANGE.tick(dt,arriving);
-  START_SIG.forEach(q=>{ const red=!departureClear(q.k); q.lr.material.color.copy(red?C(0xff3020):C(0x331111)); q.lg.material.color.copy(red?C(0x113322):C(0x40ff90));
-    q.gw.material.color.copy(red?C(0xff3020):C(0x40ff90)); q.gw.position.set(0,red?0.22:-0.22,0.18); });
+  PLATFORM_INFO.refresh();
+  gateWarning(dt);
+  for(const q of START_SIG){
+    const red=!departureClear(q.k);
+    if(q.red===red)continue;
+    q.red=red;
+    q.lr.material.color.copy(C(red?0xff3927:0x301719));
+    q.lg.material.color.copy(C(red?0x10221d:0x50ffaa));
+    q.gw.material.color.copy(red?q.lr.material.color:q.lg.material.color);
+    q.gw.position.set(0,red?-.22:.22,.24);
+  }
   const k=remain<540?leg+1:leg;
   if(Math.abs(STATIONS[k].s-pos)>540)return;
   const focus=k===destK&&(replayS!=null||(arriving&&remain<200));
@@ -150,11 +163,9 @@ const onBridge=s=>Math.abs(s-RIVER_S)<BR_SPAN/2||inSea(s);
 // automatic block signals, each with its number plate
 const BLOCK=[]; for(let s=260;s<ROUTE_END-200;s+=400){ if(nearStation(s)<260||nearXing(s)||Math.abs(s-RIVER_S)<60||nearBridge(s)) continue; BLOCK.push(s); }
 const BLK=[];
-BLOCK.forEach((s,i)=>{ const lamps=[]; P(s,-2.55,0,_v); box(0.14,4.8,0.14,M.steel,_v.x,2.4,_v.z,true);
+BLOCK.forEach((s,i)=>{ P(s,-2.55,0,_v); box(0.14,4.8,0.14,M.steel,_v.x,2.4,_v.z,true);
   const hd=new THREE.Group(); hd.position.set(_v.x,4.55,_v.z); hd.rotation.y=rotY(s); scene.add(hd);
-  box(0.5,1.25,0.28,M.dark,0,0,0,true,false,hd); box(0.9,0.9,0.02,lam(0x111111),0,0,-0.15,false,false,hd);
-  [0.37,0,-0.37].forEach((y,k)=>{ const lm=new THREE.Mesh(new THREE.CircleGeometry(0.12,16),new THREE.MeshBasicMaterial({color:k===2?C(0x5dffa8):C(0x281f1f),toneMapped:k!==2}));
-    lm.position.set(0,y,0.15); hd.add(lm); lamps.push(lm); const hood=box(0.3,0.04,0.2,M.dark,0,y+0.15,0.24,false,false,hd); });
+  const lamps=SIGNAL_HEAD(hd,false);
   const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0x66ffaa),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false}));
   gl.scale.set(1.7,1.7,1); gl.position.set(0,-0.37,0.2); hd.add(gl); BLK.push({s,lamps,gl});
   plane(0.46,0.3,tmat(plainTex(String(12+i*2),'#111','#fff',56,128,80)),0,-0.9,0.15,0,hd); });
@@ -166,7 +177,7 @@ const TURN=[]; STATIONS.forEach((st,i)=>{ if(i>0) TURN.push(st.s-PLAT_BACK-70); 
 const XO_L=30, xoK=4/XO_L, xoN=Math.ceil(XO_L/3);
 // (crossover rails removed from view; their clatter is still heard)
 // ═══ things that happen on the way: signal aspects, a slow section with track workers, a blocked crossing ═══
-function setAspect(b,a){ const on={G:0,Y:1,R:2}[a], col=[0x5dffa8,0xffc040,0xff3a2a]; b.lamps.forEach((m,k)=>{ m.material.color.copy(k===on?C(col[k]):C(0x281f1f)); m.material.toneMapped=k!==on; m.material.needsUpdate=true; });
+function setAspect(b,a){ if(b.aspect===a)return; const on={G:0,Y:1,R:2}[a], col=[0x5dffa8,0xffc040,0xff3a2a]; b.lamps.forEach((m,k)=>{ m.material.color.copy(k===on?C(col[k]):C(0x281f1f));  });
   b.gl.position.y=[0.37,0,-0.37][on]; b.gl.material.color.copy(C(col[on])); b.aspect=a; }
 BLK.forEach(b=>setAspect(b,'G'));
 const EV={res:[],kind:null};
@@ -336,11 +347,22 @@ const leafTex=ctex(256,512,(g,w,h)=>{
   for(let j=0;j<4;j++){g.fillStyle='#3b4343';g.fillRect(49,451+j*11,154,5);g.fillStyle='#cfd2cd';g.fillRect(49,456+j*11,154,2);}
 });
 const leafMat=phong(0xffffff,0xdddddd,80,{map:leafTex});
+const crewLegend=tmat(ctex(512,64,g=>{
+  g.fillStyle='#192528';g.fillRect(0,0,512,64);
+  g.fillStyle='#a6b1a8';g.fillRect(0,0,512,2);
+  g.fillStyle='#e6e8de';g.font='bold 32px '+FONT_JP;g.textAlign='center';
+  g.fillText('乗務員室　配電盤',256,44);
+  for(const x of [18,494]){
+    g.fillStyle='#b1bebd';g.beginPath();g.arc(x,30,7,0,Math.PI*2);g.fill();
+    g.fillStyle='#475457';g.fillRect(x-5,29,10,2);
+  }
+}));
 const ownSet=[]; let ownOpen=0;
 for(let j=0;j<CAR_N;j++){ const c=makeCar('local',j===0,j===CAR_N-1,j===1?1:(j===CAR_N-3?-1:0),true); c.visible=false; c.userData.leaves=[];
   DOOR_F.forEach(f=>{ const z=CAR_L/2-f*CAR_L;
     for(const sg of [-1,1])c.userData.leaves.push({z0:z+sg*DOOR_HALF*.5,sg}); });
   if(j===0||j===CAR_N-1){ const z=(j===0?1:-1)*(CAR_L/2-.75);
+    plane(.924,.116,crewLegend,.221,2.97,Math.sign(z)*(CAR_L/2-RAIL.corner('local')-.449),j===0?Math.PI:0,c);
     const lf=new THREE.Mesh(new THREE.BoxGeometry(0.03,1.98,0.76),leafMat); lf.position.set(CAR_W/2+0.024,2.05,z); lf.castShadow=true; c.add(lf); c.userData.crew={m:lf,z0:z}; }
   scene.add(c); ownSet.push(c); }
 RAIL.labels();
@@ -357,3 +379,30 @@ function updateOncoming(dt){ updateStanding(); updateOwn(dt); updateParallel(dt)
   if(!oncoming.passed && oncoming.head<pos){ oncoming.passed=true; passBy(); }
   if(oncoming.head+TRAIN_LEN<pos-40){ oncoming.active=false; oncoming.cars.forEach(m=>m.visible=false); } }
 // ═══════════════════════════════════════════════════════════════
+
+// Amber warning lenses mounted in the existing fixed door caps. Only
+// one train can berth here. Reuse a single batch for all ten platforms.
+const gateWarning=(()=>{
+  const lenses=IM(new THREE.BoxGeometry(.125,.043,.178),
+    new THREE.MeshBasicMaterial({color:C(0xffa314),toneMapped:false}),CAR_N*DOOR_F.length*2);
+  lenses.userData.dynamic=true;lenses.visible=false;lenses.frustumCulled=false;
+  let station=-1,clock=0;
+  return dt=>{
+    const active=(state==='boarding'&&bseq.chime&&!doorsSecured())||
+      (gateTarget>=0&&((hdOpen>0&&hdOpen<1)||(ownOpen>0&&ownOpen<1)));
+    if(!active||gateTarget<0){lenses.visible=false;clock=0;return;}
+    if(station!==gateTarget){
+      station=gateTarget;
+      const bank=PLAT.find(p=>p.st===station&&p.side<0);
+      let n=0;
+      for(const z of bank.doors)for(const side of [-1,1]){
+        dummy.position.set(bank.edge-.5,PLAT_Y+.916,z+1.163*side);
+        dummy.rotation.set(0,0,0);dummy.scale.setScalar(1);dummy.updateMatrix();
+        lenses.setMatrixAt(n++,dummy.matrix);
+      }
+      lenses.count=n;lenses.instanceMatrix.needsUpdate=true;
+    }
+    clock=(clock+dt)%.84;
+    lenses.visible=clock<.52;
+  };
+})();

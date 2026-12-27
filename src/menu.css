@@ -75,8 +75,16 @@
 html,body{touch-action:manipulation}#hud{touch-action:none}#how,#cert,#lb{touch-action:pan-y!important}
 #load3{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at top,#153e47,#071922 70%);z-index:120;color:#edf5ef;font:14px system-ui}
 #load3 strong{font-size:clamp(32px,8vw,66px);letter-spacing:-.045em}#load3 b{letter-spacing:.6em;color:#8de4bf}#load3 em,#intro .brand em{font:bold 13px monospace;letter-spacing:.05em;color:#ffdd91;text-shadow:0 1px 5px #000}
-.line3{width:min(76vw,450px);height:3px;overflow:hidden;background:#18383c;margin:26px auto 18px}.line3:before{content:"";display:block;width:50%;height:3px;background:#81ecc4;animation:running3 1.5s linear infinite}
-@keyframes running3{from{transform:translateX(-100%)}to{transform:translateX(200%)}}
+#load3 .journey{width:min(78vw,395px);margin-top:25px}
+#load3 .ends,#load3 .loadStatus{display:flex;justify-content:space-between;align-items:center}
+#load3 .ends{letter-spacing:.21em;color:#9cd5cc;font-size:12px}
+#load3 output{color:#ffdd91;font:bold 15px monospace}
+#load3 button{margin-top:20px;padding:12px 18px;border-radius:7px;background:#93edd0;color:#112b30;font-weight:bold;border:none}
+.line3{--done:0%;position:relative;background:#335159;height:4px;margin:12px 5px 21px}
+.line3 i{position:absolute;inset:0 auto 0 0;background:#85eacb;width:var(--done)}
+.line3:before,.line3:after{content:"";position:absolute;inset:-4px -6px;z-index:1}
+.line3:before{background:radial-gradient(circle,#102c34 0 2px,#b1dad5 2.5px 4px,transparent 4.5px) 0 50%/calc((100% - 12px)/9) 100% repeat-x;background-position-x:calc(6px - (100% - 12px)/18)}
+.line3:after{inset:-4px auto auto var(--done);width:12px;height:12px;background:#ffdf8c;transform:translateX(-50%);border-radius:50%;box-shadow:0 0 15px #ffdc78}
 [hidden]{display:none!important}
 #intro .tools3{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .tools3 button,#home3,#replay3,#service3 button,#break3 button,#service3 select{border:1px solid #527178;background:#142f38;color:#deede9;padding:9px 14px;border-radius:8px;font:600 14px system-ui;cursor:pointer;touch-action:manipulation}

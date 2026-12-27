@@ -1,10 +1,50 @@
 // The r128 renderer does not frustum-cull individual instances. Cache each static
 // stream in route order and repack only the nearby slice every 24 metres.
 const frameInterval=Q_LOW?1000/30:1000/60;
-let lifeTime=1;
+// Keep the render deadline separate from the simulation timestamp. A 32 ms
+// pair of display ticks must not turn a nominal 30 Hz phone into a 20 Hz one.
+function frameClock(){
+  let next=0;
+  return (now,previous)=>{
+    if(!previous||now<previous||now-next>=frameInterval){
+      next=now+frameInterval;return true;
+    }
+    if(now+1.8<next)return false;
+    next+=frameInterval;return true;
+  };
+}
+const dueToDraw=frameClock();
+
+// A margin covers the displacement between crowd ticks. In inspection
+// mode and when the rear mirror is active we keep the full local fleet.
+const phoneView=(()=>{
+  const view=new THREE.Frustum(),matrix=new THREE.Matrix4(),sphere=new THREE.Sphere();
+  let enabled=false;
+  function update(){
+    enabled=Q_LOW&&state!=='intro'&&(camMode==='platform'||camMode==='cab'&&Math.abs(CAB.yaw)<.13);
+    if(!enabled)return;
+    camera.updateMatrixWorld(true);
+    view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  }
+  function road(o){
+    if(!enabled)return true;
+    P(o.s,o.lat,1.25,sphere.center);
+    sphere.radius=(o.half||5.6)+4+Math.abs(o.s+camera.position.z)*.11;
+    return view.intersectsSphere(sphere);
+  }
+  function person(p){
+    if(!enabled)return true;
+    sphere.center.set(p.x,PLAT_Y+.91,p.z);
+    sphere.radius=2.7+Math.abs(p.z-camera.position.z)*.09;
+    return view.intersectsSphere(sphere);
+  }
+  return {update,road,person};
+})();
+let lifeTime=1,lastMode='';
 function updateLife(dt){
   lifeTime+=dt;
-  if(Q_LOW&&lifeTime<.048&&camMode==='cab')return;
+  if(Q_LOW&&lifeTime<.048&&camMode==='cab'&&camMode===lastMode)return;
+  lastMode=camMode;phoneView.update();
   const elapsed=Math.min(.12,lifeTime);
   updateTraffic(elapsed,pos); drawPeople(elapsed); PALEO.update(); lifeTime=0;
 }
@@ -41,13 +81,17 @@ function prepareBatches(){
     routeBatches.push({m,data,colors,range,first:-1});
   });
 }
-let lastSlice=-1e6,lastBehind=0;
+let lastSlice=-1e6,lastBehind=0,lastReverse=false;
+const gazeSlice=new THREE.Vector3();
 function selectBatches(){
   const s=-camera.position.z;
   // Keep a short margin behind a forward-facing phone. Bring back the
   // rear streets before the mirror comes into view, even at a standstill.
   const behind=!Q_LOW?175:camMode!=='cab'||window.DBG_CAM||Math.abs(CAB.yaw)>.13?110:34;
-  if(Math.abs(lastSlice-s)<24&&lastBehind===behind)return;
+  // Platform replays look down the train, away from the line ahead.
+  const reverse=Q_LOW&&camMode==='platform'&&camera.getWorldDirection(gazeSlice).z>.89;
+  if(Math.abs(lastSlice-s)<24&&lastBehind===behind&&lastReverse===reverse)return;
+  lastReverse=reverse;
   lastSlice=s;lastBehind=behind;
   for(const batch of routeBatches){
     const {m,data,colors,range}=batch;
@@ -57,8 +101,9 @@ function selectBatches(){
       if(-data[mid*16+14]<s-behind)first=mid+1;
       else end=mid;
     }
+    const forward=reverse?Math.min(range,86):range;
     let last=first,rear=first;
-    while(last<data.length/16&&-data[last*16+14]<=s+range){
+    while(last<data.length/16&&-data[last*16+14]<=s+forward){
       if(-data[last*16+14]<s+33)rear=last+1;
       last++;
     }

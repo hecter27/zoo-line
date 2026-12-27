@@ -922,6 +922,7 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
   const BLOB=distant.m,BD=new THREE.Object3D();
   BLOB.setColorAt(0,distant.palette[0]);
   let assigned=null;
+  const lastEye=new THREE.Vector3();
   function featurePassengers(){
     const group=EXCHANGE.leads;
     if(!group||assigned===group||group.k!==k0)return;
@@ -936,6 +937,8 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
     });
   }
   function posePlat(dt){ tA-=dt; const c=camera.position;
+    if(lastEye.distanceToSquared(c)>16)tA=0;
+    lastEye.copy(c);
     if(lastRevision!==EXCHANGE.revision){lastRevision=EXCHANGE.revision;tA=0;}
     if(tA<=0){ tA=state==='stopped'?.13:.32; const k=nearestStation(); if(k!==k0){ plat.forEach(a=>{ if(a.ref) a.ref.__zoo=null; a.ref=null; a.o.visible=false; }); k0=k; }
       if(k0>=0){
@@ -958,7 +961,7 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
     const hz=OPEN.on?-OPEN.rear():FIN.on?-pos+5:null; let bUsed=0;
     if(k0<0){BLOB.visible=false;return;}
     crowdsAt[k0].forEach(p=>{ const i=p.id,show=!p.__zoo&&p.mode!=='hidden'&&p.mode!=='gone'&&(!p.rush||RUSH)&&!(hz!==null&&p.x<-0.5&&Math.abs(p.z-hz)<(OPEN.on?1.2:11));
-      if(show&&Math.abs(p.z-c.z)<(Q_LOW?162:388)){ const sc=.875+((i*37)%10)/47; BD.position.set(p.x,PLAT_Y,p.z); BD.rotation.set(0,p.face+Math.PI,0); BD.scale.setScalar(sc); BD.updateMatrix(); BLOB.setColorAt(bUsed,distant.palette[i%distant.palette.length]);BLOB.setMatrixAt(bUsed++,BD.matrix); } });
+      if(show&&Math.abs(p.z-c.z)<(Q_LOW?162:388)&&phoneView.person(p)){ const sc=.875+((i*37)%10)/47; BD.position.set(p.x,PLAT_Y,p.z); BD.rotation.set(0,p.face+Math.PI,0); BD.scale.setScalar(sc); BD.updateMatrix(); BLOB.setColorAt(bUsed,distant.palette[i%distant.palette.length]);BLOB.setMatrixAt(bUsed++,BD.matrix); } });
     if(bUsed)BLOB.instanceColor.needsUpdate=true;
     BLOB.instanceMatrix.needsUpdate=true; BLOB.count=bUsed; BLOB.visible=bUsed>0;
     crowdsAt[k0].forEach(p=>{ const a=p.__zoo; if(!a) return;

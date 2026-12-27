@@ -28,20 +28,25 @@ const audioFile=async key=>{
 function loadClips(){
   if(voiceData)return;
   voiceData=fetch('audio/voice.json').then(r=>r.json()).catch(()=>({}));
-  for(const key of loops){
-    audioFile(key).then(buf=>{
-      if(!buf)return;
-      const src=loopSrc(buf), level=gn(0), pan=hasPan()?ac.createStereoPanner():null;
+  // Keep prefetch and decoding from peaking together on the first tap.
+  // Requested sounds may still start immediately via audioFile's shared job.
+  const warm=[...checks,'relay','doors','door','platform','c_shuppatsu',
+    ...loops.slice(1),'release','switch','passby','dooropen','hornE','hornA','al_atsp','al_atss','al_eb','c_ats'];
+  async function worker(){
+    while(warm.length){
+      const key=warm.shift(),buf=await audioFile(key);
+      if(!buf||!loops.includes(key))continue;
+      const src=loopSrc(buf),level=gn(0),pan=hasPan()?ac.createStereoPanner():null;
       const train=vehicleBeds.has(key),tone=filt('lowpass',train?8400:3700,.56);
       const out=train?bus:master;
       if(pan)wire(src,tone,level,pan,out);else wire(src,tone,level,out);
       beds[key]={src,level,pan,tone};
-    });
+    }
   }
-  [...checks,'relay','release','switch','passby','dooropen','doors','door','c_shuppatsu','hornE','hornA','al_atsp','al_atss','al_eb','c_ats'].forEach(audioFile);
+  for(let i=0;i<(Q_LOW?2:5);i++)worker();
   voiceData.then(async j=>{
     for(const key of Object.keys(j)){
-      if(!/^(dep|arr|app)\d/.test(key)){
+      if(!/^(dep|arr|app)\d/.test(key)&&!warm.includes(key)){
         await audioFile(key);
         await new Promise(r=>setTimeout(r,35));
       }

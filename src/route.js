@@ -78,13 +78,17 @@ sun.castShadow=!Q_LOW; sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-65,right:65,top:65,bottom:-65,near:5,far:560});
 sun.shadow.bias=-0.0006; sun.shadow.normalBias=0.03; sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun); scene.add(sun.target);
-function ctex(w,h,fn,rep,lin){ const c=document.createElement('canvas'); c.width=w; c.height=h; fn(c.getContext('2d'),w,h);
+function ctex(w,h,fn,rep,lin){ const c=document.createElement('canvas'); c.width=w; c.height=h; fn(c.getContext('2d',{willReadFrequently:true}),w,h);
   const t=new THREE.CanvasTexture(c); t.anisotropy=Math.min(Q_LOW?2:6,renderer.capabilities.getMaxAnisotropy());
   if(!lin) t.encoding=THREE.sRGBEncoding; if(rep){ t.wrapS=t.wrapT=THREE.RepeatWrapping; } return t; }
 const FONT_JP='"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans CJK JP","Noto Sans JP",sans-serif';
 const MINCHO='"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif';
 const FONT_ZH="'PingFang TC','Noto Sans CJK TC','Noto Sans TC','Microsoft JhengHei',sans-serif";
 const rnd=(()=>{ let x=20260905; return ()=>((x=Math.imul(x^x>>>15,x|1)^(x+Math.imul(x^x>>>7,x|61)))>>>0)/4294967296; })();
+// Legacy gravel, paving and grass generators consumed random numbers
+// before lane planning. Keep the route seed stable without painting four
+// disposable canvases. The final road/track maps live in permanent-way.js.
+function advanceSeed(draws){for(let i=0;i<draws;i++)rnd();}
 const pick=a=>a[Math.floor(rnd()*a.length)];
 const lam=(hex,o)=>new THREE.MeshLambertMaterial(Object.assign({color:C(hex)},o||{}));
 const phong=(hex,sp,sh,o)=>new THREE.MeshPhongMaterial(Object.assign({color:C(hex),specular:C(sp),shininess:sh},o||{}));
@@ -95,10 +99,7 @@ const tmpC=new THREE.Color();
 // ═══════════════════════════════════════════════════════════════
 // SKY / SUN / CLOUDS / GROUND
 // ═══════════════════════════════════════════════════════════════
-const skyTex=ctex(2048,1024,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,0,h);
-  gr.addColorStop(0,'#22427a'); gr.addColorStop(0.25,'#4d74ac'); gr.addColorStop(0.40,'#8ca6c8');
-  gr.addColorStop(0.465,'#e6c49a'); gr.addColorStop(0.50,'#d8b48c'); gr.addColorStop(0.52,'#b8a080'); gr.addColorStop(1,'#5a4c3e');
-  g.fillStyle=gr; g.fillRect(0,0,w,h); });
+const skyTex=ctex(Q_LOW?1024:2048,Q_LOW?512:1024,()=>{});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(Q_LOW?450:810,64,32),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));
 scene.add(sky);
 const glowTex=ctex(128,128,(g,w,h)=>{ const r=g.createRadialGradient(64,64,0,64,64,64);
@@ -106,11 +107,8 @@ const glowTex=ctex(128,128,(g,w,h)=>{ const r=g.createRadialGradient(64,64,0,64,
   r.addColorStop(0.45,'rgba(255,184,110,0.25)'); r.addColorStop(1,'rgba(255,160,90,0)'); g.fillStyle=r; g.fillRect(0,0,w,h); });
 const sunSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,fog:false,depthWrite:false,blending:THREE.AdditiveBlending,transparent:true,toneMapped:false}));
 sunSpr.scale.set(Q_LOW?110:205,Q_LOW?110:205,1); scene.add(sunSpr);
-const groundTex=ctex(512,512,(g,w,h)=>{ g.fillStyle='#6a6648'; g.fillRect(0,0,w,h);
-  for(let i=0;i<9000;i++){ const v=rnd(); g.fillStyle=v<0.45?'rgba(44,52,30,0.30)':v<0.8?'rgba(150,138,98,0.22)':'rgba(90,82,60,0.3)';
-    g.fillRect(rnd()*w,rnd()*h,1+rnd()*2.5,1+rnd()*2.5); } },true);
-groundTex.repeat.set(140,480);
-const ground=add(new THREE.Mesh(new THREE.PlaneGeometry(1900,ROUTE_END+2200),lam(0xffffff,{map:groundTex})),false,true);
+advanceSeed(45000);
+const ground=add(new THREE.Mesh(new THREE.PlaneGeometry(1900,ROUTE_END+2200),lam(0xffffff)),false,true);
 ground.rotation.x=-Math.PI/2; ground.position.set(0,-0.02,-(ROUTE_END/2));
 // ═══════════════════════════════════════════════════════════════
 // POOLED TRACKSIDE — follows the train
@@ -119,22 +117,13 @@ function place(im,i,s,lat,y,sx,sy,sz,ry,rx){ P(s,lat,y,dummy.position); dummy.ro
   dummy.scale.set(sx||1,sy||1,sz||1); dummy.updateMatrix(); im.setMatrixAt(i,dummy.matrix); }
 function IM(geo,mat,n,cast,recv){ return add(new THREE.InstancedMesh(geo,mat,n),cast,recv); }
 const TRACKS=[0,4,12.8], RS=9;
-const ballastTex=ctex(512,512,(g,w,h)=>{ g.fillStyle='#5e584f'; g.fillRect(0,0,w,h);
-  for(let i=0;i<5200;i++){ const x=rnd()*w, y=rnd()*h, r=2.2+rnd()*3.6, c=92+rnd()*80|0, a=rnd()*6.28;
-    g.fillStyle=`rgb(${c*0.62|0},${c*0.6|0},${c*0.56|0})`; g.beginPath(); g.ellipse(x+1.2,y+1.4,r,r*0.75,a,0,6.28); g.fill();
-    g.fillStyle=`rgb(${c},${c*0.96|0},${c*0.89|0})`; g.beginPath(); g.ellipse(x,y,r,r*0.72,a,0,6.28); g.fill();
-    g.fillStyle=`rgba(255,250,240,${0.08+rnd()*0.12})`; g.beginPath(); g.ellipse(x-r*0.25,y-r*0.25,r*0.45,r*0.3,a,0,6.28); g.fill(); }
-  g.fillStyle='rgba(90,60,40,0.10)'; for(let i=0;i<40;i++){ g.beginPath(); g.ellipse(rnd()*w,rnd()*h,10+rnd()*30,6+rnd()*14,rnd()*3,0,6.28); g.fill(); } },true);
-ballastTex.repeat.set(4,2);
+advanceSeed(31400);
 const BAL_N=84, BAL_L=5;
-const ballast=IM(new THREE.BoxGeometry(9.2,0.34,BAL_L+0.3),lam(0xffffff,{map:ballastTex}),BAL_N,false,true);
-const shoulder=IM(new THREE.BoxGeometry(1.5,0.08,BAL_L+0.3),lam(0xd8d0c4,{map:ballastTex}),BAL_N*2,false,true);
-const sleeperTex=ctex(256,64,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#b4b0a8'); gr.addColorStop(1,'#8e8a82'); g.fillStyle=gr; g.fillRect(0,0,w,h);
-  for(let i=0;i<900;i++){ const c=rnd()<0.5?70:200; g.fillStyle=`rgba(${c},${c},${c},0.12)`; g.fillRect(rnd()*w,rnd()*h,1.5,1.5); }
-  g.fillStyle='rgba(60,40,30,0.25)'; for(const x of [0.2,0.8]) g.fillRect(x*w-18,0,36,h); g.fillStyle='rgba(20,20,20,0.35)'; for(const x of [0.14,0.26,0.74,0.86]){ g.beginPath(); g.arc(x*w,h/2,4,0,6.28); g.fill(); }
-  g.fillStyle='rgba(0,0,0,0.12)'; g.fillRect(0,h-5,w,5); },true);
+const ballast=IM(new THREE.BoxGeometry(9.2,0.34,BAL_L+0.3),lam(0xffffff),BAL_N,false,true);
+const shoulder=IM(new THREE.BoxGeometry(1.5,0.08,BAL_L+0.3),lam(0xd8d0c4),BAL_N*2,false,true);
+advanceSeed(2700);
 const SLP_N=Q_LOW?258:360, SLP_D=0.62;
-const sleeper=IM(new THREE.BoxGeometry(2.4,0.16,0.24),lam(0xffffff,{map:sleeperTex}),SLP_N*TRACKS.length,false,true);
+const sleeper=IM(new THREE.BoxGeometry(2.4,0.16,0.24),lam(0xffffff),SLP_N*TRACKS.length,false,true);
 const CLIP_N=Q_LOW?35:78, clip=IM(new THREE.TorusGeometry(0.035,0.011,3,5,Math.PI*1.3),lam(0x2a2826),CLIP_N*4*TRACKS.length,false,false);
 const RAIL_N=Q_LOW?76:86, RAIL_L=4;
 const railProf=(()=>{ const sh=new THREE.Shape(), P2=[[-0.0725,0],[0.0725,0],[0.0725,0.012],[0.02,0.026],[0.0085,0.04],[0.0085,0.13],[0.03,0.14],[0.0325,0.15],[0.0325,0.174],[-0.0325,0.174],[-0.0325,0.15],[-0.03,0.14],[-0.0085,0.13],[-0.0085,0.04],[-0.02,0.026],[-0.0725,0.012]];
@@ -145,7 +134,7 @@ const PLATE_N=Q_LOW?106:SLP_N;
 const tiePlate=IM(new THREE.BoxGeometry(0.276,0.019,0.195),lam(0x3a3632),PLATE_N*2*TRACKS.length,false,true);
 const JNT_N=Q_LOW?4:8, jointBar=IM(new THREE.BoxGeometry(0.02,0.08,0.62),lam(0x4a4440),JNT_N*4*TRACKS.length,false,false), jointBolt=IM(new THREE.CylinderGeometry(0.014,0.014,0.06,6),lam(0x3a3632),JNT_N*4*TRACKS.length*2,false,false);
 const trough=IM(new THREE.BoxGeometry(0.46,0.26,5.05),lam(0x9a968c),BAL_N*2,true,true);
-const ballast3=IM(new THREE.BoxGeometry(5.0,0.34,BAL_L+0.3),lam(0xffffff,{map:ballastTex}),BAL_N,false,true), gravel=IM(new THREE.BoxGeometry(3.8,0.12,BAL_L+0.3),lam(0xb8b0a4,{map:ballastTex}),BAL_N,false,true);
+const ballast3=IM(new THREE.BoxGeometry(5.0,0.34,BAL_L+0.3),lam(0xffffff),BAL_N,false,true), gravel=IM(new THREE.BoxGeometry(3.8,0.12,BAL_L+0.3),lam(0xb8b0a4),BAL_N,false,true);
 const FEN_N=84, FEN_L=5;
 const fenceTex=ctex(128,64,(g,w,h)=>{ g.fillStyle='#8e8a82'; g.fillRect(0,0,w,h);
   g.fillStyle='rgba(0,0,0,0.14)'; for(let x=0;x<w;x+=16) g.fillRect(x,0,2,h); g.fillStyle='rgba(255,255,255,0.08)'; g.fillRect(0,4,w,3); });
@@ -163,11 +152,9 @@ const WIRE_SEG=86;
 const wireGeo=new THREE.BufferGeometry(), wirePos=new Float32Array(WIRE_SEG*6*TRACKS.length*3+WIRE_SEG*6*4);
 wireGeo.setAttribute('position',new THREE.BufferAttribute(wirePos,3).setUsage(THREE.DynamicDrawUsage));
 const wires=new THREE.LineSegments(wireGeo,new THREE.LineBasicMaterial({color:C(0x20252a)})); wires.frustumCulled=false; scene.add(wires);
-const roadTex=ctex(128,256,(g,w,h)=>{ g.fillStyle='#3a3c3e'; g.fillRect(0,0,w,h);
-  for(let i=0;i<3500;i++){ const c=50+rnd()*40|0; g.fillStyle=`rgba(${c},${c},${c},0.35)`; g.fillRect(rnd()*w,rnd()*h,1,1); }
-  g.fillStyle='#e8e2c8'; g.fillRect(62,0,4,h*0.55); g.fillStyle='#d8d8d8'; g.fillRect(4,0,3,h); g.fillRect(w-7,0,3,h); },true);
+advanceSeed(10500);
 const ROAD_N=Q_LOW?52:84, ROAD_L=10, ROADS=[-16,17+RS];
-const road=IM(new THREE.BoxGeometry(7.2,0.06,ROAD_L+.34),lam(0xffffff,{map:roadTex}),ROAD_N*2,false,true);
+const road=IM(new THREE.BoxGeometry(7.2,0.06,ROAD_L+.34),lam(0xffffff),ROAD_N*2,false,true);
 const curb=IM(new THREE.BoxGeometry(1.6,0.16,ROAD_L+.16),lam(0xa9a59c),ROAD_N*4,false,true);
 const UP_N=22, UP_D=36;
 const upole=IM(new THREE.CylinderGeometry(0.13,0.17,9.5,8),lam(0x8f8b84),UP_N*2,true,false);

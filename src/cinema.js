@@ -73,6 +73,7 @@ const CINEMA=(()=>{
     const k=leg+1,q=shot(k),x=LY.left+11,y=H-LY.bottom-61;
     const st=STATIONS[k],wide=LY.right-LY.left>545;
     const phase=cineT<REPLAY?txt('進站回放','入線リプレイ'):
+      k===LEGS.length?(EXCHANGE.complete()?txt('全員下車完成','降車完了'):txt('終點站・只下車','終点・降車専用')):
       !EXCHANGE.clock?txt('停穩開門','ドア開扉'):EXCHANGE.complete()?txt('乘降完成','乗降完了'):
       EXCHANGE.unloading()?txt('旅客下車','降車中'):txt('旅客上車','乗車中');
     g.save();

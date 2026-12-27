@@ -73,7 +73,7 @@ function step(dt){
   if(v>effLim(pos)/3.6+0.3){ limitHit+=dt; atsAlarmT-=dt; if(atsAlarmT<=0){ playClip('al_atss',0.6); atsAlarmT=5.5; } } else atsAlarmT=0;
   const kmhN=v*3.6; if(!atsTrip&&kmhN>effLim(pos)+10&&!(CTRL.ackT>0&&notch<0&&kmhN<effLim(pos)+15)){ atsTrip=true; atsTrips++; pop('ATS  非常ブレーキ','#ff5a4a',true); callOut('ATS作動！'); }
   if(atsTrip){ notch=-9; if(v<0.05) atsTrip=false; }
-  if(notch===-9&&!atsTrip&&kmhN>5&&!ebUsed){ ebUsed=true; }
+  if(notch===-9&&!atsTrip&&!brakeLocked()&&kmhN>5&&!ebUsed){ ebUsed=true; }
   if(notch===-9&&kmhN>12) startEB();
   jerkCD-=dt; if(Math.abs(notch-lastN)>=7&&kmhN>3&&jerkCD<=0){ jerks++; jerkCD=2; } lastN=notch;
   if(!oncoming.active && !oncoming.passed && pos>lg.startS+lg.dist*0.22){ oncoming.active=true; oncoming.head=pos+620;
@@ -107,7 +107,7 @@ function step(dt){
     if(stopG==='PERFECT') bonus.push(['停車 PERFECT',300,5]); else if(stopG==='GREAT') bonus.push(['停車 GREAT',150,3]); else if(stopG==='GOOD') bonus.push(['停車 GOOD',50,1]);
     if(al<=1) bonus.push(['定時 PERFECT',200,2]); else if(al<=3) bonus.push(['定時 GREAT',100,1]);
     if(stopG==='PERFECT') perfN++; if(al<=1) perfN++;
-    if(!EV.collision&&limitHit<0.2&&!atsTrips&&!ebUsed&&jerks<3) bonus.push(['安全運転',150,1]);
+    if(!EV.collision&&!EV.severeOverrun&&limitHit<0.2&&!atsTrips&&!ebUsed&&jerks<3) bonus.push(['安全運転',150,1]);
     if(al>3) pen.push([(late<0?'早着 ':'遅延 ')+Math.round(al)+' 秒',0,-Math.min(10,Math.round(al-3))]);
     if(limitHit>=0.2) pen.push(['速度超過',-100,-Math.ceil(limitHit)]);
     if(atsTrips) pen.push(['ATS 作動 ×'+atsTrips,-150*atsTrips,-5*atsTrips]);

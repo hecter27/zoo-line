@@ -12,7 +12,7 @@ glc.addEventListener('webglcontextlost',e=>{
 });
 glc.addEventListener('webglcontextrestored',()=>{
   document.getElementById('glPause')?.remove(); lostGL=false;last=0;acc=0;
-  renderer.setPixelRatio(resolution);lastSlice=-1e6;resize();
+  renderer.setPixelRatio(resolution);lastSlice=-1e6;resize(true);
   if(ac&&!document.hidden&&!SHIFT.paused)ac.resume().catch(()=>{});
 });
 let accF=0; let last=0, acc=0; const STEP=1/60, camPos=new THREE.Vector3(), look=new THREE.Vector3();
@@ -20,7 +20,7 @@ function frame(now){ requestAnimationFrame(frame);
   if(document.hidden||lostGL){last=0;return;}
   if(state==='intro'){if(WALK.active)WALK.render(now);last=0;return;}
   if(SHIFT.paused||state==='over'||state==='done'){SHIFT.controls();last=0;return;}
-  if(last&&now-last<frameInterval-1)return;
+  if(!dueToDraw(now,last))return;
   SHIFT.controls();
   const elapsed=last?(now-last)/1000:STEP; last=now;
   const dt=elapsed>.5?STEP:Math.min(.12,elapsed); acc+=dt;
@@ -28,7 +28,7 @@ function frame(now){ requestAnimationFrame(frame);
   while(acc>=STEP){ acc-=STEP; if(state==='run') step(STEP); else if(state==='boarding') boarding(STEP); airModel(STEP); }
   if(state==='stopped') resultT+=dt; pops.forEach(q=>q.t+=dt); pops=pops.filter(q=>q.t<2.6);
   if(annT>0) annT-=dt; if(hornT>0) hornT-=dt; bump*=0.86;
-  doorTiming(dt);updatePools(pos); updateOncoming(dt); updateXings(dt); updateLife(dt); sound();
+  doorTiming(dt);updatePools(pos); updateOncoming(dt); updateXings(dt); sound();
   const shake=(Math.random()-0.5)*0.006*Math.min(1,v/12), sway=Math.sin(now*0.0011)*0.018*Math.min(1,v/14)+Math.sin(now*0.0027)*0.008*Math.min(1,v/14);
   accF+=( (state==='run'?accel(v):0) - accF)*Math.min(1,dt*2.5);
   P(pos,-0.42+sway,3.05+bump*0.02*Math.min(1,v/10)+shake,camPos); P(pos+45,-0.42,2.15-accF*0.32,look);
@@ -52,13 +52,24 @@ function frame(now){ requestAnimationFrame(frame);
     else CINEMA.arrival(dt);
   }
   CINEMA.sync();
-  CAB.orient(dt);updateWorld(); sky.position.copy(camera.position); sunSpr.position.copy(camera.position).addScaledVector(sunDir,Q_LOW?415:770);
+  CAB.orient(dt);updateLife(dt);
+  // The emergency interior replaces the entire outside scene. Preserve
+  // simulation, traffic and door clocks, but skip invisible GPU preparation.
+  renderer.autoClear=false;renderer.clear();
+  if(ebCine){
+    updateEB(dt);CINEMA.sync();
+    const ex=renderer.toneMappingExposure;
+    renderer.toneMappingExposure=ebScene.userData.exposure||ex;
+    renderer.render(ebScene,ebCam);renderer.toneMappingExposure=ex;
+    drawEBHud();return;
+  }
+  updateWorld(); sky.position.copy(camera.position); sunSpr.position.copy(camera.position).addScaledVector(sunDir,Q_LOW?415:770);
   sun.position.copy(camPos).addScaledVector(sunDir,280); P(pos+40,0,0,sun.target.position); sun.target.updateMatrixWorld(); updateLight(now); NIGHT_FX.update(); RAIN.update(dt);
   ATM.tick(dt); VISTA.tick(dt);
-  renderer.autoClear=false; renderer.clear(); if(ebCine){ updateEB(dt); CINEMA.sync(); const ex=renderer.toneMappingExposure; renderer.toneMappingExposure=ebScene.userData.exposure||ex; renderer.render(ebScene,ebCam); renderer.toneMappingExposure=ex; drawEBHud(); return; } CAB.mirror(now);renderer.render(scene,camera); CAB.render(now); drawCab(); samplePerformance(now); }
+  CAB.mirror(now);renderer.render(scene,camera); CAB.render(now); drawCab(); samplePerformance(now); }
 updatePools(0); drawPeople(0);
 const menu=document.getElementById('intro');
 menu.querySelector('.go').firstChild.nodeValue='運転開始 ';
-menu.classList.remove('loading'); SHIFT.setup();WALK.setup();
-document.getElementById('load3').remove();
+SHIFT.setup();WALK.setup();
+menu.classList.remove('loading');
 requestAnimationFrame(frame);

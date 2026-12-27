@@ -85,7 +85,7 @@ const SEA=(()=>{ const band=(x,z)=>{ const sv=-z, lat=x-tx(sv); return lat>-4.4&
     const hull=new THREE.Mesh(new THREE.BoxGeometry(5,1.6,16),std(c,0.6)); hull.position.y=0.8; b.add(hull); const bow=new THREE.Mesh(new THREE.ConeGeometry(2.5,4,4),std(c,0.6)); bow.rotation.x=Math.PI/2; bow.rotation.y=Math.PI/4; bow.position.set(0,0.8,10); bow.scale.set(1,1,0.6); b.add(bow);
     const cab=new THREE.Mesh(new THREE.BoxGeometry(3.6,2.4,4.5),std('#f4f4f2',0.6)); cab.position.set(0,2.8,-3); b.add(cab); b.traverse(q=>{ if(q.isMesh) q.castShadow=true; }); boats.push({b,s0,lat,sp}); }
   // 6. keep traffic and walkers off the water every frame
-  const DYN=()=>{ const a=[busBody,...TWINS.all,carHead,carTail]; for(const k in JIM){ a.push(JIM[k].m,JIM[k].g); } return a; }; let dyn=null;
+  const DYN=()=>{ const a=[busBody,...TWINS.all,carHead,carTail]; for(const k in JIM){ a.push(JIM[k].m,JIM[k].far,JIM[k].g); } return a; }; let dyn=null;
   function update(dt,t){ nt.offset.x=(t*0.004)%1; nt.offset.y=(t*0.0025)%1; boats.forEach(q=>{ const z=q.s0+((t*q.sp)%300); P(Math.min(SEA_B-40,Math.max(SEA_A+40,z)),q.lat,0,q.b.position); q.b.rotation.y=rotY(z)+(q.sp<0?Math.PI:0); q.b.position.y=0.15+Math.sin(t*1.3+q.lat)*0.15; });
     if(!dyn) dyn=DYN(); dyn.forEach(o=>{ if(!o||!o.isInstancedMesh) return; let ch=false; for(let i=0;i<o.count;i++){ o.getMatrixAt(i,M4); V.setFromMatrixPosition(M4); if((inZ(V.z)||THEME.killTraffic(-V.z))&&V.y>-50){ M4.elements[13]=-500; o.setMatrixAt(i,M4); ch=true; } } if(ch) o.instanceMatrix.needsUpdate=true; }); }
   // windsock and a "strong wind 60" board at the bridge head

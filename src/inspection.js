@@ -28,6 +28,13 @@ const INSPECT=(()=>{
   rail('roof',txt('集電弓與空調','パンタグラフと空調'),SETS.local,1,413,4,[446,11.82,9.34,440.3,4,4.32,46]);
   rail('doors',txt('側窗與車門','側窓と乗降扉'),SETS.local,1,413,4,[416,-.58,2.6,421.65,4,2.8,39]);
   rail('rear',txt('車尾標誌燈','後部標識灯'),SETS.local,1,413,4,[581,8.42,2.36,570.62,4,2.33,37]);
+  item(0,'signal',txt('青嵐站出發號誌','青嵐駅の出発信号機'),({look})=>{
+    look(30.3,-1.76,3.84,34,-2.6,4.16,32);
+  });
+  item(0,'terminal',txt('燈野站到站看板','燈野駅の到着案内'),({look})=>{
+    const s=STATIONS[STATIONS.length-1].s+PLAT_FWD-(PLAT_BACK+PLAT_FWD)*(.45-.18*.74);
+    look(s-4,-3.82,3.59,s,-4.12,PLAT_Y+2.45,31);
+  });
   function street(tab,id,title,vehicle,s,eye){
     item(tab,id,title,({look})=>{
       look(...eye);

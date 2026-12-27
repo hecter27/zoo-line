@@ -619,7 +619,7 @@ const MOTOR=(()=>{
       `);
     };
   }
-  const visible=(o,p)=>o.s>p-40&&o.s<p+(Q_LOW?166:340)&&!inSea(o.s)&&!THEME.killTraffic(o.s);
+  const visible=(o,p)=>o.s>p-40&&o.s<p+(Q_LOW?166:340)&&!inSea(o.s)&&!THEME.killTraffic(o.s)&&phoneView.road(o);
   function draw(p){
     let n=0,m=0,plates=0;
     for(const o of roadFleet){

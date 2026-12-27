@@ -1,5 +1,5 @@
 // ═══ light & shade: sky reflections, drifting cloud shade, and the night lighting ═══
-const envPM=new THREE.PMREMGenerator(renderer); let envRT=null;
+const envPM=Q_LOW?null:new THREE.PMREMGenerator(renderer); let envRT=null;
 function envFromSky(){ try{ if(Q_LOW) return; skyTex.mapping=THREE.EquirectangularReflectionMapping; if(envRT) envRT.dispose(); envRT=envPM.fromEquirectangular(skyTex); scene.environment=envRT.texture; }catch(e){} }
 // stainless bodies and painted cars reflect the sky instead of looking like plastic
 { const swap=new Map();
@@ -75,7 +75,7 @@ const RAIN=(()=>{ const N=Q_LOW?650:1450, pos3=new Float32Array(N*6), sp=[]; for
     wiper(){ return wip; } }; })();
 function setWeather(w){ WX=w; setTOD(TOD); }
 function applyWeather(){ const rain=WX==='rain';
-  if(rain){ paintSky(TOD==='night'?'night':'rain'); sun.intensity=SUN_BASE=TOD==='night'?0.2:0.55; hemiLight.intensity=TOD==='night'?0.3:1.05; hemiLight.color.copy(TOD==='night'?C(0x2a3446):C(0xb8c0c8));
+  if(rain){ sun.intensity=SUN_BASE=TOD==='night'?0.2:0.55; hemiLight.intensity=TOD==='night'?0.3:1.05; hemiLight.color.copy(TOD==='night'?C(0x2a3446):C(0xb8c0c8));
     scene.fog.color.copy(TOD==='night'?C(0x10141a):C(0x9aa2aa)); scene.fog.near=25; scene.fog.far=TOD==='night'?300:380; renderer.toneMappingExposure=TOD==='night'?1.25:1.0; sunSpr.material.opacity=0; } }
 function bladeAngle(){return -.094-(WX==='rain'?RAIN.wiper()*2.46:0);}
 function bladePose(){

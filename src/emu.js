@@ -124,15 +124,38 @@ const EMU=(()=>{
       boxAt(1.537,1.045,z,.369,.042,.769,0xbba262);
       // Guard compartment and switch cabinet visible through the open
       // crew door. Leave a clear passage to the cab floor.
-      const end=(tail?-1:1)*(L-.209);
-      boxAt(.218,2.349,end,1.204,1.822,.126,0x525d5f);
-      boxAt(.218,2.349,end*.995,1.143,1.765,.098,0x969d95);
-      boxAt(.218,2.494,end*.989,.874,.507,.031,0x17222a);
-      for(let j=0;j<5;j++){
-        boxAt(.218,2.006+j*.034,end*.989,.85,.016,.044,0x2f3b3a);
-        boxAt(.224+j*.145,2.327,end*.986,.084,.05,.018,j===3?0xf5b741:0x53b485);
+      // Recess the operator's switchboard into the passenger-side face
+      // of the bulkhead. All relief must clear the crew's path and handrail.
+      const wall=L-cut-.037-.153/2,dir=tail?-1:1;
+      const panel=(x,y,d,w,h,depth,c)=>boxAt(x,y,dir*(wall-d),w,h,depth,c);
+      panel(.24,2.23,.008,1.46,2.256,.019,0x2e3639);
+      panel(.24,2.231,.022,1.392,2.194,.022,0x757e7a);
+      panel(.24,2.476,.037,1.271,1.245,.022,0x464f50);
+      panel(.24,2.57,.054,1.192,.957,.019,0x222e32);
+      for(let j=0;j<8;j++){
+        panel(.24,1.41+j*.044,.042,1.116,.029,.023,0x253035);
+        panel(.24,1.423+j*.044,.048,1.126,.008,.029,0xadb4ad);
       }
-      for(let j=0;j<3;j++)boxAt(.218,2.474+j*.063,end*.986,.706,.019,.019,0x788a88);
+      for(let j=0;j<6;j++){
+        const x=-.235+j*.19;
+        panel(x,1.977,.059,.161,.099,.023,0x1d2426);
+        panel(x,1.992,.079,.094,.042,.03,[0x75908c,0xe1b353,0x48565a,0xb55034,0x5cac92,0x92bd95][j]);
+        for(let i=0;i<3;i++){
+          const y=2.27+i*.254;
+          panel(x,y,.078,.119,.157,.029,0x4e5c60);
+          panel(x,y+.01,.102,.068,.096,.029,0x131d24);
+          panel(x,y+.024,.129,.056,.029,.039,i===0&&j===2?0xdb5038:0xd8d9c9);
+          panel(x,y-.109,.069,.137,.043,.014,0xe2e2d5);
+        }
+      }
+      for(const x of [-.415,.895])for(const y of [1.28,1.81,2.34,3.24])
+        panel(x,y,.047,.023,.023,.026,0xd5d9cf);
+      panel(1.128,2.536,.025,.277,.576,.042,0x243037);
+      panel(1.13,2.536,.052,.158,.417,.033,0x64737a);
+      for(const y of [2.368,2.698])panel(1.13,y,.106,.142,.116,.093,0x171e21);
+      panel(1.13,2.538,.134,.101,.341,.063,0x30393e);
+      panel(1.13,1.97,.016,.223,.097,.025,0xb0402e);
+      for(const x of [1.081,1.144,1.207])panel(x,1.978,.032,.038,.044,.015,0xffecd9);
       for(const a of [-1,1]){
         boxAt(1.483,2.085,z+.395*a,.038,2.099,.025,0x172022);
         boxAt(1.508,2.126,z+.404*a,.049,1.111,.041,0xa8aaa0);
@@ -146,7 +169,7 @@ const EMU=(()=>{
     // a solid partition, so there is no painted wall across the entrance.
     for(const end of [-1,1]){
       const inset=(end===1?front:tail)?cut+.037:.087;
-      boxAt(0,2.258,(L-inset)*end,2.816,2.329,.153,0x96948d);
+      boxAt(0,2.258,(L-inset)*end,2.816,2.329,.153,(end===1?front:tail)?0x535d5e:0x96948d);
     }
     boxAt(-1.376,2.32,0,.084,2.54,CAR_L-cut*2,0xaca994);
     boxAt(-1.31,2.543,0,.091,.877,CAR_L-cut*2,0x344757);
@@ -301,6 +324,7 @@ const EMU=(()=>{
   }
   let leaves,interiors;
   function slide(cars,show,f){
+    if(!show&&!leaves)return;
     if(!leaves){
       const tex=ctex(128,384,(g,w,h)=>{
         const grad=g.createLinearGradient(0,0,w,0);
@@ -308,13 +332,32 @@ const EMU=(()=>{
         g.fillStyle=grad;g.fillRect(0,0,w,h);
         for(let i=0;i<h;i+=2){g.fillStyle=i%6?'#43515b12':'#fffcf343';g.fillRect(0,i,w,1);}
         // Window gasket, reflected sky, safety decal and matching waist stripe.
-        g.fillStyle='#18262c';g.fillRect(16,51,96,163);
+        function pane(x,y,w,h,r,ink){
+          g.beginPath();g.moveTo(x+r,y);
+          g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);
+          g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);
+          g.fillStyle=ink;g.fill();
+        }
+        pane(13,49,102,168,14,'#f8fbf2');
+        pane(13,48,102,168,14,'#677678');
+        pane(14,49,100,166,13,'#101b20');
+        pane(19,54,90,156,9,'#536569');
         const sky=g.createLinearGradient(0,55,0,208);
-        for(const [p,c] of [[0,'#233943'],[.32,'#708896'],[.6,'#354951'],[1,'#172733']])sky.addColorStop(p,c);
-        g.fillStyle=sky;g.fillRect(21,56,86,153);
-        g.fillStyle='#e4ffff22';g.beginPath();g.moveTo(21,56);g.lineTo(60,56);g.lineTo(105,196);g.lineTo(92,196);g.fill();
+        for(const [p,c] of [[0,'#13232b'],[.35,'#55717b'],[.69,'#334951'],[1,'#182a33']])sky.addColorStop(p,c);
+        pane(21,56,86,152,8,sky);g.save();g.clip();
+        // Opposite window, overhead rail, hanging straps and reflected canopy.
+        pane(26,89,69,66,6,'#1b2b32');pane(29,92,63,59,4,'#465e63');
+        g.fillStyle='#202f36';g.fillRect(69,92,3,59);g.fillRect(18,119,110,3);
+        g.fillStyle='#bdc9bb';g.fillRect(18,65,106,2);
+        for(const x of [42,89]){
+          g.strokeStyle='#d8daceb0';g.lineWidth=1.5;
+          g.beginPath();g.moveTo(x,67);g.lineTo(x,80);g.lineTo(x+5,88);g.lineTo(x-5,88);g.lineTo(x,80);g.stroke();
+        }
+        g.fillStyle='#c8ede93a';g.beginPath();g.moveTo(5,55);g.lineTo(49,55);g.lineTo(112,206);g.lineTo(86,206);g.fill();
+        g.fillStyle='#cae8ea4a';g.fillRect(20,104,90,4);g.fillRect(20,110,90,1);
+        g.restore();
         g.fillStyle='#f4f2e3';g.fillRect(30,161,68,34);g.fillStyle='#be4227';g.fillRect(30,161,68,13);
-        g.font='bold 10px '+FONT_ZH;g.fillStyle='#fff';g.fillText('ドアに注意',38,172);
+        g.font='bold 10px '+FONT_JP;g.fillStyle='#fff';g.fillText('ドアに注意',38,172);
         g.fillStyle='#3c4142';g.font='bold 8px Arial';g.fillText('CAUTION',46,186);
         g.fillStyle='#1f9a78';g.fillRect(0,227,128,39);g.fillStyle='#16614c';g.fillRect(0,266,128,6);
         for(const x of [3,120]){g.fillStyle='#f3b944';g.fillRect(x,6,4,363);}

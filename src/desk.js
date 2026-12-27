@@ -1,11 +1,15 @@
 let LY={}, resizeTimer=0;
-const panelCanvas=document.createElement('canvas'), panelPen=panelCanvas.getContext('2d');
+const panelCanvas=document.createElement('canvas'), panelPen=panelCanvas.getContext('2d',{willReadFrequently:true});
 function queueResize(){clearTimeout(resizeTimer);resizeTimer=setTimeout(resize,90);}
-function resize(){
+let lastSize;
+function resize(force=false){
   W=innerWidth; H=innerHeight; DPR=Math.min(devicePixelRatio,2);
   const css=getComputedStyle(document.documentElement), ios=k=>parseFloat(css.getPropertyValue('--'+k))||0;
   const port=W<H, yDash=Math.round(H*(port?.653:.606)), bottom=Math.max(6,ios('b')), ph=H-yDash-bottom,
     left=Math.max(10,ios('l')+5), right=W-Math.max(8,ios('r')+5), lvW=port?54:65;
+  const size=[W,H,DPR,left,right,bottom,ios('t')].join('/');
+  if(!force&&size===lastSize)return;
+  lastSize=size;
   LY={port,yTop:Math.max(ios('t'),port?15:10),yDash,bottom,ph,left,right,
     lever:{x:right-lvW,y:H*(port?.595:.34),w:lvW,h:H*(port?.405:.66)-bottom-3}};
   renderer.setSize(W,H); camera.aspect=W/H; camFov0=port?58:48;

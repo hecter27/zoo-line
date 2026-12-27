@@ -5,7 +5,13 @@ const SKY={ day:[[0,'#5d8ec8'],[0.25,'#8db4e0'],[0.40,'#94c4e2'],[0.47,'#d8e8ea'
             dusk:[[0,'#22427a'],[0.25,'#4d74ac'],[0.40,'#8ca6c8'],[0.465,'#ffb97b'],[0.50,'#ffc697'],[0.52,'#b8a080'],[1,'#5a4c3e']] };
 const hemiLight=scene.children.find(o=>o.isHemisphereLight);
 let SUN_BASE=3.4;
-function paintSky(m){ const c=skyTex.image.getContext('2d'), w=skyTex.image.width, h=skyTex.image.height, gr=c.createLinearGradient(0,0,0,h);
+let lastSky='';
+function paintSky(m){
+  if(m===lastSky)return;
+  lastSky=m;
+  const c=skyTex.image.getContext('2d'), w=2048, h=1024;
+  c.setTransform(skyTex.image.width/w,0,0,skyTex.image.height/h,0,0);
+  const gr=c.createLinearGradient(0,0,0,h);
   SKY[m].forEach(([o,col])=>gr.addColorStop(o,col)); c.fillStyle=gr; c.fillRect(0,0,w,h);
   let seed=77; const r=()=>((seed=seed*16807%2147483647)/2147483647);
   // cumulus: flat bases, soft tops, thinning toward the zenith
@@ -27,7 +33,7 @@ function paintSky(m){ const c=skyTex.image.getContext('2d'), w=skyTex.image.widt
   for(let k=0;k<10;k++){ const cy=h*(0.12+r()*0.18), cx=r()*w; c.fillStyle=`rgba(255,255,255,${m==='day'?0.10:0.08})`; c.beginPath(); c.ellipse(cx,cy,120+r()*260,5+r()*9,0,0,6.28); c.fill(); }
   horizon(c,w,h,m,r);
   skyTex.needsUpdate=true; }
-function setTOD(m){ TOD=m; paintSky(m);
+function setTOD(m){ TOD=m; paintSky(WX==='rain'&&m!=='night'?'rain':m);
   if(m==='day'){ sunDir.set(-0.38,0.70,-0.60).normalize(); sun.color.copy(C(0xfff6e8)); sun.intensity=2.7; hemiLight.color.copy(C(0xc8dcf0)); hemiLight.groundColor.copy(C(0x6a6050)); hemiLight.intensity=1.15;
     scene.fog.color.copy(C(0xd8e0e6)); scene.fog.near=55; scene.fog.far=Q_LOW?430:700; renderer.toneMappingExposure=.89; sunSpr.material.opacity=0.75; }
   else if(m==='dusk'){ sunDir.set(-.24,.18,-.92).normalize(); sun.color.copy(C(0xffd2a0)); sun.intensity=2.65; hemiLight.color.copy(C(0xb8cae2)); hemiLight.groundColor.copy(C(0x4a3a2a)); hemiLight.intensity=0.72;

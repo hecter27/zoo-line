@@ -193,8 +193,9 @@ const WALK=(()=>{
     ZOO.refreshStreet();previous=null;
     controller.focus({preventScroll:true});
   }
+  const dueToWalk=frameClock();
   function render(now){
-    if(lastFrame&&now-lastFrame<frameInterval-1)return;
+    if(!dueToWalk(now,lastFrame))return;
     const dt=lastFrame?clamp((now-lastFrame)/1000,0,.09):1/30;
     if(lastFrame&&now-lastFrame<500)tuneResolution(dt);
     lastFrame=now;
@@ -209,7 +210,7 @@ const WALK=(()=>{
       const f=Math.min(99,2*Math.atan(Math.tan(fov*Math.PI/360)*Math.max(1,width/camera.aspect))*180/Math.PI)/zoom;
       if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix();}
       camera.position.copy(origin);camera.lookAt(target);camera.rotateY(pan);camera.rotateX(pitch);
-      updatePools(pos);
+      updatePools(pos);phoneView.update();
       lifeTime+=dt;
       if(sample>=0){
         if(isCrew())INSPECT.pose(now);
