@@ -6,8 +6,8 @@ const FIN=(()=>{ let on=false, t=0, built=false, D=null, M=null, cast=[], conf=n
   function build(){ built=true;
     D=LP.build('shibaDriver'); scene.add(D); D.children[0].rotation.order='YXZ';
     // station master: same uniform, red cap band, a celebration flag in the right paw
-    M=LP.build('shibaDriver'); scene.add(M); { const G=M.userData.lp.G, band=new THREE.Mesh(new THREE.CylinderGeometry(0.127,0.127,0.026,14,1,true),new THREE.MeshStandardMaterial({color:0xc8282e,roughness:0.6,side:THREE.DoubleSide}));
-      band.position.set(0,.132,0); band.scale.set(1.3,.62,1.3); M.userData.lp.head.add(band); const arm=M.userData.lp.legs[2].g, k=1;
+    M=LP.build('shibaDriver'); scene.add(M); {
+      M.userData.lp.head.add(CREW.stationBand()); const arm=M.userData.lp.legs[2].g, k=1;
       const stick=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.5,6),new THREE.MeshStandardMaterial({color:0x8a6a40,roughness:0.7})); stick.position.set(0,-0.52,0.05); arm.add(stick);
       const ft=tex(256,170,(g,w,h)=>{ g.fillStyle='#fbf8f0'; g.fillRect(0,0,w,h); g.fillStyle='#c8282e'; g.beginPath(); g.arc(w/2,h/2,58,0,7); g.fill(); g.fillStyle='#fff'; g.font='bold 78px '+mincho; g.textAlign='center'; g.textBaseline='middle'; g.fillText('祝',w/2,h/2+4); });
       const flag=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.2),new THREE.MeshStandardMaterial({map:ft,side:THREE.DoubleSide,roughness:0.8})); flag.position.set(0,-0.67,0.05+0.15); flag.rotation.y=Math.PI/2; arm.add(flag); M.userData.flag=flag; }

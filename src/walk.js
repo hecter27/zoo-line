@@ -27,7 +27,7 @@ const WALK=(()=>{
         <select aria-label="${txt('選擇車站','駅を選ぶ')}">${STATIONS.map((q,i)=>'<option value="'+i+'">HH '+num(i)+'　'+q.name+'</option>').join('')}</select></label>
         <button data-act="next" aria-label="${txt('下一站','次の駅')}">›</button>
       </div>
-      <nav>${modes.map((t,i)=>'<button data-view="'+i+'">'+t+'</button>').join('')}</nav>
+      <nav>${[...modes,null].map((t,i)=>'<button data-view="'+i+'"'+(t?'':' hidden')+'>'+(t||'')+'</button>').join('')}</nav>
     </footer>
     <div class="note41">${txt('拖曳看四周，雙指縮放','ドラッグで見回す　ピンチでズーム')}</div>`;
   document.body.appendChild(root);
@@ -43,7 +43,9 @@ const WALK=(()=>{
     $('[data-act=in]').disabled=zoom>=2.6;
     $('[data-act=out]').disabled=zoom<=.85;
   }
-  function resetLens(){pan=0;pitch=0;zoomTo(1);pointers.clear();pinch=0;}
+  const isCrew=()=>sample>=0&&views[sample].tab===5;
+  const hint=$('.note41'),defaultHint=hint.textContent;
+  function resetLens(){INSPECT.turn();pan=0;pitch=0;zoomTo(1);pointers.clear();pinch=0;}
   // Each composition is in longitudinal, lateral and vertical metres.
   function look(s,x,y,to,X,Y,angle){
     anchor=s;P(s,x,y,origin);P(to,X,Y,target);fov=angle;
@@ -77,7 +79,7 @@ const WALK=(()=>{
   let sample=-1,unstage=null;
   function switchPanel(models){
     const list=models?INSPECT.tabs:modes;
-    tabs.forEach((el,i)=>el.textContent=list[i]);
+    tabs.forEach((el,i)=>{el.hidden=!list[i];el.textContent=list[i]||'';});
     toggle.setAttribute('aria-pressed',String(models));
     toggle.textContent=models?txt('回到車站','駅に戻る'):txt('近看模型','模型を見る');
     selector.innerHTML=models?views.map((v,i)=>'<option value="'+i+'">'+num(i)+'　'+v.title+'</option>').join(''):stationOptions;
@@ -96,6 +98,8 @@ const WALK=(()=>{
     sample=(i+views.length)%views.length;
     const v=views[sample];
     resetLens();
+    hint.textContent=isCrew()?txt('左右拖曳轉身，雙指縮放','左右にドラッグで回転　ピンチでズーム'):defaultHint;
+    if(isCrew())showHint();
     // Keep other traffic out of the foreground while the lens is stationary.
     unstage=v.stage({look,tree});
     for(const o of fleet)if(o!==v.vehicle){o.s=anchor+420;o.cur=0;}
@@ -111,7 +115,7 @@ const WALK=(()=>{
   function leaveLens(){
     if(sample<0)return;
     if(unstage)unstage();
-    sample=-1;unstage=null;switchPanel(false);
+    sample=-1;unstage=null;hint.textContent=defaultHint;switchPanel(false);
   }
   function point(i,m){
     station=(i+STATIONS.length)%STATIONS.length;mode=m;resetLens();
@@ -169,8 +173,11 @@ const WALK=(()=>{
     if(times.includes(hour)&&hour!==TOD)setTOD(hour);
     if(lens>=0)inspect(lens);else point(i,m);
     $('[data-act=close]').focus({preventScroll:true});
-    $('.note41').hidden=false;
-    cue=setTimeout(()=>$('.note41').hidden=true,2600);
+    if(!isCrew())showHint();
+  }
+  function showHint(){
+    clearTimeout(cue);hint.hidden=false;
+    cue=setTimeout(()=>hint.hidden=true,2600);
   }
   function close(){
     if(!active)return;
@@ -196,12 +203,16 @@ const WALK=(()=>{
       // Render around the chosen location. Restore the service position
       // even on an interrupted frame or a WebGL context loss.
       pos=anchor;leg=base;
-      const f=Math.min(99,2*Math.atan(Math.tan(fov*Math.PI/360)*Math.max(1,1.88/camera.aspect))*180/Math.PI)/zoom;
+      // A jacket and cap are much narrower than a railcar. Keep their
+      // individual framings distinct when the phone is held upright.
+      const width=isCrew()?.77:1.88;
+      const f=Math.min(99,2*Math.atan(Math.tan(fov*Math.PI/360)*Math.max(1,width/camera.aspect))*180/Math.PI)/zoom;
       if(camera.fov!==f){camera.fov=f;camera.updateProjectionMatrix();}
       camera.position.copy(origin);camera.lookAt(target);camera.rotateY(pan);camera.rotateX(pitch);
       updatePools(pos);
       lifeTime+=dt;
       if(sample>=0){
+        if(isCrew())INSPECT.pose(now);
         if(lifeTime>=1){updateTraffic(0,pos);lifeTime=0;}
         else if(lifeTime>=.068&&views[sample].vehicle){
           // Keep the riders blinking even with the wheels at rest.
@@ -248,7 +259,9 @@ const WALK=(()=>{
     if(pointers.size===2){const d=span();if(pinch>8)zoomTo(zoom*d/pinch);pinch=d;}
     else if(pointers.size===1){
       const r=2*Math.tan(camera.fov*Math.PI/360)/H;
-      pan=clamp(pan+dx*r,-1.21,1.21);pitch=clamp(pitch+dy*r,-.52,.66);
+      if(isCrew())INSPECT.turn(dx*2*Math.PI/Math.min(W,H));
+      else pan=clamp(pan+dx*r,-1.21,1.21);
+      pitch=clamp(pitch+dy*r,-.52,.66);
     }
   };
   lens.onlostpointercapture=lens.onpointercancel=lens.onpointerup=e=>pointers.delete(e.pointerId);

@@ -1,7 +1,7 @@
 :root{color-scheme:dark;--gold:#ffcc78;--mint:#72ecc1;--base:#091d25;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
 #intro,#lb,#how{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #intro{background:var(--base);padding:0;display:flex;isolation:isolate;font-family:"Hiragino Kaku Gothic ProN","Noto Sans CJK JP",sans-serif;color:#fff}
-#intro .cover{position:absolute;inset:0 0 auto;height:max(46%,328px);z-index:-1;background:linear-gradient(0deg,var(--base),#091d2599 22%,transparent 55%),url('../assets/coast.webp') 48% top/cover}
+#intro .cover{position:absolute;inset:0 0 auto;height:min(max(44%,328px),86vw);z-index:-1;background:linear-gradient(0deg,var(--base),#091d2599 22%,transparent 55%),url('../assets/shore-crew.webp') 48% top/cover}
 #intro .brand,#intro .settings{width:100%;max-width:610px;box-sizing:border-box;padding:0 clamp(18px,6vw,38px);margin:0 auto}
 #intro .brand{margin-top:auto;padding-top:max(200px,27vh);text-shadow:0 2px 12px #0515147d}
 #intro .tag{font:700 11px Arial;letter-spacing:3px;color:#fff}
@@ -38,7 +38,7 @@
 #how .foot{margin-bottom:max(var(--b),20px)}
 @media(orientation:landscape){
  #intro{display:grid;grid-template-columns:57% 43%;align-items:stretch;align-content:stretch;column-gap:0}
- #intro .cover{height:100%;width:60%;background:linear-gradient(0deg,#04161efc,#071b24ad 31%,transparent 59%),url('../assets/coast.webp') 47% top/cover}
+ #intro .cover{height:min(100%,51vw);width:60%;background:linear-gradient(0deg,#091d25,#071b24ad 31%,transparent 59%),url('../assets/shore-crew.webp') 47% top/cover}
  #intro .brand{grid-column:1;grid-row:1;align-self:end;margin:0 auto;padding:max(115px,43vh) 30px max(10px,var(--b)) max(30px,calc(var(--l) + 10px))}
  #intro h1{font-size:clamp(38px,min(7vw,13vh),86px)}
  #intro .sub{font-size:clamp(12px,1.5vw,20px)}
@@ -54,6 +54,9 @@
  #intro .b{padding:6px 12px}
  #intro .opt{padding:4px 0}
  #intro .warn{font-size:8.5px}
+}
+@media(orientation:landscape) and (max-height:490px){
+ #intro .tag{position:absolute;top:max(12px,var(--t));left:max(20px,calc(var(--l) + 10px));background:#061c28ba;padding:4px 10px 4px 4px;border-radius:7px}
 }
 @media(orientation:landscape) and (max-height:410px){
  #intro .prepare{display:none}#intro .settings{gap:6px}

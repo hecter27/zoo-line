@@ -2,7 +2,7 @@
 const SURFACES=(()=>{
   const loader=new THREE.TextureLoader(),tex={};
   for(const key of ['coats','fauna','portraits','neighbours','visitors','market','interiors','streets','shopfronts','plaza','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
-    const t=loader.load('assets/detail/'+key+'.webp?v=4.3');
+    const t=loader.load('assets/detail/'+key+'.webp?v=4.4');
     t.encoding=THREE.sRGBEncoding;
     const atlas=['coats','fauna','portraits','neighbours','visitors','market','interiors','streets','shopfronts','plaza'].includes(key);
     if(!atlas)t.wrapS=t.wrapT=THREE.RepeatWrapping;
@@ -303,7 +303,9 @@ const WILD=(()=>{
           z-=.5*(excess+Math.sqrt(excess*excess+.0007));
         }
       }
-      return {x,y,z,px,py,dy,dx,front,lid,nose};
+      // Compress the top coat under the crew cap, leaving the brow untouched.
+      const fit=hero&&kind==='shiba'?smooth((y-.41)/.32):0;
+      return {x:x*(1-.31*fit),y:y*(1-.24*fit),z:z*(1-.18*fit),px,py,dy,dx,front,lid,nose};
     }
     const noseT=Math.acos(1-2*noseLine)/Math.PI;
     if(canid)noseDepth=point(.5,noseT).z;
@@ -345,13 +347,15 @@ const WILD=(()=>{
       if(tile===17||tile===15)continue;
       const floppy=kind==='dog',long=kind==='rabbit'||kind==='kangaroo',cat=kind==='cat';
       const round=(tile>=6&&tile<=9)||tile===16||tile>=20, deer=kind==='deer'||tile===13||tile===29;
-      const [length,root,splay,width,base,back]=pinnae[kind],len=hero?.84:length;
+      const capped=hero&&kind==='shiba';
+      const [len,root,splay,width,base,back]=capped?[.84,.72,.262,.229,.347,-.096]:pinnae[kind];
       grid(hero?22:13,hero?18:11,(u,t)=>{
         const a=u*Math.PI*2,xx=Math.sin(a),front=Math.cos(a);
         const petal=Math.pow(Math.max(0,Math.sin(Math.PI*t)),deer?.76:.54);
-        const r=width*(round||narrow||long?petal:floppy?.392+.68*petal:(1-t)**.66*(.82+.29*petal));
+        const r=width*(capped?(.74+.46*petal)*Math.pow(1-t,.57):round||narrow||long?petal:floppy?.392+.68*petal:(1-t)**.66*(.82+.29*petal));
         const outward=tile===29?1.38:tile===27?.51:deer?.89:long?.231:.085;
-        const x=side*(root+t*splay+(floppy?.078*petal:0))+r*xx*Math.cos(outward);
+        const flare=capped?.08*smooth((t-.05)/.32)-.12*(1-smooth(t/.19)):0;
+        const x=side*(root+t*splay+flare+(floppy?.078*petal:0))+r*xx*Math.cos(outward);
         const y=base+t*len*(floppy?-1:1)-side*r*xx*Math.sin(outward);
         const z=back+(floppy?.189:0)+.168*petal-.158*t+front*r*.72-.128*Math.max(0,front)**3*petal;
         const inner=smooth((front-.42)*3)*smooth(t*6)*smooth((1-t)*7);
@@ -372,12 +376,13 @@ const WILD=(()=>{
         const row=1+Math.floor(unit()*(ny-2)),side=k===1?1:-1;
         const col=unit()<.5?1+Math.floor(unit()*2):nx-1-Math.floor(unit()*2);
         const off=base+k*(nx+1)*(ny+1)+row*(nx+1)+col;
-        const n=P.length/3,l=.026+unit()*.084,dx=(col>nx*.5?1:-1)*l;
-        const r=unit(),x=P[3*off]+r*(P[3*off+3]-P[3*off]),y=P[3*off+1],z=P[3*off+2]+r*(P[3*off+5]-P[3*off+2]);
+        const n=P.length/3,l=hero?.016+unit()*.046:.026+unit()*.084,dx=(col>nx*.5?1:-1)*l;
+        const offset=hero?.034*unit():0;
+        const r=unit(),x=P[3*off]+r*(P[3*off+3]-P[3*off]),y=P[3*off+1]+offset,z=P[3*off+2]+r*(P[3*off+5]-P[3*off+2]);
         const c=c1.clone().lerp(c2,kind==='panda'?0:.21+.48*unit());
         if(kind==='panda')c.copy(C(0x242122));
         for(let b=0;b<3;b++){
-          v(x+(b===2?dx:0),y+(b===1?.017:b===2?l*.71:0),z+.006+(b===2?.028:0),0,0,c,0);
+          v(x+(b===2?dx:0),y+(b===1?(hero?.007:.017):b===2?l*.71:0),z+.006+(b===2?(hero?.016:.028):0),0,0,c,0);
           ears[ears.length-3]+=ears[3*off]-P[3*off];ears[ears.length-1]+=ears[3*off+2]-P[3*off+2];
         }
         I.push(n,n+1,n+2);

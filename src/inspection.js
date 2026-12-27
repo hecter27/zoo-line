@@ -1,7 +1,7 @@
 // Close-up lenses share the service meshes, liveries and lighting. WALK
 // calls these only from the title screen and owns the traffic snapshot.
 const INSPECT=(()=>{
-  const tabs=zh?['列車','汽車','機車','路樹','植栽']:['電車','車','バイク','街路樹','植栽'];
+  const tabs=zh?['列車','汽車','機車','路樹','植栽','乘務']:['電車','車','バイク','街路樹','植栽','乗務'];
   const views=[];
   const item=(tab,id,title,stage,vehicle)=>views.push({tab,id,title,stage,vehicle});
   function rail(id,title,set,dir,head,x,eye){
@@ -51,5 +51,38 @@ const INSPECT=(()=>{
   item(4,'shrine',txt('杜坂參道','杜坂の参道'),({look})=>look(10840,21,2.6,10857,35,4.4,41));
   item(4,'azaleas',txt('杜鵑花叢','ツツジの植え込み'),({look})=>look(10843,33.31,1.25,10844.79,35.7,.711,38));
   item(4,'fern',txt('蕨類與觀賞草','シダとススキ'),({look})=>look(10844.1,34.09,.751,10845.26,35.52,.427,45));
-  return {tabs,views};
+  // The same live mesh as the opening, on an independent turntable.
+  // Never reparent the acting guard or advance the departure sequence.
+  let crew,rotation=0;
+  function portrait(id,title,height,fov){
+    item(5,id,title,({look})=>{
+      if(!crew){
+        crew=LP.build('shibaDriver');
+        const q=crew.userData.lp;
+        CREW.timepiece(q.legs[2].g.getObjectByName('elbow'),clockTex);
+        for(const i of [2,3]){
+          q.legs[i].g.rotation.z=i===2?.094:-.094;
+          CREW.bind(q.legs[i].g).bend(-.22);
+        }
+      }
+      rotation=0;
+      const s=-152,x=-3.15;
+      P(s,x,PLAT_Y,crew.position);scene.add(crew);
+      look(s+1.42,x-.58,PLAT_Y+height+.055,s,x,PLAT_Y+height,fov);
+      const restore=ZOO.clearBackdrop();
+      return ()=>{scene.remove(crew);restore();};
+    });
+  }
+  portrait('shiba',txt('柴犬車掌','柴犬の車掌'),1.13,43);
+  portrait('cap',txt('制帽與耳朵','制帽と耳'),1.321,28);
+  portrait('uniform',txt('環海線制服','環海線の制服'),.886,38);
+  function turn(delta){rotation=delta===undefined?0:rotation+delta;}
+  function pose(now){
+    crew.rotation.y=Math.PI+.18+rotation;
+    const q=crew.userData.lp;
+    q.head.rotation.y=.06+.08*Math.sin(now*.00105);
+    q.head.rotation.x=.024*Math.sin(now*.00176);
+    WILD.express(q,now,false);
+  }
+  return {tabs,views,turn,pose};
 })();

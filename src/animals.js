@@ -412,71 +412,8 @@ SP.stego=K=>{
     K.eye(sd*.117,.669,1.584,.023);
   }
 };
-// ── the driver: a shiba standing on its hind legs in a JR-style uniform ──
-// Tailored uniform and a separately posed head. Dimensions are in model metres.
-SP.shibaDriver=K=>{
-  const russet='#b96126', cream='#f6dfb8', navy='#182740', pitch='#101922', gold='#e1b459';
-  K.biped=true;
-  K.body([[0,.4,.12,.094],[0,.49,.145,.102],[0,.66,.137,.11],[0,.82,.166,.115],[0,.904,.175,.092],[0,.95,.085,.075]],navy,null,14,.006);
-  const ell=(k,c,x,y,z,a,b,d,rz=0)=>{
-    const obj=k.blob(c,1,x,y,z,a,b,d);obj.rotation.z=rz;return obj;
-  };
-  ell(K,'#f2f4f3',0,.87,.101,.081,.085,.019);
-  K.body([[.126,.9,.028,.01],[.138,.864,.016,.009],[.133,.762,.026,.009],[.123,.735,.002,.004]],'#15545a',null,8,0);
-  for(const side of [-1,1]){
-    ell(K,'#2b3e58',.077*side,.81,.107,.039,.137,.016,-side*.48);
-    ell(K,'#0c152a',.127*side,.915,.032,.061,.012,.052,-side*.2);
-    for(let i=0;i<3;i++)ell(K,gold,(.129+i*.012)*side,.926-i*.0025,.038,.004,.005,.046,-side*.2);
-    ell(K,gold,.088*side,.934,.04,.009,.006,.009);
-    ell(K,'#f3f1d9',.041*side,.886,.12,.021,.051,.006,-side*.51);
-    ell(K,'#0e1d2b',.088*side,.632,.086,.051,.018,.006,-side*.095);
-    ell(K,'#253754',.088*side,.64,.091,.05,.014,.006,-side*.095);
-    ell(K,gold,.087*side,.636,.098,.005,.005,.004);
-    K.leg(side*.072,[[0,.46,.066],[0,.31,.059],[.008,.233,.05],[.002,.067,.047],[.02,.041,.052],[.098,.034,.047]],navy,(p,n,b)=>p.y<.072?col(pitch):b,10);
-  }
-  for(let y=.535;y<.77;y+=.066)ell(K,gold,0,y,.112,.012,.012,.007);
-  ell(K,gold,-.106,.776,.106,.041,.012,.005);
-  ell(K,'#274153',-.106,.776,.109,.036,.009,.004);
-  ell(K,gold,0,.78,.147,.022,.003,.003);
-  for(const sd of [1,-1]){
-    const sleeve=K.leg(sd*.173,[[0,.89,.056],[.01,.8,.05],[.025,.71,.045],[.038,.615,.039],[.044,.597,.039],[.05,.585,.037],[.057,.544,.042],[.07,.51,.03]],navy,(c,n,b)=>c.y<.585?col('#ffffff'):c.y<.617&&c.y>.596?col(gold):b,10);
-    const lKit=kit(sleeve.parent);
-    ell(lKit,'#fffbef',0,-.35,.07,.039,.056,.046);
-    ell(lKit,'#fffbef',-sd*.03,-.34,.092,.018,.034,.022);
-  }
-  // A peaked wool service cap, brass braid and radial enamel badge.
-  const face=new THREE.Group();face.position.set(0,1.096,.018);
-  K.head=face;face.userData.detail=true;
-  const H=kit(face);
-  const band=(y,r1,r2,h,c)=>{
-    const o=H.cone(c,1,1,0,y,0);
-    o.geometry.dispose();o.geometry=new THREE.CylinderGeometry(r1,r2,h,48);o.scale.z=.96;
-  };
-  band(.115,.151,.146,.046,'#111624');band(.144,.176,.15,.026,navy);
-  band(.166,.181,.176,.021,'#192035');band(.183,.162,.181,.016,'#1e2639');
-  band(.192,.148,.163,.003,'#485164');
-  band(.098,.149,.149,.004,'#443825');
-  for(const d of [-1,1])band(.121+d*.003,.153,.153,.004,d===1?'#c58e41':'#ffcd76');
-  ell(H,pitch,0,.094,.115,.146,.009,.101).rotation.x=.095;
-  ell(H,'#3e3022',0,.157,.172,.025,.025,.007);
-  ell(H,gold,0,.157,.177,.0225,.0225,.006);
-  for(let i=0;i<12;i++){
-    const t=i*Math.PI/6;
-    ell(H,'#a86520',.012*Math.sin(t),.157+.012*Math.cos(t),.182,.0011,.0076,.001,-t);
-  }
-  ell(H,'#f4c76e',0,.157,.184,.006,.006,.0018);
-  for(const sd of [-1,1]){
-    ell(H,gold,.134*sd,.118,.073,.009,.009,.006);
-    // Tapered whiskers sit above the muzzle, visible in profile.
-    for(let j=0;j<4;j++){
-      const curve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(.051*sd,-.062+j*.004,.211-j*.002),new THREE.Vector3(.108*sd,-.064+j*.007,.201),new THREE.Vector3((.134+j*.004)*sd,-.095+j*.017,.175));
-      const w=H.cone(j%2?'#d7bb91':'#9a684a',1,1,0,0,0);w.geometry.dispose();w.geometry=new THREE.TubeGeometry(curve,6,.00051,3,false);
-    }
-  }
-  bakeTo(face);
-  const skull=WILD.head('shiba',true);skull.scale.set(.184,.184,.181);face.add(skull);
-  ell(K,cream,0,.95,.02,.109,.07,.093);
-};
+// The driver and conductor share the same uniform and walking rig.
+SP.shibaDriver=CREW.dress;
 
 // The neck ends inside the cranium so a small head turn keeps a continuous
 // silhouette in profile. Companions use the same gait rig as the large animals.
@@ -856,7 +793,7 @@ function build(kind,opt={}){
       if(!opt.distant)K.body=(pts,base,paint,n,jitter)=>draw(
         pts.length>4&&pts.every(a=>a.length===4)&&!paint?curvedSpine(pts):pts,
         base,paint,Math.max(n||0,18),jitter??.007);
-      SP[kind](K);
+      SP[kind](K,source);
     }
     else if(headSizes[kind])wildlifeBody(kind,K);
     else {source.userData.softPaws=true;companion(kind,K);}
@@ -1115,6 +1052,13 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
       a.o.visible=true;WILD.express(a.expression,now,false);
     }
   }
-  return {posePlat,poseStreet,poseDrivers,refreshStreet(){tS=0;}}; })();
+  function clearBackdrop(){
+    // No platform crowd behind the crew portrait. Keep the correct
+    // visibility for passengers who have already boarded.
+    const visible=[BLOB,...plat.map(a=>a.o)].filter(o=>o.visible);
+    visible.forEach(o=>o.visible=false);
+    return ()=>visible.forEach(o=>o.visible=true);
+  }
+  return {posePlat,poseStreet,poseDrivers,clearBackdrop,refreshStreet(){tS=0;}}; })();
 { const dp=drawPeople; drawPeople=function(dt){ dp(dt); ZOO.posePlat(dt||0.016); };
   const ut=updateTraffic; updateTraffic=function(dt,p){ ut(dt,p); ZOO.poseStreet(dt||0.016); ZOO.poseDrivers(); }; }

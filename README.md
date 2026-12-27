@@ -1,8 +1,8 @@
-# ZOO LINE V4.3 ｜ 環海線動物列車
+# ZOO LINE V4.4 ｜ 環海線動物列車
 
-[開始駕駛](https://hecter27.github.io/zoo-line/?v=4.3)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=4.3)　[省電模式](https://hecter27.github.io/zoo-line/?q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?stats=1)
+[開始駕駛](https://hecter27.github.io/zoo-line/?v=4.4)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=4.4)　[省電模式](https://hecter27.github.io/zoo-line/?q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?stats=1)
 
-環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V4.3。主選單可切換繁體中文和日文，車內廣播保留日語。
+環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V4.4。主選單可切換繁體中文和日文，車內廣播保留日語。
 
 ## 駕駛
 
@@ -22,9 +22,18 @@
 
 全線完成可取得乘務證書。正式網站保留原有排行榜，按「登錄成績」才送出此次成績。無法連線時仍保留本機紀錄。
 
+## V4.4　柴犬車掌與環海線制服
+
+[柴犬車掌](https://hecter27.github.io/zoo-line/?v=4.4&inspect=shiba)　[制帽與耳朵](https://hecter27.github.io/zoo-line/?v=4.4&inspect=cap)　[制服特寫](https://hecter27.github.io/zoo-line/?v=4.4&inspect=uniform)　[開場畫面](https://hecter27.github.io/zoo-line/gallery/?v=4.4#v44)
+
+- 在「沿線散策」選「近看模型」和「乘務」。左右拖曳可讓柴犬轉身，上下拖曳可移動視線。雙指縮放或點加減鍵看細節，點倍率回到原來的角度與大小。
+- 主選單讓出更多空間給電車、沿海小鎮和海岸線。柴犬換上深藍制服、斜紋領帶和環海線翼輪胸章。帽冠收窄，兩耳各自在帽側擺動。
+- 開場的車掌會看錶並指差確認。制服從肩膀到袖口連成一體，手肘彎曲時布料一起變形。終點站的運転士、站長和乘務證書照片也使用新制服，站長保留紅帽帶。
+- 「車掌」（しゃしょう）負責車門、廣播和旅客引導，「運転士」（うんてんし）負責駕駛。環海線採兩人分工，帽章和胸章為本線原創設計。可參閱 [JR 西日本職種介紹](https://www.westjr.co.jp/company/recruit/fresh/field/#linkToProfessional)。
+
 ## V4.3　街上車輛與乘降動畫
 
-[四門轎車](https://hecter27.github.io/zoo-line/?v=4.3&inspect=sedan)　[跨界休旅車](https://hecter27.github.io/zoo-line/?v=4.3&inspect=cross)　[街車與騎士](https://hecter27.github.io/zoo-line/?v=4.3&inspect=roadster)　[九站月台畫面](https://hecter27.github.io/zoo-line/gallery/?v=4.3#stops43)
+[四門轎車](https://hecter27.github.io/zoo-line/?v=4.4&inspect=sedan)　[跨界休旅車](https://hecter27.github.io/zoo-line/?v=4.4&inspect=cross)　[街車與騎士](https://hecter27.github.io/zoo-line/?v=4.4&inspect=roadster)　[九站月台畫面](https://hecter27.github.io/zoo-line/gallery/?v=4.4#stops43)
 
 - 開新行程及「再開一局」會播放柴犬車掌的出發確認。每站停妥後，先回放進站過程，再跟著不同的動物乘客上下車。從汐見到燈野，九站各有自己的拍攝位置、移動方向與乘客組合。
 - 只有右下角的按鈕能跳過動畫。按「跳過回放」會直接看到開門和乘降。按「跳過」才結束當段動畫，門口若仍有乘客，關門程序會等他們通過。
@@ -33,9 +42,9 @@
 
 ## V4.2　近看模型
 
-[楓樹](https://hecter27.github.io/zoo-line/?v=4.3&inspect=maple)　[杜坂花圃](https://hecter27.github.io/zoo-line/?v=4.3&inspect=azaleas)　[跨界休旅車](https://hecter27.github.io/zoo-line/?v=4.3&inspect=cross)　[街車](https://hecter27.github.io/zoo-line/?v=4.3&inspect=roadster)　[集電弓](https://hecter27.github.io/zoo-line/?v=4.3&inspect=roof)　[夜間對向車](https://hecter27.github.io/zoo-line/?v=4.3&inspect=local&light=night)
+[楓樹](https://hecter27.github.io/zoo-line/?v=4.4&inspect=maple)　[杜坂花圃](https://hecter27.github.io/zoo-line/?v=4.4&inspect=azaleas)　[跨界休旅車](https://hecter27.github.io/zoo-line/?v=4.4&inspect=cross)　[街車](https://hecter27.github.io/zoo-line/?v=4.4&inspect=roadster)　[集電弓](https://hecter27.github.io/zoo-line/?v=4.4&inspect=roof)　[夜間對向車](https://hecter27.github.io/zoo-line/?v=4.4&inspect=local&light=night)
 
-在主選單選「沿線散策」，再按上方的「近看模型」。底部有 5 個分類、25 個視角，點名稱可開啟清單，左右箭頭切換上一個或下一個。拖曳可轉頭，雙指或加減鍵可縮放，右上角切換白天、黃昏和夜晚。「回到車站」會回到原來的散策地點，「返回」則回主選單。近看時會固定展示車輛的位置，方便檢視細節，不會推進班次或覆蓋存檔。
+在主選單選「沿線散策」，再按上方的「近看模型」。底部有 6 個分類、28 個視角，點名稱可開啟清單，左右箭頭切換上一個或下一個。拖曳可轉頭，雙指或加減鍵可縮放，右上角切換白天、黃昏和夜晚。「回到車站」會回到原來的散策地點，「返回」則回主選單。近看時會固定展示車輛的位置，方便檢視細節，不會推進班次或覆蓋存檔。
 
 - 櫸樹、樟樹、楓樹、銀杏和樺樹分別使用不同分枝與葉形。近處的葉片各有朝向和折面，遠處按枝條合併顯示。杜坂參道、民宅與月台可看到杜鵑、竹葉、蕨類與觀賞草。
 - 道路上有轎車、輕型車、跨界休旅車、計程車、廂型車與小貨車。三種機車有各自的輪徑、前叉、車燈和騎乘姿勢，車輪按行駛距離轉動。
@@ -44,7 +53,7 @@
 
 ## V4.1　沿線散策、站前商店與公車
 
-[霧港站前](https://hecter27.github.io/zoo-line/?v=4.3&tour=3)　[燈野灯台](https://hecter27.github.io/zoo-line/?v=4.3&tour=10&view=3)　[湯ノ花公車站](https://hecter27.github.io/zoo-line/?v=4.3&tour=8&view=4)　[本版遊戲截圖](https://hecter27.github.io/zoo-line/gallery/#v41)
+[霧港站前](https://hecter27.github.io/zoo-line/?v=4.4&tour=3)　[燈野灯台](https://hecter27.github.io/zoo-line/?v=4.4&tour=10&view=3)　[湯ノ花公車站](https://hecter27.github.io/zoo-line/?v=4.4&tour=8&view=4)　[本版遊戲截圖](https://hecter27.github.io/zoo-line/gallery/#v41)
 
 在主選單點「沿線散策」，再點下方站名選站。每站可切換站前商店、街口、共享車、沿線風景和公車站。拖曳可轉頭，雙指或滑鼠滾輪可縮放，點倍率回正，右上角可換白天、黃昏和夜晚。散策期間不計分，返回選單會還原原來的時段，保留既有的續駛存檔。
 
