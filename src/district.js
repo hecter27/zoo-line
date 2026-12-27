@@ -1,6 +1,6 @@
 // Four street elevations share one texture. Mask only glazed areas for dusk.
 // Texture coordinates are in bottom-left WebGL space, canvas starts at the top.
-(()=>{
+const SHOP_GARDEN=(()=>{
   const lights=ctex(512,512,(g,w,h)=>{
     g.fillStyle='#000';g.fillRect(0,0,w,h);
     function windowPane(x,y,w,h,n,colour){
@@ -122,43 +122,158 @@
   }
   // Subdivide long shop rows into proper storefronts. Coordinates of each
   // storefront are in the parent building's frame, including on curves.
-  const groups=[[],[],[],[]],cloth=[0xd9cab0,0x262d47,0x678ba3,0x80333a];
+  const groups=Array.from({length:8},()=>[]),cloth=[0xd9cab0,0x262d47,0x678ba3,0x80333a,0x344f71,0x54604b,0x4e342c,0x2f6749];
   for(const b of shops){
     const count=Math.max(1,Math.round(b.dd/4.9)),span=b.dd/count;
-    const type=Math.floor(b.c*4);
+    const type=Math.floor(b.c*groups.length);
     for(let j=0;j<count;j++){
-      const k=(type+j)%4,d=span*.971,z=(j-(count-1)/2)*span;
+      const k=(type+j)%groups.length,d=span*.971,z=(j-(count-1)/2)*span;
       groups[k].push({b,z,d});
       part(b,.27,1.78,z-d*.506,.24,3.55,.106,0x372d26);
       part(b,.72,.095,z,1.05,.19,d,0x888278);
-      part(b,.86,3.027,z,1.248,.083,d-.043,cloth[k],.18);
-      part(b,1.433,2.838,z,.071,.206,d-.034,cloth[k]);
+      const awning=[3.027,3.027,3.027,3.027,2.48,2.569,2.658,2.874][k];
+      part(b,.86,awning,z,1.248,.083,d-.043,cloth[k],.18);
+      part(b,1.433,awning-.189,z,.071,.206,d-.034,cloth[k]);
       for(const side of [-1,1]){
         const l=z+side*(d*.5-.11);
-        part(b,.64,2.89,l,.87,.044,.048,0x312d2b,-.382);
+        part(b,.64,awning-.137,l,.87,.044,.048,0x312d2b,-.382);
       }
       if(k===1){
         part(b,1.045,2.56,z+d*.365,.048,.707,.046,0x332a24);
         part(b,1.045,2.256,z+d*.365,.216,.343,.202,0xc63d27,0,foliage);
       }
-      if(j===0){
+      if(j===0&&k<4){
         part(b,1.102,.322,z-d*.407,.47,.592,.544,0x87543d);
         part(b,1.102,.815,z-d*.407,.377,.437,.348,0x486037,0,foliage);
         part(b,1.117,1.15,z-d*.395,.228,.26,.284,0x637f3e,0,foliage);
       }
     }
   }
+  // Small objects disappear before the building. Keep them in three
+  // instanced streams, independent of shop count and time of day.
+  const fine=[],goods=[],rims=[],flowers=[],fronds=[];
+  for(let k=0;k<groups.length;k++)for(const {b,z,d} of groups[k]){
+    const boxAt=(x,y,f,w,h,l,c,t=0)=>part(b,x,y,z+f*b.side,w,h,l,c,t,fine);
+    const round=(x,y,f,w,h,l,c)=>part(b,x,y,z+f*b.side,w,h,l,c,0,goods);
+    const rail=0x473a30,elm=0xa87146,cream=0xffeed2;
+    // Rainwater leader, wall brackets and a threshold with a rubber lip.
+    boxAt(.953,1.82,.471*d,.07,3.39,.071,0x726e64);
+    for(const y of [.41,2.44])boxAt(.953,y,.471*d,.107,.05,.108,rail);
+    boxAt(1.121,.197,0,.226,.019,1.19,0x373330);
+    if(k===7||k===4){
+      const fish=k===4;
+      if(!fish)for(let i=-3;i<=3;i++){
+        boxAt(.865,2.889,i*d/7,1.249,.087,d/14,cream,.18);
+        boxAt(1.44,2.685,i*d/7,.073,.207,d/14,cream);
+      }
+      for(const side of [-1,1]){
+        const at=side*.346*d,color=fish?(side>0?0x39618a:0xe2ddcc):elm,w=d*.236;
+        boxAt(1.212,.397,at,.628,.56,w,color);
+        for(let i=0;i<4;i++)boxAt(1.537,.243+.115*i,at,.03,.015,w*.964,fish?0x9faeb4:rail);
+        boxAt(1.233,.683,at,.628,.037,w,0x3e3324);
+        boxAt(1.558,.706,at,.047,.133,w,color);
+        for(const n of [-1,1])boxAt(1.224,.725,at+n*w*.48,.672,.126,.036,color);
+        if(fish){
+          for(let j=-2;j<=2;j++){
+            round(1.242,.761,at+j*w*.174,.242,.054,.068,j%2?0x849ea3:0xa7b3be);
+            round(1.416,.773,at+j*w*.174,.053,.049,.057,0x495758);
+          }
+        }else{
+          for(let j=0;j<3;j++)for(let i=0;i<5;i++)round(1.018+j*.193,.794-.012*j,
+            at+(i-2)*w*.18+.012*(j%2),.105,.116+(side>0?.074:0),w*.096,
+            (side>0?[0x779535,0xa8bd53,0x456f38]:[0xf3a121,0xfcc147,0xe3801b])[(i+j*2)%3]);
+        }
+        boxAt(1.55,.789,at+.14,.032,.095,.174,cream,-.23);
+      }
+    }else if(k===5){
+      for(const side of [-1,1])for(let j=-1;j<2;j++){
+        const f=side*d*(.335+.081*j),y=.64-.138*j,x=1.14+.14*j;
+        boxAt(x,y*.5+.086,f,.32,y-.162,.317,j===1?0xa36442:0x817257);
+        for(const ry of [.19,.246,y-.067])boxAt(x,ry,f,.33,.017,.335,0x6b5236);
+        boxAt(x,y,f,.374,.066,.363,0xaa9067);
+        for(let i=0;i<6;i++){
+          const a=i*2.39,h=y+.225+.112*Math.sin(5*i+j);
+          const u=x+.139*Math.cos(a),l=f+.144*Math.sin(a);
+          part(b,u,h,z+l*b.side,.081,.227,.091,0x496532,.39*Math.cos(a),fronds);
+          part(b,u,h+.179,z+l*b.side,.102,.091,.112,
+            [0xf0c5c3,0xcb5481,0xf4bd42,0xffebe0][(i+1+j)%4],0,flowers);
+        }
+      }
+    }else if(k===6){
+      boxAt(1.04,2.574,0,.072,.067,d*.716,elm);
+      for(let i=-2;i<=2;i++){
+        const f=i*d*.126;
+        boxAt(1.044,2.331,f,.037,.451,d*.119,0x262743,.055*i);
+        boxAt(1.073,2.144,f,.018,.014,d*.11,0xbca887);
+      }
+      for(const side of [-1,1]){
+        const f=side*d*.383;
+        part(b,1.31,2.193,z+f,.186,.339,.186,0xc63d27,0,foliage);
+        boxAt(1.31,2.656,f,.018,.32,.021,rail);
+        for(const y of [1.878,2.496])boxAt(1.31,y,f,.189,.06,.191,rail);
+      }
+    }
+    if((k===0||k===2||k===3)&&z<-.5*d){
+      // A step-through bicycle parked parallel to the shop, with a
+      // slanted fork, mudguards, saddle, carrier and a wire basket.
+      const x=1.887,tone=k===0?0x347167:0x9e4030;
+      const bar=(u,v,p,q,r,c)=>{
+        part(b,x,(v+q)/2,z+(u+p)/2,r,Math.hypot(q-v,p-u),r,c,0,fine);
+        fine[fine.length-1][10]=Math.atan2(p-u,q-v);
+      };
+      for(const f of [-.522,.522]){
+        for(const [r,c] of [[.294,0x252427],[.266,0xcfc5ae]])part(b,x,.308,z+f,r,r,r,c,0,rims);
+        for(let j=0;j<5;j++){
+          const l=Math.cos(j*.6283)*.267,h=Math.sin(j*.6283)*.267;
+          bar(f-l,.308-h,f+l,.308+h,.006,0x958d7c);
+        }
+      }
+      bar(-.522,.308,-.163,.719,.026,tone);bar(-.522,.308,.045,.276,.024,tone);
+      bar(.045,.276,-.217,.883,.04,tone);bar(.045,.276,.43,.695,.048,tone);
+      bar(.522,.308,.357,1.031,.035,rail);bar(-.73,.675,-.232,.675,.019,rail);
+      boxAt(x,.878,-.21*b.side,.145,.067,.219,0x42322b);
+      boxAt(x,1.016,.357*b.side,.438,.041,.044,0x56534c);
+      for(let j=0;j<4;j++)boxAt(x,.72+j*.061,.592*b.side,.306,.019,.278,0x564940);
+      for(const n of [-1,1])boxAt(x,.81,(.592+n*.124)*b.side,.31,.214,.019,0x665e52);
+    }
+  }
+  // Layered petals and serrated leaves with baked shading. Reuse the
+  // cutouts for flower pots on both sides of the street.
+  const flowerMap=ctex(256,256,(g,w,h)=>{
+    g.translate(128,128);
+    for(let i=0;i<61;i++){
+      g.rotate(2.39996);
+      const r=95-1.45*i;
+      g.beginPath();g.ellipse(0,r,11+r*.212,7+r*.28,.11,0,Math.PI*2);
+      const wash=g.createLinearGradient(0,r-23,0,r+24);
+      wash.addColorStop(0,'#654032');wash.addColorStop(.82,'#fffbf5');wash.addColorStop(1,'#e8d8d1');
+      g.fillStyle=wash;g.fill();g.strokeStyle='#ffefd8';g.lineWidth=1.4;g.stroke();
+    }
+  });
+  // Set the front of each blossom at a slightly different angle.
+  for(const q of [...flowers,...fronds]){
+    const x=q[4],z=q[6],a=Math.sign(x)*(1.57+.27*Math.sin(z*53));
+    q[3]+=a;q[4]=Math.cos(a)*x-Math.sin(a)*z;q[6]=Math.sin(a)*x+Math.cos(a)*z;
+    q[7]*=2.57;q[8]*=2.56;q[10]=-.31;
+  }
+  const petals=lam(0xffffff,{map:flowerMap,alphaTest:.45,side:THREE.DoubleSide});
+  stream(flowers,new THREE.PlaneGeometry(),petals,Q_LOW?51:84);
+  stream(fronds,leafCards.geometry,leafCards.material,Q_LOW?51:84);
+  stream(fine,new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?48:86);
+  stream(goods,new THREE.SphereGeometry(1,7,5),lam(0xffffff),Q_LOW?42:75);
+  stream(rims,new THREE.TorusGeometry(1,.047,5,20).rotateY(Math.PI/2),lam(0xffffff),Q_LOW?51:84);
   // Cut out the glazed portion of each elevation. Recess the interior by
   // 46 cm and texture the jambs, sill and lintel with the adjoining trim.
   const bays=[[.093,.309,.651,.688],[.168,.239,.633,.55],
-    [.394,.241,.625,.681],[.122,.277,.585,.696]];
+    [.394,.241,.625,.681],[.122,.277,.585,.696],
+    [.329,.017,.678,.585],[.325,.105,.687,.607],[.233,.039,.76,.469],[.319,.025,.664,.577]];
   function elevationMesh(k){
     const [l,b,r,t]=bays[k],verts=[],tex=[],ix=[],inside=[];
     function quad(a,c,d,e){
       const start=verts.length/3;
       for(const [u,v,z,du=u,dv=v] of [a,c,d,e]){
         verts.push(z,v-.5,.5-u);
-        tex.push(k%2*.5+.007+du*.486,(k<2?.5:0)+.032+dv*.463);
+        tex.push(k%2*.5+.007+du*.486,(k%4<2?.5:0)+.032+dv*.463);
         inside.push(z<-.4&&u>=l&&u<=r&&v>=b&&v<=t?1:0);
       }
       ix.push(start,start+1,start+2,start,start+2,start+3);
@@ -181,14 +296,14 @@
     o.setAttribute('room',new THREE.Float32BufferAttribute(inside,1));o.computeVertexNormals();
     return o;
   }
-  for(let k=0;k<4;k++){
+  for(let k=0;k<groups.length;k++){
     const rows=groups[k];if(!rows.length)continue;
     const geo=elevationMesh(k);
-    const m=lam(0xffffff,{map:SURFACES.shopfronts,emissive:C(0xffdfb1),emissiveIntensity:.51,side:THREE.DoubleSide});
+    const m=lam(0xffffff,{map:k<4?SURFACES.shopfronts:SURFACES.market,emissive:C(0xffdfb1),emissiveIntensity:.51,side:THREE.DoubleSide});
     const [l,b,r,t]=bays[k];
     m.customProgramCacheKey=()=>'retail33'+k;
     m.onBeforeCompile=s=>{
-      s.uniforms.insideMap={value:SURFACES.interiors};
+      s.uniforms.insideMap={value:k<4?SURFACES.interiors:SURFACES.market};
       s.uniforms.dayFactor=WILD.sunlight;
       const vary='varying vec3 glassView; varying vec2 roomUV; varying float inside;\n';
       s.vertexShader=vary+'attribute float room;\n'+s.vertexShader.replace('#include <project_vertex>',`
@@ -202,10 +317,14 @@
         vec3 baked=mapTexelToLinear(texture2D(map,vUv)).rgb;
         vec3 ray=normalize(glassView);
         vec2 samplePos=.19+.62*roomUV-.164*ray.xy;
-        vec2 uvRoom=vec2(${k%2*.5},${k<2?.5:0.})+.5*clamp(samplePos,.01,.99);
-        vec3 shelves=mapTexelToLinear(texture2D(insideMap,uvRoom)).rgb;
+        vec2 uvRoom=vec2(${k%2*.5},${k%4<2?.5:0.})+.5*clamp(samplePos,.01,.99);
+        // Damp parallax at the four jambs so the painted door frame
+        // stays registered as the train moves across the street.
+        vec2 fade=smoothstep(vec2(.0),vec2(.24),min(roomUV,1.-roomUV));
+        vec3 shelves=mapTexelToLinear(texture2D(insideMap,${k<4?'uvRoom':'vUv-.0025*ray.xy*fade.x*fade.y'})).rgb;
         float sky=pow(1.-abs(ray.z),3.);
-        shelves+=vec3(.053,.081,.096)*(.12+sky)*dayFactor;
+        shelves+=vec3(.044,.067,.074)*(.104+.56*sky)*dayFactor;
+        shelves*=.64+.36*smoothstep(.0,.14,min(min(roomUV.x,1.-roomUV.x),1.-roomUV.y));
         diffuseColor.rgb*=mix(baked,shelves,inside);
       `).replace('#include <emissivemap_fragment>',`
         float warmth=smoothstep(.015,.236,diffuseColor.r-.47*diffuseColor.b);
@@ -220,7 +339,7 @@
       dummy.rotation.set(0,yaw+(building.side>0?Math.PI:0),0);dummy.scale.set(1,3.358,d);
       dummy.updateMatrix();retail.setMatrixAt(i,dummy.matrix);
       const at=u=>z+(u-.5)*d*building.side;
-      const tone=[0x374532,0x322624,0x617577,0x513329][k];
+      const tone=[0x374532,0x322624,0x617577,0x513329,0x435062,0x5f6650,0x4f3123,0x493228][k];
       const sill=.153+3.358*b,high=(t-b)*3.358;
       for(const u of [l,r,(r+l)/2]){
         part(building,.842,sill+.5*high,at(u),.081,high+.032,.046,tone);
@@ -231,15 +350,20 @@
     });
   }
   // Enamel blade signs over each block and pavement menus use the same
-  // four designs as the shop windows. Keep the entrance clear.
+  // designs as the shop windows. Keep the entrance clear.
   const names=[['焼きたて','BAKERY','#214632','塩パン','あんぱん','食パン'],
     ['手打そば','SOBA','#162837','ざるそば','天ぷら','山かけ'],
     ['青空書店','BOOKS','#245067','新刊入荷','雑誌','文庫本'],
-    ['珈琲茶房','COFFEE','#692d27','ブレンド','カフェオレ','モカ']];
+    ['珈琲茶房','COFFEE','#692d27','ブレンド','カフェオレ','モカ'],
+    ['浜の魚屋','FISH','#1a3b61','朝どれ','あじ','金目鯛'],
+    ['花の小径','FLOWERS','#43604b','花束','季節の花','鉢植え'],
+    ['らーめん','RAMEN','#962f21','醤油そば','塩らーめん','焼餃子'],
+    ['青果市場','MARKET','#256045','みかん','りんご','地元野菜']];
   const shopSigns=[[],[]];
-  const lacquer=ctex(1024,1024,g=>{
+  const lacquer=ctex(Q_LOW?1536:2048,Q_LOW?768:1024,(g,w,h)=>{
+    g.scale(w/2048,h/1024);
     g.textAlign='center';
-    for(let k=0;k<4;k++){
+    for(let k=0;k<groups.length;k++){
       const [jp,en,c,...menu]=names[k];g.save();g.translate(k*256,0);
       g.fillStyle=c;g.fillRect(0,0,256,612);
       g.strokeStyle='#dfc590';g.lineWidth=4;g.strokeRect(13,14,230,582);
@@ -256,7 +380,7 @@
       g.restore();
     }
   });
-  for(let k=0;k<4;k++)for(const {b,z,d} of groups[k]){
+  for(let k=0;k<groups.length;k++)for(const {b,z,d} of groups[k]){
     if(z>0&&b.dd>d*1.1)continue;
     const edge=z-d*.437,trim=0x342f2c;
     if(z<-.5*d||b.dd<d*1.1){
@@ -264,7 +388,7 @@
       part(b,1.926,4.018,edge,.77,1.746,.167,trim);
       shopSigns[0].push([b,k,1.926,4.018,edge+.088,.715,1.69]);
     }
-    if(z>-.64*d){
+    if(z>-.64*d&&k<4){
       const at=z+d*.327;
       for(const s of [-1,1])part(b,1.562+s*.252,.572,at,.044,1.035,.058,0x765039);
       part(b,1.562,.63,at,.535,.884,.061,0x533924);
@@ -277,7 +401,7 @@
     const mat=lam(0xffffff,{map:lacquer,emissiveMap:lacquer,emissive:C(0xffffff),emissiveIntensity:j?.045:.42,side:THREE.DoubleSide});
     const geo=new THREE.PlaneGeometry();
     const uv=geo.attributes.uv;
-    for(let i=0;i<4;i++)uv.setXY(i,.002+uv.getX(i)*.246,(j?.003:.405)+uv.getY(i)*(j?.395:.591));
+    for(let i=0;i<4;i++)uv.setXY(i,.002+uv.getX(i)*.121,(j?.003:.405)+uv.getY(i)*(j?.395:.591));
     mat.onBeforeCompile=s=>{
       s.vertexShader=s.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvUv.x+=instanceColor.r;')
         .replace('#include <color_vertex>','#include <color_vertex>\nvColor.xyz=vec3(1.);');
@@ -285,7 +409,7 @@
     const mesh=IM(geo,mat,rows.length,false,true);mesh.userData.range=j?81:163;
     rows.forEach(([b,k,x,y,z,w,h],i)=>{
       placeL(mesh,i,b.s,b.lat,0,b.rot,-b.side*(b.hw+x),y,z,w,h,1);
-      mesh.setColorAt(i,new THREE.Color(k*.25,1,1));
+      mesh.setColorAt(i,new THREE.Color(k*.125,1,1));
     });
   });
   // Streets behind the first station continue beyond the public platform.
@@ -392,7 +516,20 @@
     greenery.push(c);
   }
   stream(greenery,leafCards.geometry,leafCards.material,96);
-  stream(lanterns,new THREE.SphereGeometry(1,12,9),lam(0xffffff,{emissive:C(0x682409)}),96);
+  const ricePaper=ctex(256,256,(g,w,h)=>{
+    g.fillStyle='#ffede2';g.fillRect(0,0,w,h);
+    for(let j=2;j<h;j+=7){
+      g.fillStyle='#693b34';g.fillRect(0,j,w,2);
+      g.fillStyle='#ffffff';g.fillRect(0,j+2,w,1);
+    }
+    for(let j=0;j<4;j++){
+      g.fillStyle='#371f17';g.font='bold 39px '+FONT_ZH;g.textAlign='center';
+      g.fillText('味',32+j*64,142,45);
+    }
+  });
+  const paper=lam(0xffffff,{map:ricePaper,emissiveMap:ricePaper,emissive:C(0xa33a13)});
+  stream(lanterns,new THREE.SphereGeometry(1,12,9),paper,96);
+  return {paper,petals};
 })();
 
 // One baked city bus body plus batched spinning wheels and destination signs.

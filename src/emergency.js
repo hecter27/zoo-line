@@ -3,7 +3,7 @@
 const SALOON=(()=>{
   let room,cast=[],handles,panorama,warning,led,screen,skylight,scheduled=false;
   const white=0xf1ece2,steel=0x999f9e,chrome=0xe0e3dd,dark=0x273235;
-  const seating=[1,8,6,3,10,11,9,5];
+  const seating=[16,14,6,3,19,11,15,5];
   function poster(g,w,h){
     g.fillStyle='#123d46';g.fillRect(0,0,w,h);
     g.fillStyle='#ffdc90';g.beginPath();g.arc(417,81,53,0,6.29);g.fill();
@@ -282,7 +282,7 @@ const SALOON=(()=>{
   function addPassengers(){
     const people=[];
     for(let i=0;i<8;i++)people.push([seating[i],i%2?1.148:-1.148,[.98,1.17,.04,-.27,-.935,-1.129,-3.65,-4.15][i],true]);
-    people.push([0,-.47,1.61],[8,.264,1.17],[10,-.382,-1.179],[13,.225,-2.53],[12,-.24,-3.83],[3,.34,-5.31],[11,-.15,-6.56]);
+    people.push([0,-.47,1.61],[8,.264,1.17],[10,-.382,-1.179],[17,.225,-2.53],[18,-.24,-3.83],[3,.34,-5.31],[11,-.15,-6.56]);
     people.push([5,.49,-.293],[2,-.41,-2.39]);
     for(const [i,x,z,sit] of people){
       const [kind,height]=COMMUTERS.looks[i],o=LP.build(kind,{variant:i,height:sit?1.574:height});

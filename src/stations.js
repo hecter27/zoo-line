@@ -9,12 +9,15 @@ STATIONS.forEach((st,i)=>{ for(const side of [-1,1]){
   const stairZ=rz+roofL*0.35, benches=[]; for(let z=zS+25; z<zE-8; z+=24) benches.push(z);
   const doors=[]; if(side<0) for(let c=0;c<CAR_N;c++) for(const f of DOOR_F) doors.push(-(st.s-(c*CAR_PITCH+f*CAR_L)));
   PLAT.push({st:i,side,edge,wdt,stairZ,doors});
-  const add=(role,x,z,extra)=>{ const q=Object.assign({st:i,side,edge,role,x,z,x0:x,z0:z,face:side<0?-Math.PI/2:Math.PI/2,sc:0.9+rnd()*0.18,ph:rnd()*20,
+  const add=(role,x,z,extra)=>{
+    if((role==='chat'||role==='wait')&&x*side>edge*side+2.72&&
+      benches.some(b=>Math.abs(b-z)<1.56||Math.abs(b+2.4-z)<.59))x=edge+side*2.645;
+    const q=Object.assign({st:i,side,edge,role,x,z,x0:x,z0:z,face:side<0?-Math.PI/2:Math.PI/2,sc:0.9+rnd()*0.18,ph:rnd()*20,
     mode:role==='alight'?'hidden':'idle',spd:1.1+rnd()*0.35,stairZ,dir:rnd()<0.5?1:-1,range:6+rnd()*14,pause:0,qi:0,doorZ:0,delay:0},extra||{}); q.face0=q.face; people.push(q); return q; };
   const nWait=side<0?48:28, nWalk=side<0?2:1, nChat=side<0?3:2;
   for(let k=0;k<nWait;k++) add('wait',edge+side*(0.95+rnd()*1.9),-(st.s-4-(side<0?(k+rnd())/nWait:Math.pow(rnd(),1.7))*(PLAT_BACK-18)));
   for(let k=0;k<(side<0?60:30);k++) add('wait',edge+side*(0.95+rnd()*2.9),-(st.s-4-(side<0?(k+rnd())/60:Math.pow(rnd(),1.3))*(PLAT_BACK-12)),{rush:true});
-  for(let k=0;k<nWalk;k++) add('walk',edge+side*(2.0+rnd()*2.2),-(st.s-15-rnd()*(PLAT_BACK-30)));
+  for(let k=0;k<nWalk;k++) add('walk',edge+side*(2.47+rnd()*.24),-(st.s-15-rnd()*(PLAT_BACK-30)));
   for(let k=0;k<nChat;k++){ const z=-(st.s-20-rnd()*(PLAT_BACK-40)), x=edge+side*(2.6+rnd()*1.4);
     const a1=add('chat',x,z-0.45,{face:0}), a2=add('chat',x,z+0.45,{face:Math.PI}); a1.face0=0; a2.face0=Math.PI; }
   benches.slice(0,side<0?3:2).forEach(bz=>{ if(rnd()<0.8) add('sit',edge+side*3.33,bz+(rnd()-0.5)*1.4); });

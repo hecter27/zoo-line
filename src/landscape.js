@@ -421,7 +421,7 @@ const T2=(()=>{ const Z=k=>THEME.Z.find(z=>z.kind===k), UP=new THREE.Vector3(0,1
         [g,a]=animal(pk(['cat','shiba','rabbit','fox','panda']),.94);
         settle(a);hat(g,a,j%2?'towel':'straw');
       }else{
-        const variant=(j*5+4)%COMMUTERS.looks.length,[kind,height]=COMMUTERS.looks[variant];
+        const variant=(j*7+4)%COMMUTERS.looks.length,[kind,height]=COMMUTERS.looks[variant];
         a=LP.build(kind,{variant,height});g=new THREE.Group();g.add(a);
       }
       if(Q_LOW)p.serial=j;

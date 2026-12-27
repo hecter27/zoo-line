@@ -691,12 +691,60 @@ function setStationClock(seconds){
   if(dialMinute===Math.floor(seconds/60))return;
   stationClock(clockTex.image.getContext('2d'),seconds);clockTex.needsUpdate=true;
 }
-const tactileTex=ctex(64,64,(g,w,h)=>{ g.fillStyle='#e0bf2c'; g.fillRect(0,0,w,h); g.fillStyle='#c9a81e';
-  for(let y=4;y<h;y+=12) for(let x=4;x<w;x+=12){ g.beginPath(); g.arc(x+2,y+2,3,0,6.28); g.fill(); } },true);
-tactileTex.repeat.set(1,(PLAT_BACK+PLAT_FWD)/.34);
-const vendTex=ctex(128,256,(g)=>{ g.fillStyle='#b8202a'; g.fillRect(0,0,128,256); g.fillStyle='#f4f4f0'; g.fillRect(10,14,108,150);
-  for(let r=0;r<4;r++) for(let c=0;c<5;c++){ g.fillStyle=pick(['#1f6fb4','#e2a21a','#1f9a78','#c8202a','#eee']); g.fillRect(16+c*21,22+r*36,14,26); }
-  g.fillStyle='#222'; g.fillRect(20,180,88,40); g.fillStyle='#fff'; g.font='bold 18px '+FONT_ZH; g.textAlign='center'; g.fillText('のみもの',64,242); });
+const tactileTex=ctex(128,128,(g,w,h)=>{
+  g.fillStyle='#a18736';g.fillRect(0,0,w,h);
+  g.fillStyle='#f6d657';g.fillRect(1,1,124,124);
+  g.fillStyle='#e5bb30';g.fillRect(2,2,123,123);
+  for(let j=0;j<5;j++)for(let i=0;i<5;i++){
+    const x=14+i*25,y=14+j*25;
+    for(const [dx,r,c] of [[2,8,'#ba871b'],[0,8,'#fee783'],[0,6,'#f2c633']]){
+      g.fillStyle=c;g.beginPath();g.arc(x+dx,y+dx,r,0,Math.PI*2);g.fill();
+    }
+  }
+},true);
+// The lid of a BoxGeometry uses U across the strip, V down the platform.
+tactileTex.repeat.set(1,Math.round((PLAT_BACK+PLAT_FWD)/.34));
+// One illuminated face per vending machine, with a painted metal back.
+// Keep the sample choice independent from the rest of the street plan.
+function drinks(k){
+  const paints=['#ab2222','#1e5486','#e9e4d8','#337757'];
+  return ctex(256,512,(g,w,h)=>{
+    const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+    const text=(x,y,word,n,c,max)=>{g.fillStyle=c;g.font='bold '+n+'px '+FONT_ZH;g.textAlign='center';g.fillText(word,x,y,max);};
+    const shade=(x,y,w,h,a,b,c)=>{
+      const grad=g.createLinearGradient(x,y,x+w,y);
+      grad.addColorStop(0,a);grad.addColorStop(.37,b);grad.addColorStop(1,c);rect(x,y,w,h,grad);
+    };
+    rect(0,0,w,h,paints[k]);rect(5,4,245,3,'#ffffff85');
+    text(128,34,['海風サイダー','環海の天然水','コーヒー','杜坂のお茶'][k],22,k===2?'#534433':'#fff6de',214);
+    rect(12,45,232,251,'#2f3431');rect(16,49,224,241,'#eff3e9');
+    for(let r=0;r<3;r++){
+      const y=53+80*r;
+      rect(18,y+52,220,25,'#a6b6bb');rect(18,y+52,220,13,r<2?'#2263ac':'#c34322');
+      rect(18,y+73,220,4,'#546068');
+      for(let i=0;i<7;i++){
+        const x=23+i*31,m=(r+k+Math.floor(i/2))%6;
+        const col=['#216396','#a34d19','#6f9247','#e99d35','#7fb4d3','#4d3628'][m];
+        const n=(i+k+r)%3===1?16:6;
+        if(n===6){rect(x+7,y,11,4,col);rect(x+6,y+4,13,8,'#abb8b5');}
+        shade(x+2,y+n,22,51-n,'#697372','#f5fcfd','#829396');
+        rect(x+2,y+n+4,22,42-n,col);rect(x+5,y+n+4,4,42-n,'#ffffff59');
+        text(x+13,y+37,['水','紅','茶','柚','海','珈'][m],14,'white',18);
+        text(x+13,y+63,i<4?'130':'150',11,'white',28);
+        rect(x+5,y+66,16,6,'#262933');rect(x+7,y+67,12,2,'#94ffff');
+      }
+    }
+    rect(21,310,121,68,'#e6e5da');
+    text(81,338,'つめた〜い',17,'#12609c',109);text(81,364,'あったかい',16,'#b63321',106);
+    rect(155,304,83,90,'#353b39');rect(161,311,70,34,'#171d22');
+    text(196,334,'¥ 0000',17,'#9dd059',66);rect(168,355,49,7,'#bbb4a1');rect(206,370,23,16,'#eda53a');
+    rect(23,408,208,65,'#1d211d');rect(28,414,198,43,'#363b3d');rect(26,454,204,9,'#737875');
+    rect(0,492,256,20,'#252a29');for(let i=0;i<24;i++)rect(13+10*i,479,6,9,'#342d2b');
+  });
+}
+// Preserve the placement seed for trees, crossings and scheduled traffic.
+for(let j=0;j<20;j++)rnd();
+const vendCols=[0xb8202a,0x1f6fb4,0xf2f2f0,0x2a7a4a],vendTex2=vendCols.map((_,i)=>drinks(i));
 const adTex=[['海風サイダー','#1f6fb4'],['星川病院','#1f9a78'],['環海テレコム','#8a2a8a'],['霧港水族館','#b4441f']].map(([t,c])=>ctex(128,256,(g)=>{
   g.fillStyle='#fff'; g.fillRect(0,0,128,256); g.fillStyle=c; g.fillRect(8,8,112,240); g.fillStyle='rgba(255,255,255,0.2)'; g.fillRect(8,8,112,90);
   g.fillStyle='#fff'; g.font='bold 22px '+FONT_ZH; g.textAlign='center'; [...t].forEach((ch,i)=>g.fillText(ch,64,140+i*26-(t.length*13))); }));
@@ -736,14 +784,18 @@ STATIONS.forEach((st,i)=>{ const start=scene.children.length;const DY=PLAT_Y-1.1
     const czz=rz+roofL*0.1, clk=new THREE.Mesh(new THREE.CircleGeometry(0.34,24),tmat(clockTex,{side:THREE.DoubleSide}));
     clk.position.set(edge+side*2.6,3.7+DY,czz); scene.add(clk); box(0.03,0.5,0.03,M.steel,edge+side*2.6,4.1+DY,czz);
     const nb=tmat(nameBoardTex(i));
-    for(const zz of [-(st.s-30), -(st.s-100)]){ const bx=edge+side*1.35;
+    for(const zz of [-(st.s-30), -(st.s-92)]){ const bx=edge+side*(wdt-.36);
       plane(3.2,1.2,nb,bx,PLAT_Y+1.85,zz,side<0?Math.PI/2:-Math.PI/2);
       box(0.08,1.9,0.08,M.steel,bx+side*0.05,PLAT_Y+0.95,zz-1.45,true); box(0.08,1.9,0.08,M.steel,bx+side*0.05,PLAT_Y+0.95,zz+1.45,true); }
     for(let z=zS+25; z<zE-8; z+=24){ const seat=PATINA.age[i]>.6?M.dark:M.bench; box(0.5,0.08,2.2,seat,edge+side*3.4,PLAT_Y+0.46,z,true); box(0.08,0.4,2.2,seat,edge+side*3.66,PLAT_Y+0.72,z,true);
       box(0.5,0.46,0.08,M.steel,edge+side*3.4,PLAT_Y+0.23,z-1.0,true); box(0.5,0.46,0.08,M.steel,edge+side*3.4,PLAT_Y+0.23,z+1.0,true);
       box(0.4,0.8,0.4,lam(0x4a5a64),edge+side*3.4,PLAT_Y+0.4,z+2.4,true); }
-    const vz=rz-roofL*0.25, vm=tmat(vendTex,{emissive:C(0x555555)}); vm.emissiveMap=vendTex;
-    box(0.7,1.8,0.95,vm,edge+side*(wdt-0.5),PLAT_Y+0.9,vz,true); box(0.7,1.8,0.95,vm,edge+side*(wdt-0.5),PLAT_Y+0.9,vz+1.05,true);
+    const vz=-st.s+47.87;
+    for(const j of [0,1]){
+      const vc=vendTex2[(i+j)%4],vm=tmat(vc,{emissive:C(0xaaaaaa),emissiveMap:vc});
+      box(.694,1.801,.949,lam(vendCols[(i+j)%4]),edge+side*(wdt-.51),PLAT_Y+.917,vz+j*1.05,true);
+      plane(.948,1.795,vm,edge+side*(wdt-.86),PLAT_Y+.918,vz+j*1.05,-side*Math.PI/2);
+    }
     box(0.06,1.2,L,M.steel,edge+side*wdt,PLAT_Y+0.6,zc);
     box(0.5,2.8,4.2,lam(0x6d747a),edge+side*(wdt-0.9),PLAT_Y+1.4,rz+roofL*0.35,true,true);
     box(0.46,0.5,4.1,lam(0x2a2e33),edge+side*(wdt-0.68),PLAT_Y+2.3,rz+roofL*0.35);
@@ -766,7 +818,9 @@ STATIONS.forEach((st,i)=>{ const start=scene.children.length;const DY=PLAT_Y-1.1
     for(let z=rz-roofL/2+2; z<rz+roofL/2; z+=5) box(wdt-0.8,0.16,0.14,lam(0x4a5058),rcx,4.26+DY,z,false,false);
     box(0.14,0.22,roofL,lam(0x4a5058),cx+side*1.3,4.24+DY,rz,false,false);
     // framed posters on the back fence
-    for(let z=zS+10; z<zE-6; z+=14){ const ad=tmat(adTex[Math.floor(Math.abs(z))%adTex.length]); ad.emissive=C(0x2a2a2a); ad.emissiveMap=ad.map;
+    for(let z=zS+10; z<zE-6; z+=14){ const dz=z+st.s;
+      if(Math.abs(dz-39)<6.3||Math.abs(dz-103)<6.3||Math.abs(dz-92)<2.7)continue;
+      const ad=tmat(adTex[Math.floor(Math.abs(z))%adTex.length]); ad.emissive=C(0x2a2a2a); ad.emissiveMap=ad.map;
       box(0.05,1.1,1.7,lam(0x2a2e33),edge+side*(wdt-0.06),PLAT_Y+1.25,z,false,false); plane(1.55,0.95,ad,edge+side*(wdt-0.1),PLAT_Y+1.25,z,side<0?Math.PI/2:-Math.PI/2); }
     // blue direction boards over the platform edge
     const toList=side<0?STATIONS.slice(i+1):STATIONS.slice(0,i).reverse();
@@ -781,7 +835,7 @@ STATIONS.forEach((st,i)=>{ const start=scene.children.length;const DY=PLAT_Y-1.1
     const exitT=ctex(512,128,(g,w,h)=>{ g.fillStyle='#f2c21a'; g.fillRect(0,0,w,h); g.fillStyle='#111'; g.font='bold 64px Helvetica'; g.fillText('↑',22,92); g.font='bold 54px '+FONT_ZH; g.fillText('出口',92,76);
       g.font='bold 26px Helvetica'; g.fillText('Exit',96,112); g.fillStyle='#1f6fb4'; g.fillRect(250,20,100,88); g.fillStyle='#fff'; g.font='bold 30px '+FONT_ZH; g.fillText('東口',262,76); g.fillStyle='#111'; g.font='bold 26px '+FONT_ZH; g.fillText('バス・タクシー',362,76); });
     const xferT=ctex(512,128,(g,w,h)=>{ g.fillStyle='#1f8a4a'; g.fillRect(0,0,w,h); g.fillStyle='#fff'; g.font='bold 50px '+FONT_ZH; g.fillText('のりかえ',24,74); g.font='bold 24px Helvetica'; g.fillText('Transfer',28,108);
-      g.fillStyle='#fff'; g.fillRect(250,22,84,84); g.fillStyle='#1f9a78'; g.font='bold 44px Helvetica'; g.textAlign='center'; g.fillText('KK',292,80); g.fillStyle='#fff'; g.font='bold 28px '+FONT_ZH; g.fillText('環海線 →',430,76); });
+      g.fillStyle='#fff'; g.fillRect(250,22,84,84); g.fillStyle='#1f9a78'; g.font='bold 44px Helvetica'; g.textAlign='center'; g.fillText(LINE.code,292,80); g.fillStyle='#fff'; g.font='bold 28px '+FONT_ZH; g.fillText('環海線 →',430,76); });
     [[0.36,exitT],[0.52,xferT],[0.78,exitT]].forEach(([k,t])=>{ const z=rz-roofL/2+roofL*k, m=tmat(t); plane(2.9,0.72,m,edge+side*2.9,3.7+DY,z+0.012,0); plane(2.9,0.72,m,edge+side*2.9,3.7+DY,z-0.012,Math.PI);
       box(2.94,0.76,0.02,M.dark,edge+side*2.9,3.7+DY,z); box(0.03,0.45,0.03,M.steel,edge+side*2.9,4.15+DY,z); });
     for(let z=rz-roofL/2+2.5; z<rz+roofL/2; z+=5) box(0.12,0.04,2.0,M.light,edge+side*3.4,4.30+DY,z);
@@ -823,13 +877,16 @@ LEGS.forEach(l=>{ [[l.limFrom-260,String(LIM_KMH),'#f2c21a','#111'],[l.limFrom,S
 // street vending machines and convenience stores
 const vendPos=[]; for(const [r,sd] of [[0,-1],[1,1]]){ let s=-50; while(s<ROUTE_END){ s+=40+rnd()*70; if(Math.abs(s-RIVER_S)<50) continue; const n=1+Math.floor(rnd()*3);
   for(let k=0;k<n;k++) vendPos.push({s:s+k*0.95,lat:ROADS[r]+sd*5.95,sd,c:k}); } }
-const vendCols=[0xb8202a,0x1f6fb4,0xf2f2f0,0x2a7a4a];
-const vendTex2=[0,1,2,3].map(k=>ctex(128,256,(g)=>{ const col=['#b8202a','#1f6fb4','#e8e8e4','#2a7a4a'][k]; g.fillStyle=col; g.fillRect(0,0,128,256); g.fillStyle='#f4f4f0'; g.fillRect(10,14,108,146);
-  for(let r=0;r<4;r++) for(let c=0;c<5;c++){ g.fillStyle=pick(['#1f6fb4','#e2a21a','#1f9a78','#c8202a','#6a3a2a','#eee']); g.fillRect(16+c*21,20+r*36,14,26); g.fillStyle='#222'; g.fillRect(17+c*21,48+r*36,12,4); }
-  g.fillStyle='#1a1a1a'; g.fillRect(18,172,92,30); g.fillStyle='#3a3a3a'; g.fillRect(24,214,80,24); }));
-vendTex2.forEach((t,k)=>{ const list=vendPos.filter(q=>q.c%4===k||(k===0&&q.c>3)); if(!list.length) return;
-  const vm=IM(new THREE.BoxGeometry(0.72,1.83,0.95),lam(0xffffff,{map:t,emissiveMap:t,emissive:C(0x4a4a4a)}),list.length,true,false);
-  list.forEach((q,i)=>place(vm,i,q.s,q.lat,0.16+0.915)); });
+for(let j=0;j<80;j++)rnd();
+vendTex2.forEach((t,k)=>{
+  const list=vendPos.filter(q=>q.c===k&&!inSea(q.s)&&!inRiver(q.s)&&!nearXing(q.s));
+  if(!list.length)return;
+  const g=new THREE.BoxGeometry(.72,1.83,.935),uv=g.attributes.uv;
+  // On every face except +X, sample plain enamel at the left of the panel.
+  for(let i=4;i<uv.count;i++)uv.setXY(i,.021,.19+.783*uv.getY(i));
+  const vm=IM(g,lam(0xffffff,{map:t,emissiveMap:t,emissive:C(0x808080)}),list.length,true,false);
+  list.forEach((q,i)=>place(vm,i,q.s,q.lat,1.075,1,1,1,q.sd>0?Math.PI:0));
+});
 const konbini=[]; STATIONS.forEach(st=>{ for(const [r,sd] of [[0,-1],[1,1]]) konbini.push({s:st.s-40+sd*55,lat:ROADS[r]+sd*6.35,sd}); });
 const kbT=ctex(512,256,(g,w,h)=>{ g.fillStyle='#f4f4f0'; g.fillRect(0,0,w,h); g.fillStyle='#1f9a4a'; g.fillRect(0,0,w,26); g.fillStyle='#f28c28'; g.fillRect(0,26,w,14); g.fillStyle='#1f5aa8'; g.fillRect(0,40,w,10);
   g.fillStyle='#1f5aa8'; g.font='bold 34px Helvetica,Arial'; g.textAlign='center'; g.fillText('HAPPY MART',w/2,90); g.fillStyle='#222'; g.font='bold 20px '+FONT_ZH; g.fillText('ハッピーマート  24h',w/2,118);

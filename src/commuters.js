@@ -15,12 +15,18 @@ const COMMUTERS=(()=>{
     ['koala',1.51,0x9c4c49,0x383e46,0xefe2bb,0x74472a,'scarf'],
     ['otter',1.59,0x5d755d,0x433a33,0xb06e3a,0x92502b,'pack'],
     ['snowcat',1.74,0x213d5a,0x202938,0x4198a5,0x3b3228,'office'],
-    ['hamster',1.29,0xdba449,0x46586c,0xb34033,0x4e6463,'pack']
+    ['hamster',1.29,0xdba449,0x46586c,0xb34033,0x4e6463,'pack'],
+    ['capybara',1.54,0x315070,0x3c4149,0xe0a25a,0x7d4b29,'apron'],
+    ['alpaca',1.79,0x963344,0x514046,0xeabe75,0x692f24,'poncho'],
+    ['squirrel',1.36,0xf2af23,0x3e595a,0xffe096,0x8d3c25,'rain'],
+    ['macaque',1.57,0x294161,0x262b3f,0xa6854e,0x3b2e27,'jinbei'],
+    ['meerkat',1.5,0x7d8655,0x76654f,0xead094,0x5c3024,'field'],
+    ['sheep',1.61,0x96c3d5,0x243953,0xb03231,0x633a21,'sailor']
   ];
   // One continuous wrap for each jacket. Seams, easing, wool, pocket welts
   // and the shirt share UVs, including the folds under the lapels.
-  const textile=ctex(2048,1536,(ctx,w,h)=>{
-    ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+  const textile=ctex(Q_LOW?1536:2048,Q_LOW?1536:2048,(ctx,w,h)=>{
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.scale(w/2048,h/(384*6));
     const dye=(c,k=1)=>'rgb('+[16,8,0].map(i=>Math.round((c>>i&255)*k)).join(',')+')';
     looks.forEach(([,height,coat,trousers,accent,leather,style],idx)=>{
       const g=ctx,formal=style==='office',sport=style==='pack',base=dye(coat),dark=dye(coat,.56);
@@ -116,6 +122,58 @@ const COMMUTERS=(()=>{
         }
         g.restore();
       }
+      // Patterns follow the cut panels through the hem. The last atlas row
+      // remains white for solid accessories and yarn samples.
+      if(idx>=14){
+        g.fillStyle=base;g.fillRect(0,0,512,384);
+        if(style==='apron'){
+          g.fillStyle='#ecdcbc';g.fillRect(0,0,512,133);
+          for(let j=0;j<512;j+=17){
+            path('#91443255',6,j,0,j,133);path('#67301d66',1,j+5,0,j+5,133);
+            if(j<133)path('#71483264',5,0,j,512,j);
+          }
+          g.fillStyle=base;g.fillRect(209,69,94,117);
+          for(let j=-256;j<512;j+=3)path('#fbf8dd27',1,j,384,j+192,71);
+          for(const x of [211,301])stitch(x,72,x,166);
+          for(const y of [73,147,351,356])path('#d2a779',1.4,209,y,303,y);
+        }
+        if(style==='poncho'){
+          for(const y of [24,116,208,300]){
+            for(let x=-16;x<530;x+=32){
+              path('#f6e2af',0,x-16,y+37,x,y+6,x+16,y+37,x,y+68);
+              path('#622634',0,x-12,y+37,x,y+16,x+12,y+37,x,y+58);
+              for(let t=0;t<8;t++){
+                const a=t*Math.PI/4;
+                path('#ffd583',2,x,y+37,x+8*Math.cos(a),y+37+13*Math.sin(a));
+              }
+              for(let j=0;j<4;j++)path('#ffe3b1',2,x+j*8,y+80,x+j*8+4,y+73,x+j*8+8,y+80);
+            }
+            for(const j of [-9,0,5])path('#fabf6e',j===0?5:2,0,y+j,512,y+j);
+          }
+        }
+        if(style==='jinbei'){
+          for(let y=0;y<=420;y+=15)for(let x=(y%30?0:-16);x<542;x+=32){
+            for(const r of [5,10,14,16]){
+              g.beginPath();g.arc(x,y,r,Math.PI,Math.PI*2);g.strokeStyle='#bacfe28a';g.lineWidth=1.25;g.stroke();
+            }
+          }
+        }
+        if(style==='sailor')for(const y of [259,275,348,361])path('#f7fcffce',4,0,y,512,y);
+        if(style==='field'||style==='rain'){
+          for(const x of [249,263,166,346]){
+            path(dark,3,x,4,x,382);stitch(x+3,4,x+3,382);
+          }
+          for(let y=0;y<384;y+=5)path('#31332b70',2,252,y,260,y-1);
+          for(const x of [204,308]){
+            path(dark,6,x-22,258,x+22,246);path(dye(coat,1.23),4,x-22,254,x+22,242);
+          }
+        }
+        for(let y=2;y<384;y+=4)path('#fff3dd20',.85,0,y,512,y);
+      }
+      if(idx===4){
+        g.font='bold 51px serif';g.strokeStyle='#e3bf7b';g.lineWidth=5;
+        g.strokeText('K',282,139);g.fillStyle='#f8edcb';g.fillText('K',282,139);
+      }
       const shade=g.createLinearGradient(0,0,0,384);
       for(const [a,c] of [[0,'#090d207a'],[.24,'#ffffff08'],[.7,'#00000014'],[.95,'#ffffff04'],[1,'#00000064']])shade.addColorStop(a,c);
       g.fillStyle=shade;g.fillRect(0,0,512,384);g.restore();
@@ -136,9 +194,12 @@ const COMMUTERS=(()=>{
         const extra=puff?.014-.006*quilt:0;
         const fold=.006*Math.sin(t*7-h*11)*Math.exp(-Math.pow((y-.887)*18,2));
         const tension=.005*front**5*Math.sin(58*y+4.7*Math.abs(t)+.32)*Math.exp(-Math.pow((y-.87)*6,2));
-        const r=extra+drape+ripple+fold+tension;
+        // Tuck the inner layer into the waistband. Otherwise crests of
+        // the jacket folds poke through the outer apron and pleated skirt.
+        const tuck=(idx===14||idx===17||idx===19)?.026*smooth((.852-y)*10):0;
+        const r=extra+drape+ripple+fold+tension-tuck;
         xyz.push((w+r)*width*Math.sin(t),y+.007*Math.cos(t*3)*(1-h)+.016*Math.pow(front,36)*(1-h),Math.cos(t)*(d+r+lapel));
-        uv.push(((idx%4)+(4+504*u)/512)/4,1-((idx>>2)+(5+(1-h)*374)/384)/4);
+        uv.push(((idx%4)+(4+504*u)/512)/4,1-((idx>>2)+(5+(1-h)*374)/384)/6);
         const p=j*(N+1)+k;if(j&&k)ids.push(p-N-2,p-N-1,p,p-N-2,p,p-1);
       }
     });
@@ -151,7 +212,7 @@ const COMMUTERS=(()=>{
   function dress(variant,K,kit,bakeTo){
     const [kind,height,coat,trousers,accent,leather,style]=looks[variant];
     const office=style==='office',backpack=style==='pack',fur=WILD.data[kind][9];
-    const width=[.99,.88,.923,1.16,.89,1.04,1.063,1.165,1.012,.96,1.066,.93,1.04,.934][variant];
+    const width=[.99,.88,.923,1.16,.89,1.04,1.063,1.165,1.012,.96,1.066,.93,1.04,.934,1.122,.952,.891,1.021,.856,1.017][variant];
     function piece(k,c,geo,x,y,z,rz=0,ry=0){
       const m=k.cone(c,1,1,x,y,z);
       m.geometry.dispose();m.geometry=geo;m.rotation.set(0,ry,rz);return m;
@@ -233,7 +294,103 @@ const COMMUTERS=(()=>{
         piece(K,tint(coat,1.39),new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line),24,.0022,5),0,0,0);
       }
     }
-    if(!office){
+    if(variant>=14){
+      const trim=(color,r,...ps)=>piece(K,color,new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(ps.map(p=>new THREE.Vector3(...p))),12,r,6),0,0,0);
+      // Separate flared, pleated and gathered hems. Use one stitched
+      // surface around the body, with a turned-under bottom edge.
+      function panel(rows,lobes,amplitude,col,pattern=false){
+        const count=lobes*4,P=[],U=[],I=[];
+        rows.forEach(([y,w,d,phase],j)=>{
+          for(let i=0;i<=count;i++){
+            const u=i/count,a=(u-.5)*Math.PI*2;
+            const fold=phase*amplitude*Math.cos(a*lobes+.34*phase);
+            const drape=phase*(.009*Math.cos(a*3)+.013*Math.sin(a*2));
+            P.push((w+fold)*Math.sin(a),y+drape,(d+fold)*Math.cos(a));
+            U.push((variant%4+.012+.976*u)/4,1-((variant>>2)+.98-.96*(y-rows[0][0])/(rows[rows.length-1][0]-rows[0][0]))/6);
+            if(i&&j){const q=P.length/3-1;I.push(q-count-2,q-count-1,q,q-count-2,q,q-1);}
+          }
+        });
+        const geo=new THREE.BufferGeometry();
+        geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setIndex(I);geo.computeVertexNormals();
+        if(pattern)geo.setAttribute('cloth',new THREE.Float32BufferAttribute(U,2));
+        piece(K,col,geo,0,0,0);
+      }
+      if(style==='apron'){
+        panel([[.535,.176,.145,1],[.533,.186,.156,1],[.58,.186,.152,.86],[.736,.181,.13,.48],[.835,.173,.125,0]],8,.005,coat);
+        for(const s of [-1,1]){
+          trim(coat,.022,[s*.116,1.195,-.082],[s*.123,1.217,0],[s*.101,1.181,.084],[s*.095,1.106,.121]);
+          oval(K,brass,s*.096,1.109,.139,.011,.011,.005);
+        }
+        block(K,0x456483,0,.88,.128,.185,.145,.026);
+        for(const y of [.944,.935,.817])block(K,0xd2af7b,0,y,.143,.172,.002,.002);
+        for(let j=0;j<2;j++)block(K,j?0xedb032:0xcf6145,.053-j*.023,.962,.122,.011,.084,.01,-.15+j*.27);
+        block(K,0xeac082,-.05,.917,.143,.051,.021,.004);
+      }
+      if(style==='poncho'){
+        panel([[.895,.244,.17,1],[.889,.264,.184,1],[.96,.267,.179,.91],[1.085,.26,.166,.61],[1.168,.244,.139,.39],[1.212,.172,.126,.25],[1.26,.121,.111,0]],12,.009,0xffffff,true);
+        for(let j=0;j<28;j++){
+          const a=j*Math.PI/14;
+          oval(K,j%2?accent:0xf9e5bf,.26*Math.sin(a),.873+.009*Math.cos(a*3)+.013*Math.sin(a*2),.181*Math.cos(a),.012,.034,.013,.11*Math.sin(j));
+        }
+        trim(0xffdf9b,.018,[-.12,1.225,-.03],[-.106,1.214,.082],[0,1.207,.136],[.106,1.214,.082],[.12,1.225,-.03]);
+      }
+      if(style==='rain'){
+        oval(K,0xc67b11,0,1.112,-.128,.19,.155,.116);
+        for(const s of [-1,1]){
+          trim(coat,.043,[s*.05,1.133,-.194],[s*.146,1.202,-.083],[s*.129,1.192,.058],[s*.051,1.135,.127]);
+          trim(0xffefcd,.004,[s*.064,1.167,.134],[s*.05,1.086,.139],[s*.06,1.025,.131]);
+        }
+        for(let j=0;j<3;j++){
+          const y=1.073-j*.105;
+          block(K,leather,0,y,.136,.094,.016,.012);
+          oval(K,0xefe3bf,.01,y,.145,.024,.008,.008,-.22);
+        }
+        K.body([[-.125,.71,.04,.04,.048],[-.218,.653,.06,.067,.146],[-.268,.71,.081,.079,.221],
+          [-.285,.893,.108,.098,.256],[-.284,1.044,.096,.094,.215],[-.288,1.162,.066,.072,.158],[-.304,1.225,.007,.012,.067]],
+          0xb25924,(p,n,b)=>b.clone().lerp(C(0xfcdfb2),.7*smooth(-n.x+.19)),17,.007);
+      }
+      if(style==='jinbei'){
+        trim(0xede4cd,.022,[.11,1.2,.011],[.091,1.173,.097],[-.027,1.039,.124]);
+        trim(0x162941,.026,[.138,1.2,.011],[.114,1.167,.094],[.009,1.037,.132]);
+        trim(0xede4cd,.021,[-.109,1.2,.011],[-.091,1.173,.097],[.022,1.045,.154],[.117,.927,.091]);
+        trim(0x162941,.027,[-.133,1.2,.011],[-.114,1.165,.099],[-.009,1.025,.154],[.082,.925,.12]);
+        panel([[.816,.17,.135,0],[.825,.173,.137,0],[.94,.166,.129,0],[.948,.151,.113,0]],12,.003,accent);
+        for(const y of [.832,.887,.927])trim(0x663b23,.006,[-.156,y,.052],[-.101,y,.112],[0,y,.14],[.101,y,.112],[.157,y,.054]);
+        oval(K,0xb44d34,.048,.884,.14,.025,.019,.009);
+        panel([[.567,.184,.151,1],[.563,.194,.16,1],[.678,.181,.142,.59],[.826,.165,.13,.16]],8,.005,0xffffff,true);
+      }
+      if(style==='field'){
+        for(const s of [-1,1]){
+          block(K,0x737a51,s*.078,.841,.101,.099,.111,.038,0,s*.34);
+          block(K,0x9a9e6c,s*.078,.871,.123,.107,.04,.014,0,s*.34);
+          oval(K,brass,s*.078,.865,.132,.008,.009,.004);
+          trim(leather,.011,[s*.093,1.187,-.04],[s*.095,1.223,.021],[s*.101,1.157,.117],[s*.068,1.014,.158]);
+        }
+        block(K,0x232328,0,1,.156,.166,.105,.058);
+        block(K,0xb2b2a4,0,1.04,.158,.171,.027,.064);
+        block(K,0x323235,0,1.059,.158,.069,.03,.054);
+        for(const [r,z,c] of [[.048,.188,0x171819],[.044,.208,0x767375],[.04,.22,0x12161a],[.032,.226,0x274458]]){
+          piece(K,c,new THREE.CylinderGeometry(r,r,.021,14),0,1,z).rotation.x=Math.PI/2;
+        }
+        oval(K,0x9dd8de,-.009,1.011,.237,.009,.005,.002,.25);
+      }
+      if(style==='sailor'){
+        panel([[.537,.188,.154,1],[.534,.204,.168,1],[.69,.191,.149,.79],[.829,.168,.135,0],[.835,.154,.119,0]],16,.011,trousers);
+        for(const s of [-1,1]){
+          trim(trousers,.036,[s*.158,1.159,-.076],[s*.16,1.192,.013],[s*.096,1.146,.124],[0,1.036,.145]);
+          trim(0xfefae9,.005,[s*.18,1.184,-.058],[s*.175,1.218,.016],[s*.107,1.16,.153],[0,1.028,.18]);
+          oval(K,accent,s*.047,1.076,.171,.05,.026,.021,s*.42);
+          oval(K,accent,s*.028,1.004,.155,.022,.068,.015,s*.38);
+        }
+        oval(K,0x92201d,0,1.052,.183,.022,.022,.019);
+        block(K,leather,0,.963,-.178,.294,.279,.139);
+        block(K,0x834529,0,.997,-.249,.296,.181,.04);
+        block(K,brass,0,.917,-.273,.041,.038,.009);
+        for(const s of [-1,1])trim(leather,.014,[s*.122,1.082,-.15],[s*.136,1.207,-.024],[s*.153,1.185,.082],[s*.145,1.046,.082],[s*.159,.895,-.057],[s*.114,.866,-.157]);
+      }
+    }
+    if(!office&&variant<14){
       // Wrapped rib-knit collar and a free, tapered end, with a raised hem.
       const loop=[];
       for(let i=0;i<20;i++){
@@ -268,7 +425,7 @@ const COMMUTERS=(()=>{
     }
     for(const s of [-1,1]){
       const sleeve=K.leg(s*.178*width,[[0,1.18,.017],[0,1.168,.041],[0,1.145,.058],[0,1.119,.065],[-.014,1.045,.056],[-.018,1.012,.051],[-.024,.998,.055],[-.029,.985,.051],
-        [-.037,.938,.051],[-.026,.902,.046],[-.02,.887,.051],[-.014,.876,.046],[.024,.8,.041],[.028,.791,.045],[.031,.786,.041],[.042,.744,.043],[.043,.729,.038]],coat,null,13);
+        [-.037,.938,.051],[-.026,.902,.046],[-.02,.887,.051],[-.014,.876,.046],[.024,.8,.041],[.028,.791,.045],[.031,.786,.041],[.042,.744,.043],[.043,.729,.038]],variant===4?0xf2ddbe:style==='apron'?0xe4d1af:coat,null,13);
       // Elbow compression and a curved sleeve crease around the inner arm.
       const pos=sleeve.geometry.attributes.position;
       for(let i=0;i<pos.count;i++){
@@ -288,7 +445,7 @@ const COMMUTERS=(()=>{
       if(office)for(let i=0;i<2;i++)oval(arm,brass,.04*s,-.373-i*.026,.035,.005,.008,.008);
       oval(arm,fur,0,-.48,.049,.041,.061,.044);
       oval(arm,fur,-s*.023,-.479,.081,.018,.037,.018);
-      if(!backpack&&s===1){
+      if(!backpack&&s===1&&variant<14){
         const l=0x51382c;
         // The leather handle sits between the palm and curled fingers.
         piece(arm,l,new THREE.TorusGeometry(.071,.009,6,16,Math.PI),0,-.565,.049,0,Math.PI/2);
@@ -351,8 +508,8 @@ const COMMUTERS=(()=>{
     }
     const face=new THREE.Group(),h=kit(face);
     // Refit the neck and headwear to the animal's skull and jaw.
-    const r=[.173,.154,.165,.191,.154,.183,.182,.198,.174,.172,.19,.169,.181,.182][variant];
-    const drop=[.155,.165,.145,.183,.136,.182,.177,.191,.151,.151,.178,.126,.169,.172][variant];
+    const r=[.173,.154,.165,.191,.154,.183,.182,.198,.174,.172,.19,.169,.181,.182,.196,.162,.162,.181,.158,.171][variant];
+    const drop=[.155,.165,.145,.183,.136,.182,.177,.191,.151,.151,.178,.126,.169,.172,.181,.184,.154,.182,.138,.189][variant];
     K.head=face;face.position.set(0,1.209+drop,.034);
     if(variant===3||variant===6){
       for(const s of [-1,1]){
@@ -368,6 +525,11 @@ const COMMUTERS=(()=>{
       block(h,0x383f40,0,.133,.162,.037,.006,.003);
       oval(h,accent,0,kind==='rabbit'?.169:.191,0,.012,.009,.012);
       for(let i=-3;i<=3;i++)block(h,0xe4ceb0,i*.016,.118,.211-.002*i*i,.009,.002,.002);
+    }
+    if(style==='field'){
+      oval(h,0x55593f,0,.134,0,.178,.092,.171);
+      oval(h,0x968557,0,.115,0,.242,.021,.233);
+      oval(h,leather,0,.14,0,.181,.025,.174);
     }
     if(variant===10||variant===9){
       // Ear cushions and a narrow padded headband.
@@ -443,7 +605,7 @@ const COMMUTERS=(()=>{
     o.userData.dynamic=true;o.frustumCulled=false;
     return o;
   }
-  const rainColors=[0x285a83,0xe09a27,0xae3931,0x277a72,0xa7445e,0x215675,0x334257,0x7b4d39,0x227e84,0x82313c,0xd97565,0x8e7415,0x223d60,0xefd364];
+  const rainColors=[0x285a83,0xe09a27,0xae3931,0x277a72,0xa7445e,0x215675,0x334257,0x7b4d39,0x227e84,0x82313c,0xd97565,0x8e7415,0x223d60,0xefd364,0x204b69,0x923857,0xfac044,0x384d69,0x666937,0x7cb4ca];
   let parasols;
   function rain(street){
     if(WX!=='rain'){if(parasols)parasols.visible=false;return;}

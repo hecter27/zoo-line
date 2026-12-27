@@ -1,8 +1,8 @@
-# ZOO LINE V3.8 ｜ 環海線動物列車
+# ZOO LINE V3.9 ｜ 環海線動物列車
 
-[開始駕駛](https://hecter27.github.io/zoo-line/?v=3.8)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/)　[省電模式](https://hecter27.github.io/zoo-line/?q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?stats=1)
+[開始駕駛](https://hecter27.github.io/zoo-line/?v=3.9)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/)　[省電模式](https://hecter27.github.io/zoo-line/?q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?stats=1)
 
-環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V3.8。主選單可切換繁體中文和日文，車內廣播保留日語。
+環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V3.9。主選單可切換繁體中文和日文，車內廣播保留日語。
 
 ## 駕駛
 
@@ -21,6 +21,13 @@
 正式行程會在站間保存進度。重新開啟首頁後點「續駛」可從已存的出發站重新駕駛，並保留累計分數、剩餘時間、天氣與時段。選「開始駕駛」會開始全新行程。進度、駕照及音量設定存放在同一裝置的瀏覽器，清除網站資料會一併移除。
 
 全線完成可取得乘務證書。正式網站保留原有排行榜，按「登錄成績」才送出此次成績。無法連線時仍保留本機紀錄。
+
+## V3.9　月台賣店、商店街與六位新旅客
+
+- [看本版遊戲畫面](https://hecter27.github.io/zoo-line/gallery/#v39)。水豚穿格紋襯衫與工作圍裙，羊駝披上帶流蘇的提花斗篷，松鼠穿連帽雨衣。日本獼猴穿青海波紋和服，狐獴帶著相機，綿羊穿水手服、背皮書包。通勤造型增至 20 款。
+- 靠站時看左側第一節車廂後方。十站都有當地賣店，從霧港的海鮮便當、星川的書店、白浜的冰淇淋，到湯ノ花的溫泉饅頭。候車室前的路線圖用紅色標出本站。
+- 行經商店街時，拉動畫面往側窗看。新增鮮魚店、花店、拉麵店和蔬果店，並補上店前的花盆、貨箱、單車與飲料販賣機。近距離可見門窗凹入牆面的深度、遮雨棚支架與掛燈。
+- 移開了排隊區的站名牌和候車室前的販賣機。下車旅客沿著長椅前方走，抵達樓梯口再轉彎。手機沿用距離分級，近景貨架、花材和單車會先於建築退出繪製範圍。
 
 ## V3.8 動物輪廓、車內動作與燈野古生物公園
 
@@ -113,7 +120,7 @@ V3.4 車掌的四句口令使用 Open JTalk 與 [tohoku-f01-neutral](https://git
 
 沿用原作標示的 Open JTalk 女聲 tohoku-f01（CC BY 4.0）、VOICEVOX 玄野武宏及部分 PixelMannen 動物模型（CC BY 4.0）。本版調整模型比例、外觀、動作及聲音混合。新增列車與環境聲由 Sound 合成。Three.js r128 的授權見 [vendor/LICENSE](vendor/LICENSE)。
 
-V3.1 至 V3.3 的動物臉部、店面、店內空間、建築外牆及列車玻璃與內裝貼圖由圖像生成工具製作，並套用於即時 3D 模型。下列材質取自 [Poly Haven](https://polyhaven.com/license)，依 CC0 授權轉為 WebP 使用。
+V3.1 至 V3.3 及 V3.9 的動物臉部、店面、店內空間、建築外牆及列車玻璃與內裝貼圖由圖像生成工具製作，並套用於即時 3D 模型。下列材質取自 [Poly Haven](https://polyhaven.com/license)，依 CC0 授權轉為 WebP 使用。
 
 - Dimitrios Savva 的 [Gray Rocks](https://polyhaven.com/a/gray_rocks)、[Rough Concrete](https://polyhaven.com/a/rough_concrete) 與 [Worn Concrete Floor](https://polyhaven.com/a/worn_concrete_floor)
 - Charlotte Baglioni 的 [Concrete Pavement 02](https://polyhaven.com/a/concrete_pavement_02) 與 [Grass Ground](https://polyhaven.com/a/grass_ground)

@@ -34,7 +34,7 @@ const EXCHANGE=(()=>{
     const visitors=crowdsAt[k].filter(p=>p.role==='alight');
     visitors.forEach((p,i)=>{
       const lane=lanes[[1,4,6,9,12,15,19,22,26,30][i]];
-      lane.out=p;p.mode='hidden';p.z=p.doorZ=lane.z;p.x=-.22;p.face=Math.PI/2;
+      lane.out=p;p.exitTurn=false;p.mode='hidden';p.z=p.doorZ=lane.z;p.x=-.22;p.face=Math.PI/2;
       lane.retry=(i%3)*.21;
     });
   }
@@ -62,7 +62,7 @@ const EXCHANGE=(()=>{
       }
       const p=q.crossing;if(!p)continue;
       if(p.mode==='alight'){
-        if(at(p,-4.71,q.z,dt,1.72)){p.mode='leave';q.crossing=null;q.retry=elapsed+.12;}
+        if(at(p,-4.36,q.z,dt,1.72)){p.mode='leave';q.crossing=null;q.retry=elapsed+.12;}
       }else if(p.mode==='lineUp'){
         // Do all longitudinal movement on the safe side of the screen.
         if(at(p,-3.08,q.z,dt,1.62)){p.mode='board';p.face=-Math.PI/2;}
@@ -78,7 +78,9 @@ const EXCHANGE=(()=>{
     if(!arrival)return;
     for(const p of crowdsAt[station]){
       if(p.mode!=='leave')continue;
-      if(at(p,-4.98,p.stairZ,dt,1.36))p.mode='gone';
+      // Keep the lengthwise walk between the last queue and the seats.
+      if(!p.exitTurn)p.exitTurn=at(p,-4.36,p.stairZ,dt,1.36);
+      else if(at(p,-6.46,p.stairZ,dt,1.36))p.mode='gone';
     }
   }
   function reset(){station=-1;lanes=[];admit=arrival=false;elapsed=0;ownOpen=hdOpen=0;gateTarget=-1;}

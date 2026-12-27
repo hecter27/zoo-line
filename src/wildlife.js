@@ -1,10 +1,10 @@
 // Local game texture library. All geometry is usable while the images stream.
 const SURFACES=(()=>{
   const loader=new THREE.TextureLoader(),tex={};
-  for(const key of ['coats','fauna','portraits','neighbours','interiors','streets','shopfronts','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
-    const t=loader.load('assets/detail/'+key+'.webp?v=3.8');
+  for(const key of ['coats','fauna','portraits','neighbours','visitors','market','interiors','streets','shopfronts','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
+    const t=loader.load('assets/detail/'+key+'.webp?v=3.9');
     t.encoding=THREE.sRGBEncoding;
-    const atlas=['coats','fauna','portraits','neighbours','interiors','streets','shopfronts'].includes(key);
+    const atlas=['coats','fauna','portraits','neighbours','visitors','market','interiors','streets','shopfronts'].includes(key);
     if(!atlas)t.wrapS=t.wrapT=THREE.RepeatWrapping;
     if(atlas&&!renderer.capabilities.isWebGL2){t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;}
     t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),Q_LOW?(key==='gray_rocks'?4:2):8);
@@ -41,7 +41,13 @@ const WILD=(()=>{
     koala:[20,262,8,496,241,237,123,320,.31,0x91888a,0xe9dacd],
     otter:[21,262,5,474,248,175,126,266,.45,0x6d4935,0xdcc6ac],
     snowcat:[22,261,5,492,248,181,124,350,.445,0xb1a491,0xfaf2e9],
-    hamster:[23,263,16,474,239,184,103,308,.185,0xc48249,0xffe8cd]
+    hamster:[23,263,16,474,239,184,103,308,.185,0xc48249,0xffe8cd],
+    capybara:[24,261,6,503,249,121,175,281,.52,0x916039,0xb08051],
+    alpaca:  [25,255,6,497,231,171,158,283,.46,0xe8c99e,0xffefdb],
+    squirrel:[26,256,7,500,246,177,168,336,.27,0x9a451c,0xffdbb4],
+    macaque: [27,257,6,491,227,143,74,308,.38,0x876247,0xbaa189],
+    meerkat: [28,256,8,474,232,160,119,306,.62,0xaa8059,0xffefd7],
+    sheep:   [29,261,5,505,248,153,153,331,.55,0xf1dcb8,0xfff0db]
   };
   // Directional coat grain in model space. No per-frame allocation or shell layers.
   const nap=ctex(512,512,(g,w,h)=>{
@@ -61,7 +67,8 @@ const WILD=(()=>{
     [23,.72,0,1],[31,.84,1,.44],[22,.83,0,1],[22,.71,.36,.58],[21,1.22,0,1],[23,.79,.39,1],
     [17,.94,0,1],[16,.87,0,1],[24,.83,.46,1],[22,.76,.51,1],[19,.98,.04,1],[19,.84,.08,1],
     [21,.88,0,1],[20,1.02,.02,1],[23,.91,0,1],[16,.78,.12,1],[17,.96,.22,1],[21,.92,.1,1],
-    [21,.89,.11,1],[21,.93,.02,1],[18,1.11,.1,1],[21,1.03,.06,1],[32,.82,1.63,.73],[21,1.13,0,1]
+    [21,.89,.11,1],[21,.93,.02,1],[18,1.11,.1,1],[21,1.03,.06,1],[32,.82,1.63,.73],[21,1.13,0,1],
+    [17,1.25,.07,1],[24,1.05,.08,1],[23,1.26,.03,1],[27,.76,.1,1],[28,.85,.15,1],[20,.87,.17,1.64]
   ];
   // Render the tear line, iris fibres, two reflected light sources and the
   // natural portrait together. No translucent eyeball meshes or extra draws.
@@ -151,6 +158,8 @@ const WILD=(()=>{
   extra.map=SURFACES.portraits;extra.onBeforeCompile=material.onBeforeCompile;
   const residents=material.clone();
   residents.map=SURFACES.neighbours;residents.onBeforeCompile=material.onBeforeCompile;
+  const visitors=material.clone();
+  visitors.map=SURFACES.visitors;visitors.onBeforeCompile=material.onBeforeCompile;
   // Horizontal sections at the parietal crest, temple, orbit, zygoma,
   // cheek, lower cheek and jaw. The sagittal offset is independent of
   // the UV coordinates so a long rostrum never stretches the eye spacing.
@@ -179,7 +188,13 @@ const WILD=(()=>{
     koala:    [[.655,.859,.944,.985,1.027,.938,.482],.979,.926,.267,.556,.096],
     otter:    [[.694,.904,1.042,1.138,1.047,.802,.41],.667,1.059,.596,.667,.313],
     snowcat:  [[.666,.883,.991,1.055,1.016,.86,.514],.921,.974,.483,.632,.266],
-    hamster:  [[.56,.795,.953,1.112,1.188,.944,.491],.809,.783,.238,.458,.108]
+    hamster:  [[.56,.795,.953,1.112,1.188,.944,.491],.809,.783,.238,.458,.108],
+    capybara: [[.682,.899,.972,1.004,1.029,1.012,.877],.935,.977,.581,.834,.434],
+    alpaca:   [[.794,.954,.987,.885,.754,.682,.512],1.13,1.03,.49,.61,.325],
+    squirrel: [[.565,.756,.867,.932,1.005,.959,.602],.957,.92,.317,.451,.163],
+    macaque:  [[.74,.961,1.026,.992,.948,.86,.693],1.012,.946,.369,.49,.227],
+    meerkat:  [[.581,.831,.95,.992,.896,.688,.451],.9,.856,.646,.432,.289],
+    sheep:    [[.773,.973,1.084,1.029,.978,.849,.57],1.11,1.014,.595,.54,.45]
   };
   // Length, root spacing, lateral splay, width, root height, root setback.
   const pinnae={
@@ -193,7 +208,10 @@ const WILD=(()=>{
     kangaroo:[1.148,.353,.418,.212,.651,-.108],hippo:[.394,.637,.154,.172,.571,-.251],
     redpanda:[.615,.698,.185,.351,.421,-.097],raccoon:[.587,.592,.209,.29,.436,-.124],
     koala:[.791,.81,.276,.439,.153,-.17],otter:[.29,.87,.157,.187,.223,-.223],
-    snowcat:[.503,.693,.258,.242,.47,-.17],hamster:[.575,.658,.229,.274,.438,-.206]
+    snowcat:[.503,.693,.258,.242,.47,-.17],hamster:[.575,.658,.229,.274,.438,-.206],
+    capybara:[.458,.688,.145,.19,.525,-.246],alpaca:[.92,.571,.316,.199,.842,-.244],
+    squirrel:[.756,.541,.19,.232,.533,-.258],macaque:[.54,.847,.279,.234,-.117,-.112],
+    meerkat:[.431,.784,.196,.217,.025,-.261],sheep:[.161,.795,.875,.283,.454,-.225]
   };
   function spline(p,t){
     const v=clamp(t,0,1)*(p.length-1),k=Math.min(p.length-2,Math.floor(v)),f=v-k;
@@ -326,13 +344,13 @@ const WILD=(()=>{
     for(const side of [-1,1]){
       if(tile===17||tile===15)continue;
       const floppy=kind==='dog',long=kind==='rabbit'||kind==='kangaroo',cat=kind==='cat';
-      const round=(tile>=6&&tile<=9)||tile===16||tile>=20, deer=kind==='deer'||tile===13;
+      const round=(tile>=6&&tile<=9)||tile===16||tile>=20, deer=kind==='deer'||tile===13||tile===29;
       const [length,root,splay,width,base,back]=pinnae[kind],len=hero?.84:length;
       grid(hero?22:13,hero?18:11,(u,t)=>{
         const a=u*Math.PI*2,xx=Math.sin(a),front=Math.cos(a);
         const petal=Math.pow(Math.max(0,Math.sin(Math.PI*t)),deer?.76:.54);
         const r=width*(round||narrow||long?petal:floppy?.392+.68*petal:(1-t)**.66*(.82+.29*petal));
-        const outward=deer?.89:long?.231:.085;
+        const outward=tile===29?1.38:tile===27?.51:deer?.89:long?.231:.085;
         const x=side*(root+t*splay+(floppy?.078*petal:0))+r*xx*Math.cos(outward);
         const y=base+t*len*(floppy?-1:1)-side*r*xx*Math.sin(outward);
         const z=back+(floppy?.189:0)+.168*petal-.158*t+front*r*.72-.128*Math.max(0,front)**3*petal;
@@ -363,6 +381,23 @@ const WILD=(()=>{
           ears[ears.length-3]+=ears[3*off]-P[3*off];ears[ears.length-1]+=ears[3*off+2]-P[3*off+2];
         }
         I.push(n,n+1,n+2);
+      }
+    }
+    // Wool spirals share the face material. Keep the cut edge behind the brows.
+    if(kind==='alpaca'||kind==='sheep'){
+      const tuft=(x,y,z,size,i)=>grid(9,7,(u,t)=>{
+        const a=u*Math.PI*2,b=Math.PI*t;
+        const q=.08*Math.cos(4*a+b*3+i),r=size*Math.sin(b)*(1+q);
+        const c=c1.clone().lerp(c2,.28+.22*Math.sin(a*3+b+i)).multiplyScalar(.96+q);
+        v(x+r*Math.sin(a),y-size*Math.cos(b)*.94,z+r*Math.cos(a),40+u*114,12+t*61,c,.46);
+      });
+      for(let i=-4;i<=4;i++){
+        const a=i*.33;
+        tuft(.811*Math.sin(a),rise*.807-.162*a*a,.556*Math.cos(a),.211+.031*Math.sin(13*i),i);
+        tuft(.594*Math.sin(a),rise*.943-.135*a*a,.21*Math.cos(a),.189+.025*Math.cos(7*i),i);
+      }
+      if(kind==='sheep')for(const side of [-1,1])for(let j=0;j<6;j++){
+        tuft(side*(.926-.014*j*j),.094-.176*j,.112+.056*j,.168+.039*Math.cos(j*4),j);
       }
     }
     // Anatomical extensions share the head's vertex buffer, UVs and pivot.
@@ -409,7 +444,7 @@ const WILD=(()=>{
         v(p.x,p.y,p.z,p.px,p.py,c,pigment);v(p.x+.009,p.y+.012,p.z+.004,p.px,p.py,c,pigment);
         v(p.x*(1+f),p.y-.018-r()*.035,p.z*(1+f),p.px,p.py,c,pigment);I.push(n,n+1,n+2);
       }
-      if(![10,11,12,13,15,16,17,20].includes(tile))for(const sd of [-1,1])for(let j=0;j<9;j++){
+      if(![10,11,12,13,15,16,17,20,25,27,29].includes(tile))for(const sd of [-1,1])for(let j=0;j<9;j++){
         const p=point(.5+sd*(.047+.014*r()),Math.acos(clamp((chin+top-2*(snout+14+r()*27))/(chin-top),-.94,.94))/Math.PI);
         const c=C(j%3?0xe1cdb8:0x715741),n=P.length/3,len=(canid?.262:.398)+.139*r();
         for(let k=0;k<=4;k++){
@@ -443,7 +478,7 @@ const WILD=(()=>{
     }
     for(let i=0;i<=seg;i++){normal.setXYZ(i,0,1,0);normal.setXYZ(rows*(seg+1)+i,0,-1,0);}
     g.morphAttributes.position=[target,shift,mood,ears].map(a=>new THREE.Float32BufferAttribute(a,3));
-    const m=new THREE.Mesh(g,tile>=18?residents:tile>=12?extra:tile>=6?large:material);m.castShadow=true;m.receiveShadow=true;m.name='liveFace';
+    const m=new THREE.Mesh(g,tile>=24?visitors:tile>=18?residents:tile>=12?extra:tile>=6?large:material);m.castShadow=true;m.receiveShadow=true;m.name='liveFace';
     return m;
   }
   function head(kind,hero=false){

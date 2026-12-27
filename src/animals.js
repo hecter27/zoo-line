@@ -55,7 +55,7 @@ suiting.onBeforeCompile=shader=>{
     vec2 yarn=furP.xy+vec2(.32,.27)*furP.z;
     float visibility=1.-smoothstep(.46,2.9,d);
     float weave=sin(1450.*yarn.x+530.*yarn.y)*sin(1340.*yarn.y);
-    if(vUv.y<.242 && vUv.x>.51 && vUv.x<.738){
+    if(vUv.y<.158 && vUv.x>.51 && vUv.x<.738){
       if(vUv.x<.565){
         weave=sin(yarn.x*1270.)*cos(yarn.y*1380.);
       }else if(vUv.x<.632){
@@ -808,10 +808,10 @@ function patternedBody(kind,source){
   };
   o.material=mat;
 }
-const NAMES={shibaDriver:'運転士',shiba:'柴犬',dog:'犬',cat:'猫',rabbit:'兔',fox:'狐',wolf:'狼',deer:'鹿',bear:'熊',panda:'パンダ',horse:'馬',lion:'獅子',tiger:'虎',giraffe:'キリン',zebra:'シマウマ',elephant:'象',hippo:'カバ',rhino:'サイ',croc:'ワニ',penguin:'ペンギン',kangaroo:'カンガルー',trex:'ティラノサウルス',trike:'トリケラトプス',brachio:'ブラキオサウルス',stego:'ステゴサウルス',raptor:'ヴェロキラプトル'};
+const NAMES={capybara:'カピバラ',alpaca:'アルパカ',squirrel:'リス',macaque:'ニホンザル',meerkat:'ミーアキャット',sheep:'ヒツジ',shibaDriver:'運転士',shiba:'柴犬',dog:'犬',cat:'猫',rabbit:'兔',fox:'狐',wolf:'狼',deer:'鹿',bear:'熊',panda:'パンダ',horse:'馬',lion:'獅子',tiger:'虎',giraffe:'キリン',zebra:'シマウマ',elephant:'象',hippo:'カバ',rhino:'サイ',croc:'ワニ',penguin:'ペンギン',kangaroo:'カンガルー',trex:'ティラノサウルス',trike:'トリケラトプス',brachio:'ブラキオサウルス',stego:'ステゴサウルス',raptor:'ヴェロキラプトル'};
 // Total silhouette heights, including ears and antlers. Dinosaurs and
 // the uniformed driver use a scaled fantasy size to fit the railway.
-const HEIGHT={shibaDriver:1.58,shiba:.59,dog:.84,cat:.425,rabbit:.385,fox:.64,wolf:.99,deer:1.6,bear:1.46,panda:1.02,horse:1.95,lion:1.25,tiger:1.15,giraffe:4.75,zebra:1.74,elephant:3.05,hippo:1.47,rhino:1.66,croc:.51,penguin:.93,kangaroo:1.68,raptor:1.26,trex:3.15,trike:2.25,stego:2.9,brachio:5.3};
+const HEIGHT={capybara:1.54,alpaca:1.79,squirrel:1.36,macaque:1.57,meerkat:1.5,sheep:1.61,shibaDriver:1.58,shiba:.59,dog:.84,cat:.425,rabbit:.385,fox:.64,wolf:.99,deer:1.6,bear:1.46,panda:1.02,horse:1.95,lion:1.25,tiger:1.15,giraffe:4.75,zebra:1.74,elephant:3.05,hippo:1.47,rhino:1.66,croc:.51,penguin:.93,kangaroo:1.68,raptor:1.26,trex:3.15,trike:2.25,stego:2.9,brachio:5.3};
 const templates=new Map();
 // merge every part of one piece (the body, or one leg) into a single vertex-coloured mesh
 function bakeTo(parent){ const meshes=parent.children.filter(o=>o.isMesh); if(meshes.length<2) return; const pos=[],nor=[],cols=[],lids=[],uv=meshes.some(m=>m.geometry.attributes.cloth)?[]:null;
@@ -927,9 +927,11 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
   const PLAT=['shiba','dog','rabbit','fox','cat','penguin','shiba','rabbit','cat','fox'];
   const STREET=['shiba','dog','cat','fox','panda','shiba','rabbit','deer','dog','fox','wolf','deer','bear','panda','lion','tiger','zebra','horse','giraffe','elephant','hippo','rhino','croc','kangaroo'];
   const SMALL=['shiba','cat','fox','rabbit','dog'];
+  // Interleave the locals so the short mobile pool still shows every new arrival.
+  const passengers=[0,14,1,15,2,16,3,17,4,18,5,19,6,7,8,9,10,11,12,13];
   function make(scale,list,i){
     const citizen=list===PLAT?i%5!==4:list===STREET&&i%3!==2;
-    const variant=citizen?(i-Math.floor(i/(list===PLAT?5:3))+(list===STREET?3:0))%COMMUTERS.looks.length:undefined;
+    const variant=citizen?passengers[(i-Math.floor(i/(list===PLAT?5:3))+(list===STREET?1:0))%passengers.length]:undefined;
     const [kind,height]=citizen?COMMUTERS.looks[variant]:[pk(list),undefined];
     const o=LP.build(kind,{variant,height,scale:scale*(.95+R()*.1)});
     o.visible=false;scene.add(o);return {o,kind,height:height||LP.HEIGHT[kind],rest:'stand',p:null,g:R()};
