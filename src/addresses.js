@@ -74,35 +74,7 @@ const ADDRESSES=(()=>{
       vertical(g,name,x+52,1678,270,66,col,FONT_JP);
       label(g,mark,x+52,2001,57,84,white);
     }
-    // A lit shelf with a door frame, posters and a safe band on the glass.
-    g.save();g.translate(836,1664);
-    box(g,0,0,732,384,'#343839');
-    for(let j=0;j<6;j++){
-      const x=122*j+6;
-      box(g,x,6,110,371,'#dadad0');box(g,x+2,10,106,361,'#516262');
-      box(g,x+8,24,96,10,'#fffde6');
-      for(let l=0;l<4;l++){
-        const y=121+l*53;
-        for(let n=0;n<8;n++){
-          const h=19+((n+j+l)*7)%17;
-          box(g,x+6+12*n,y-h,11,h,['#c88d3c','#c25439','#f6e8bd','#879c7b','#32657c'][(j+n+l)%5]);
-          box(g,x+7+12*n,y-h+4,8,6,ivory);
-        }
-        box(g,x+4,y,101,7,'#c6c0a5');
-      }
-      box(g,x+3,10,105,360,'#94c7d138');box(g,x,201,110,12,'#006a66');
-      if(j===2||j===3){
-        box(g,x,201,110,26,'#f1efe3');label(g,'自動ドア',x+54,214,17,84,'#235851');
-        box(g,x+9,282,92,74,'#253239c5');
-      }else{
-        const c=j%2?'#204d67':'#ae3027';
-        box(g,x+18,63,74,92,c);
-        label(g,['お弁当','新発売','','','お茶','冷たい'][j],x+55,89,21,67,white);
-        label(g,['おにぎり','甘味','','','特売','飲み物'][j],x+55,123,18,66,'#fff0a7');
-      }
-      g.beginPath();g.moveTo(x+4,245);g.lineTo(x+60,12);g.lineTo(x+92,12);g.lineTo(x+6,357);g.fillStyle='#ffffff21';g.fill();
-    }
-    g.restore();
+    STATION_SHOPS.lettering(g,plaza);
     // Port signs use ordinary type. They do not imply a live rental service.
     box(g,1574,1664,474,224,'#f9fffc');box(g,1574,1664,474,19,'#1ac2a7');
     label(g,'LUUP',1811,1742,96,418,'#162b2b','Arial',900);
@@ -143,27 +115,25 @@ const ADDRESSES=(()=>{
     directory.put(b,.086,1.93,0,.556,.237,[1536,128*i,320,128]);
     markers.push({s,i,side,station});
   }
+  const entrance=STATION_SHOPS.windows();
   for(const [i,st] of STATIONS.entries()){
     roadMarker(st.s-19,i,1,true);
     roadMarker(st.s+44,i,-1,true);
-    // One recessed shop on the station square. The three glowing panes
-    // and concrete plinth replace the old freestanding flat sign.
+    // The two side displays project in front of a recessed entrance.
     const b=lot(st.s+14,ROADS[1]+6.11,1);
     const [name,,brand,stripe]=plaza[i],accent=parseInt(brand.slice(1),16);
     b.name=name;facilities.push(b);
-    piece(b,-2.45,1.973,0,5,3.666,9.211,0xe9e5d7);
+    piece(b,-2.74,1.973,0,4.42,3.666,9.211,0xe9e5d7);
+    entrance.build(b,i,piece,directory,posts,accent,parseInt(stripe.slice(1),16));
     piece(b,-.962,.132,0,4.41,.076,9.57,0xbcbab0);
     piece(b,-1.89,3.9,0,6.391,.212,9.53,back);
     piece(b,.19,3.182,0,.318,1.037,9.363,cream);
     directory.put(b,.356,3.211,0,9.303,.975,[1024,128*i,512,128]);
-    directory.put(b,.064,1.44,0,8.774,2.495,[836,1664,732,384]);
-    for(let n=-3;n<=3;n++)piece(b,.108,1.44,1.46*n,.123,2.538,.061,steel);
     for(const z of [-4.46,4.46]){
-      piece(b,.072,1.475,z,.361,2.597,.201,back);
+      piece(b,-.144,1.475,z,.804,2.597,.201,back);
       piece(b,.809,.464,z,.09,.632,.09,0xc3a95e,posts);
     }
-    piece(b,.63,2.717,0,.815,.074,9.079,0xe5e0cf);
-    piece(b,.97,2.708,0,.218,.098,9.294,accent);
+
     // Wrap the fascia around the corner. Recessed service door, compressor
     // grille and skirting keep the end wall legible in the driving view.
     for(const sd of [-1,1]){
@@ -178,11 +148,10 @@ const ADDRESSES=(()=>{
       piece(b,-.088,1.43,sd*4.674,.08,2.6,.092,steel);
       piece(b,-1.22,.461,sd*4.874,1.082,.747,.467,cream);
       for(let n=0;n<6;n++)piece(b,-1.22,.238+.089*n,sd*5.123,.89,.038,.04,back);
-      piece(b,.203,.684,sd*3.648,.159,1.008,1.137,accent);
-      piece(b,.294,.875,sd*3.648,.034,.074,1.128,parseInt(stripe.slice(1),16));
+
     }
-    piece(b,.42,.155,0,.724,.042,2.82,back);
   }
+  entrance.finish(directory,batch);
   // One street-name repeater per neighbourhood block, with clearances
   // for pedestrian crossings, station entrances, and bridge piers.
   for(let s=217,n=0;s<STATIONS[9].s;s+=238,n++){

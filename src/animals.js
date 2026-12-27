@@ -1084,6 +1084,6 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
       const Y=at(c.s,c.lat,0,yw,0.36,hy,fwd); a.o.position.copy(V); a.o.rotation.y=Y+Math.PI; a.o.visible=true; LP.pose(a.o,'stand',0); }); }
   function poseRiders(){ stable(ride,scooters.map(q=>({it:q,d:!MOTOR.visible(q,pos)?1e9:Math.abs(q.s-pos)})),180);
     ride.forEach(a=>{ const q=a.ref; if(!q||!MOTOR.visible(q,pos)||(Q_LOW&&Math.abs(q.s-pos)>76)){ a.o.visible=false; return; } const yw=q.dir>0?0:Math.PI; const Y=at(q.s,q.lat,0,yw,0,0.62,0.12); a.o.position.copy(V); a.o.rotation.y=Y+Math.PI; a.o.visible=true; LP.pose(a.o,'stand',0); }); }
-  return {posePlat,poseStreet,poseDrivers,poseRiders}; })();
+  return {posePlat,poseStreet,poseDrivers,poseRiders,refreshStreet(){tS=0;}}; })();
 { const dp=drawPeople; drawPeople=function(dt){ dp(dt); ZOO.posePlat(dt||0.016); };
   const ut=updateTraffic; updateTraffic=function(dt,p){ ut(dt,p); ZOO.poseStreet(dt||0.016); ZOO.poseDrivers(); ZOO.poseRiders(); }; }

@@ -17,7 +17,8 @@ glc.addEventListener('webglcontextrestored',()=>{
 });
 let accF=0; let last=0, acc=0; const STEP=1/60, camPos=new THREE.Vector3(), look=new THREE.Vector3();
 function frame(now){ requestAnimationFrame(frame);
-  if(document.hidden||lostGL||state==='intro'){last=0;return;}
+  if(document.hidden||lostGL){last=0;return;}
+  if(state==='intro'){if(WALK.active)WALK.render(now);last=0;return;}
   if(SHIFT.paused||state==='over'||state==='done'){SHIFT.controls();last=0;return;}
   if(last&&now-last<frameInterval-1)return;
   SHIFT.controls();
@@ -61,6 +62,6 @@ function frame(now){ requestAnimationFrame(frame);
 updatePools(0); drawPeople(0);
 const menu=document.getElementById('intro');
 menu.querySelector('.go').firstChild.nodeValue='運転開始 ';
-menu.classList.remove('loading'); SHIFT.setup();
+menu.classList.remove('loading'); SHIFT.setup();WALK.setup();
 document.getElementById('load3').remove();
 requestAnimationFrame(frame);

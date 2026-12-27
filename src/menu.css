@@ -75,7 +75,7 @@ html,body{touch-action:manipulation}#hud{touch-action:none}#how,#cert,#lb{touch-
 .line3{width:min(76vw,450px);height:3px;overflow:hidden;background:#18383c;margin:26px auto 18px}.line3:before{content:"";display:block;width:50%;height:3px;background:#81ecc4;animation:running3 1.5s linear infinite}
 @keyframes running3{from{transform:translateX(-100%)}to{transform:translateX(200%)}}
 [hidden]{display:none!important}
-#intro .tools3{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+#intro .tools3{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .tools3 button,#home3,#replay3,#service3 button,#break3 button,#service3 select{border:1px solid #527178;background:#142f38;color:#deede9;padding:9px 14px;border-radius:8px;font:600 14px system-ui;cursor:pointer;touch-action:manipulation}
 #intro .tools3 button{font-size:12px;padding:7px 10px}
 #intro #locale{margin-left:auto;color:#a0c9cb}#intro #studio{color:#92e9c5}#intro #resume3{color:#fed089}
@@ -99,3 +99,54 @@ html,body{touch-action:manipulation}#hud{touch-action:none}#how,#cert,#lb{touch-
 #berthRetry{position:absolute;z-index:5;top:30%;left:48%;transform:translate(-50%,-50%);color:#fff5dc;background:#572819f5;border:1px solid #ffc486;border-radius:8px;box-shadow:0 3px 12px #04111566;min-height:50px;padding:9px 16px;font:700 14px/1.42 system-ui,sans-serif;white-space:pre-line;touch-action:manipulation}
 #berthRetry[hidden]{display:none}
 #berthRetry:active{background:#903e21}
+
+/* The station walk uses the normal game canvas and keeps the view centre clear. */
+#intro #wander41{border-color:#46937f;color:#93f4ce;background:#123b38}
+#walk41{position:fixed;inset:0;z-index:8;color:#fff;font:600 14px/1.3 "Hiragino Sans","PingFang TC",sans-serif;touch-action:none;user-select:none}
+#walk41 .lens41{position:absolute;inset:0;cursor:grab;background:linear-gradient(#05191f48,transparent 20%,transparent 64%,#0719235c)}
+#walk41 .lens41:active{cursor:grabbing}
+#walk41 header,#walk41 footer,#walk41 .adjust41,#walk41 .note41{position:absolute}
+#walk41 header,#walk41 footer{left:max(14px,calc(var(--l) + 10px));right:max(14px,calc(var(--r) + 10px));display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+#walk41 header{top:max(13px,calc(var(--t) + 6px))}
+#walk41 footer{bottom:max(14px,calc(var(--b) + 7px))}
+#walk41 button,#walk41 select{font:inherit;cursor:pointer;pointer-events:auto;color:inherit;border:0;padding:0;appearance:none;background:none;min-height:40px}
+#walk41 header button,#walk41 .place41,#walk41 nav,#walk41 .adjust41,#walk41 .note41{background:#0a232bf0;border:1px solid #d0f8ff45;border-radius:13px;box-shadow:0 4px 16px #031f2e33;pointer-events:auto}
+#walk41 header button{padding:0 14px}
+#walk41 .adjust41{right:max(14px,calc(var(--r) + 10px));top:47%;transform:translateY(-50%);display:flex;flex-direction:column}
+#walk41 .adjust41 button{font-size:21px;min-width:42px}
+#walk41 .adjust41 [data-act=reset]{font:600 13px monospace;color:#8dffca}
+#walk41 button:disabled{opacity:.35}
+#walk41 .place41,#walk41 nav,#walk41 label{display:flex;align-items:center}
+#walk41 .place41 button{font:300 30px Arial;width:42px;min-height:58px}
+#walk41 label{position:relative;gap:10px}
+#walk41 .number41{font:800 13px Arial;background:#97eac7;color:#0b3029;padding:5px 7px;border-radius:5px;white-space:nowrap}
+#walk41 .where41{min-width:111px}
+#walk41 b,#walk41 small{display:block;white-space:nowrap}
+#walk41 small{color:#abccc9;font:500 11px/1.45 sans-serif;margin-top:2px}
+#walk41 select{position:absolute;inset:0;width:100%;opacity:0;font-size:16px}
+#walk41 label:focus-within{outline:2px solid #a1f3cf}
+#walk41 nav{padding:5px;gap:3px}
+#walk41 nav button{padding:0 clamp(7px,1.12vw,17px);white-space:nowrap;border-radius:8px;color:#e2eeee;font-size:13px}
+#walk41 nav button[aria-pressed=true]{background:#8cedc6;color:#0a312d}
+#walk41 button:active{color:#5dc7a0}
+#walk41 .note41{left:50%;top:max(70px,calc(var(--t) + 56px));transform:translateX(-50%);padding:8px 15px;color:#defded;pointer-events:none;white-space:nowrap;font-size:12px}
+@media(orientation:portrait){
+  #walk41 .adjust41{top:max(68px,calc(var(--t) + 59px));transform:none;flex-direction:row}
+  #walk41 .note41{top:calc(100% - var(--b) - 180px)}
+}
+@media(max-width:740px){
+  #walk41 footer{flex-direction:column}
+  #walk41 .place41,#walk41 nav{width:min(100%,375px);box-sizing:border-box;justify-content:space-between}
+  #walk41 nav button{flex:1;padding:0 3px;font-size:12px}
+  #walk41 label{gap:7px}
+  #walk41 .where41{min-width:95px}
+  #intro .tools3{gap:5px}
+  #intro .tools3 button{padding:7px 8px;white-space:nowrap}
+}
+@media(max-height:440px) and (min-width:580px){
+  #walk41 footer{flex-direction:row}
+  #walk41 .place41,#walk41 nav{width:auto}
+  #walk41 .place41 button{width:32px;min-height:50px}
+  #walk41 .where41{min-width:85px}
+  #walk41 nav button{padding:0 5px;font-size:12px}
+}

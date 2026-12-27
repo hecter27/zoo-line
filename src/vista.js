@@ -62,7 +62,7 @@ const VISTA=(()=>{
   const up=new THREE.Vector3(0,1,0);
   // Leave a view across the opposite platform. Scenery and steelwork use
   // the same distance-sliced instance buffers as the surrounding town.
-  const drums=[],domes=[];
+  const drums=[],domes=[],harbours=[];
   STATIONS.forEach(({s},i)=>{
     for(const x of [-7.08,10.08])for(const z of [s+PLAT_FWD-3,s-PLAT_BACK+3]){
       for(let k=0;k<3;k++)for(let a=0;a<3;a++){
@@ -100,9 +100,16 @@ const VISTA=(()=>{
           const z=p+18.48*Math.cos(a),x=65+15.36*Math.cos(a),h=30+24*Math.sin(a);
           const c=[red,0xfab539,0x388f86,0x2875a8][k%4];
           box(z,x,h-1.3,2.5,1.7,2.5,c);box(z,x,h-1.06,2.56,.81,2.56,iron);
+          box(z,x,h-.57,2.73,.14,2.73,c);
+          for(const e of [-1,1])box(z+e*.77,x,h-1,.085,.89,2.61,pale);
+          segment(at(a,24,0),at(b,21.8,0),.16,red);
+          segment(at(a,21.8,0),at(b,21.8,0),.19,red);
         }
       }
       box(p,65,1,34,2,40,0xc6c0a4);
+      box(p,65,3.55,9,3.1,29,0xe9e6d5);box(p,65,5.24,11,.39,31,red);
+      for(let k=-6;k<=6;k++)box(p+2*k,60.45,3.74,.15,1.93,1.89,iron);
+      segment(at(0,0,-4.2),at(0,0,4.2),3.4,red);
     }
     if(i===2){
       box(p,66,.05,64,.16,163,0x8e928f);
@@ -129,13 +136,33 @@ const VISTA=(()=>{
       mast(0,63,10,21,0xc1ccd0);mast(0,63,8.7,21.3,0x405369);mast(0,63,6,21.45,pale);
       domes.push([p,63,9,19,17,19,0,0,0x628393]);
       for(let k=0;k<26;k++)box(p+21.3*Math.sin(k*tau/26),63+21.3*Math.cos(k*tau/26),4.7,.7,9.5,.7,pale);
+      for(let j=0;j<12;j++){
+        const a=tau*j/12;
+        const arc=t=>pt(19.1*Math.cos(t)*Math.sin(a),63+19.1*Math.cos(t)*Math.cos(a),9+17.1*Math.sin(t));
+        for(let k=0;k<8;k++)segment(arc(k*.19635),arc((k+1)*.19635),.18,iron);
+      }
       for(const z of [-36,36]){
         mast(z,64,15,8.2,0x99a9ad);domes.push([p+z,64,15,8.1,8.1,8.1,0,0,0xbcbfb7]);
         segment(pt(z,64,20),pt(z+3,59,28),1.35,iron);
       }
     }
     if([4,8,9].includes(i)){
-      box(p-7,188,.048,300,.06,304,i===8?0x477982:i===4?0x3c9cac:0x336c82);
+      // Carry the nearby coastal water into each harbour. Keep the
+      // shoreline fixed in route coordinates, well clear of the pavement.
+      const surface=new THREE.PlaneGeometry(298,304,29,41);
+      const {position,uv}=surface.attributes;
+      for(let j=0;j<position.count;j++){
+        const s=p-7+position.getY(j),lat=position.getX(j)+189;
+        const a=Math.min(lat,66),q=P(s,a,0);
+        position.setXYZ(j,q.x+lat-a,-q.z-p+7,0);
+        uv.setXY(j,uv.getX(j)*.37,uv.getY(j)*.25);
+      }
+      const mat=new THREE.MeshStandardMaterial({map:rippleTexture(),roughness:.58,
+        color:C(i===8?0x326775:i===4?0x196d86:0x1a5873),envMapIntensity:.23});
+      ATM.water(mat);
+      const sea=add(new THREE.Mesh(surface,mat));
+      sea.rotation.x=-Math.PI/2;sea.position.set(0,.131,-p+7);sea.visible=false;
+      harbours.push(sea);
       box(p-7,37,.146,9,.18,304,i===4?0xe5ce98:0xb9b49e);
       for(let j=0;j<24;j++){
         const z=p+random()*260-130,x=58+random()*109;
@@ -144,12 +171,33 @@ const VISTA=(()=>{
       // Marina piers, small moored boats and masts.
       for(const z of [p-67,p+45]){
         box(z,56,.69,34,.38,3,0x7b6654);
+        for(let k=0;k<72;k++)box(z,39.24+k*.472,.89,.452,.052,3.04,k%3?0x856a50:0x917653);
+        for(const d of [-1,1]){
+          box(z+d*1.48,56,.684,34,.16,.163,0x46372b);
+          for(let j=0;j<8;j++)box(z+d*1.4,40+j*4.53,.431,.245,1.28,.231,0x45362a);
+        }
         for(let k=0;k<6;k++){
           const x=43+k*5;
           box(z,x,.68,.27,1.47,.27,iron);
           if(k%2===0)continue;
           domes.push([z+3.7,x,.42,3.8,.69,1.34,0,0,0xf4eee3]);
-          box(z+3.7,x,5,.1,10,.1,pale);box(z+3.7,x,1,3,.59,1.49,iron);
+          const u=z+3.7;
+          box(u,x,5,.1,10,.1,pale);box(u,x,1,3,.59,1.49,iron);
+          box(u,x,.725,7.03,.19,2.09,k===1?red:0x1e4761);
+          box(u,x,1.352,3.23,.116,1.68,pale);
+          for(const d of [-1,1]){
+            segment(P(u,x,9.58).clone(),P(u+d*3.28,x,.89).clone(),.036,iron);
+            box(u+d*1.27,x,1.14,.12,.32,1.51,pale);
+          }
+          box(u-.99,x,2.29,2.1,.286,.26,k===1?0x324a74:0xe6e3d1);
+          if(k===3&&i!==8){
+            for(const d of [-1,1]){
+              const a=P(u+.15*d,x,2.52).clone(),b=P(u+d*2.86,x+.89,2.52).clone(),c=P(u+.15*d,x,d>0?8:9.47).clone();
+              roof.push(...a.toArray(),...b.toArray(),...c.toArray());
+            }
+          }
+          for(let j=0;j<6;j++)box(u+Math.cos(j*11),x-1.45+.27*j,.132,1.56+Math.sin(j)*.78,.025,.105,0xb3d8cc);
+          box(z,x,1.49,.34,.235,.34,0xe4d8b6);
         }
       }
       if(i===8)garden(13,33,7);
@@ -160,6 +208,26 @@ const VISTA=(()=>{
         for(let h of [7,15,22])drums.push([p,104,h,3.23,2.25,3.23,0,0,red]);
         for(let h of [23,27])drums.push([p,104,h,4.1,.66,4.1,0,0,iron]);
         mast(0,104,27,2.64,0xffdf8e);
+        // Glazed lantern, gallery rail, rain cap and access windows.
+        for(let k=0;k<16;k++){
+          const a=tau*k/16,b=a+tau/16;
+          const rim=(t,r,h)=>pt(r*Math.sin(t),104+r*Math.cos(t),h);
+          segment(rim(a,3.91,23),rim(a,3.91,24.3),.093,iron);
+          for(const h of [23.76,24.3])segment(rim(a,3.91,h),rim(b,3.91,h),.111,iron);
+          if(k%2===0)segment(rim(a,2.665,23.1),rim(a,2.665,27),.17,iron);
+        }
+        for(let k=0;k<6;k++)drums.push([p,104,27.44+k*.32,3.58-.56*k,.4,3.58-.56*k,0,0,iron]);
+        mast(0,104,31.56,.137,iron);
+        for(const h of [5,10,13,18,20])box(p,100.77,h,.18,1.22,.66,iron);
+        box(p,100.69,2.1,.28,2.68,1.31,iron);
+        for(const side of [-1,1])for(let j=0;j<17;j++){
+          const x=41+j*3.89,z=p+side*2.77;
+          box(z,x,1.28,.113,1.1,.114,pale);
+          box(z,x+1.86,1.79,3.97,.118,.119,pale);
+          box(z+side, x,.53,3.4,.92,2.64,0x697775,j*1.37);
+          box(z+side*2.04,x+1.21,.316,1.73,.551,1.947,0x536868,j*1.03);
+          box(z+side*3.1,x,.132,2.66,.031,.32,0xc8e9db);
+        }
       }
     }
     if(i===5){
@@ -178,6 +246,19 @@ const VISTA=(()=>{
     if(i===6){
       for(let j=0;j<4;j++)garden(23,36+j*12,10+j*4);
       for(const e of [-1,1])box(p+31+e*5,35,4.8,.87,9.6,.87,red);
+      for(const e of [-1,1]){
+        mast(31+e*5,35,1.12,.841,iron);
+        box(p+31+e*5,35,9.02,1.53,.169,1.86,iron);
+        for(let j=0;j<12;j++){
+          const t=k=>pt(31+e*k*.407,34.443,5.54+.82*(k/12)**2);
+          segment(t(j),t(j+1),.138,0xb28946);
+          if(j%3===2){
+            const a=t(j),b=a.clone();b.y-=.62;b.z+=.211;segment(a,b,.148,pale);
+          }
+        }
+      }
+      box(p+31,34.522,8.17,.23,1.86,1.32,0xa78142);
+      box(p+31,34.39,8.17,.066,1.626,1.109,iron);
       box(p+31,35,7.1,.64,.66,14,red);box(p+31,35,9.25,1.15,.91,15,red);box(p+31,35,9.83,1.69,.29,16,iron);
     }
     if(i===7){
@@ -385,6 +466,7 @@ const VISTA=(()=>{
     const outside=!inTunnel(),dark=TOD==='night',rain=WX==='rain',sunset=TOD==='dusk';
     const color=tint[dark?3:rain?2:sunset?1:0];
     const p=camera.position,s=-p.z;
+    for(const sea of harbours)sea.visible=Math.abs(sea.position.z-p.z)<(Q_LOW?420:665);
     cloud.visible=outside;flock.visible=outside&&!dark;
     cloud.position.copy(p);cloud.rotation.y=clock*(rain?.021:.0091)+s*.00017;
     cloud.material.color.copy(color);cloud.material.opacity=rain?.72:dark?.42:.84;

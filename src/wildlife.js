@@ -1,10 +1,10 @@
 // Local game texture library. All geometry is usable while the images stream.
 const SURFACES=(()=>{
   const loader=new THREE.TextureLoader(),tex={};
-  for(const key of ['coats','fauna','portraits','neighbours','visitors','market','interiors','streets','shopfronts','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
-    const t=loader.load('assets/detail/'+key+'.webp?v=4.0');
+  for(const key of ['coats','fauna','portraits','neighbours','visitors','market','interiors','streets','shopfronts','plaza','gray_rocks','rough_concrete','gravel_stones','asphalt_02','concrete_pavement_02','grass_ground','worn_concrete_floor']){
+    const t=loader.load('assets/detail/'+key+'.webp?v=4.1');
     t.encoding=THREE.sRGBEncoding;
-    const atlas=['coats','fauna','portraits','neighbours','visitors','market','interiors','streets','shopfronts'].includes(key);
+    const atlas=['coats','fauna','portraits','neighbours','visitors','market','interiors','streets','shopfronts','plaza'].includes(key);
     if(!atlas)t.wrapS=t.wrapT=THREE.RepeatWrapping;
     if(atlas&&!renderer.capabilities.isWebGL2){t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;}
     t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),Q_LOW?(key==='gray_rocks'?4:2):8);

@@ -384,7 +384,17 @@ for(let side=0;side<2;side++){
   }
 }
 // street lamps
-const lamps=[]; for(let s=-60;s<ROUTE_END+200;s+=32) for(const [r,sd] of [[0,-1],[1,1]]) lamps.push({s:s+(r?16:0),lat:ROADS[r]+sd*4.9,sd});
+const lamps=[];
+for(let s=-60;s<ROUTE_END+200;s+=32)for(const [r,sd] of [[0,-1],[1,1]]){
+  let at=s+(r?16:0);
+  // Offset masts from glazed storefronts and the shelter canopy.
+  if(r)for(const st of STATIONS){
+    const offset=at-st.s;
+    if(Math.abs(offset-14)<5.8)at=st.s+(offset<14?7.6:20.4);
+    if(Math.abs(offset-32.6)<3.2)at=st.s+36.1;
+  }
+  lamps.push({s:at,lat:ROADS[r]+sd*4.9,sd});
+}
 const slPole=IM(new THREE.CylinderGeometry(0.07,0.1,7,5,1,true),lam(0x6a6e72),lamps.length,false,false);
 const slArm=IM(new THREE.BoxGeometry(1.8,0.08,0.08),lam(0x6a6e72),lamps.length,false,false);
 const slHead=IM(new THREE.BoxGeometry(0.6,0.12,0.26),lampMat(0xffe2b0),lamps.length,false,false);
@@ -404,39 +414,48 @@ const zebraTex=ctex(512,256,(g,w,h)=>{
 },true,true);
 zebraTex.repeat.set(1,1);
 const XW=[]; for(const r of [0,1]) for(let s=120+r*70;s<ROUTE_END;s+=170+rnd()*80){ if(nearStation(s)<110||nearXing(s)||nearBridge(s)) continue; XW.push({s,r,off:rnd()*14}); }
+// A marked crossing between the station square and the shops. Its mast
+// clears the overhead station board at s - 19.
+for(const [i,st] of STATIONS.entries())XW.push({s:st.s-13.5,r:1,off:i*1.337,station:i});
 const zebra=IM(new THREE.PlaneGeometry(7.2,3.2),lam(0xe5dfcf,{alphaMap:zebraTex,transparent:true,depthWrite:false}),XW.length,false,true);
 const stopLine=IM(new THREE.BoxGeometry(3.18,.012,.25),lam(0xe0dcd1),XW.length*2,false,true);
-const sgPole=IM(new THREE.CylinderGeometry(0.06,0.06,2.8,6),lam(0x3a3e42),XW.length*2,true,false);
-const sgHead=IM(new THREE.BoxGeometry(0.34,0.62,0.22),lam(0x1a1c1e),XW.length*2,false,false);
-const sgRed=IM(new THREE.CircleGeometry(0.1,12),lampMat(0xffffff),XW.length*2,false,false);
-const sgGrn=IM(new THREE.CircleGeometry(0.1,12),lampMat(0xffffff),XW.length*2,false,false);
-sgRed.material.side=sgGrn.material.side=THREE.DoubleSide;
 XW.forEach((w,i)=>{ P(w.s,ROADS[w.r],0.07,dummy.position); dummy.rotation.set(-Math.PI/2,rotY(w.s),0,'YXZ'); dummy.scale.set(1,1,1); dummy.updateMatrix(); zebra.setMatrixAt(i,dummy.matrix);
-  [-1,1].forEach((e,k)=>{ const lat=ROADS[w.r]+e*4.2; place(stopLine,i*2+k,w.s-2.19*e,ROADS[w.r]-1.73*e,.066);
-    place(sgPole,i*2+k,w.s+1.8,lat,1.4);
-    const yaw=-e*Math.PI/2;place(sgHead,i*2+k,w.s+1.8,lat,2.9,1,1,1,yaw);
-    placeL(sgRed,i*2+k,w.s+1.8,lat,0,yaw,0,3.06,.117); placeL(sgGrn,i*2+k,w.s+1.8,lat,0,yaw,0,2.74,.117); }); });
-const pedGreen=(w,now)=>((now/1000+w.off)%14)<6;
-function updateSignals(now){ XW.forEach((w,i)=>{ const g=pedGreen(w,now);
-  for(let k=0;k<2;k++){ tmpC.setHex(g?0x2a0a0a:0xff3a22).convertSRGBToLinear(); sgRed.setColorAt(i*2+k,tmpC); tmpC.setHex(g?0x3aff9a:0x0a2a18).convertSRGBToLinear(); sgGrn.setColorAt(i*2+k,tmpC); } });
-  sgRed.instanceColor.needsUpdate=true; sgGrn.instanceColor.needsUpdate=true; }
+  [-1,1].forEach((e,k)=>{ place(stopLine,i*2+k,w.s-2.19*e,ROADS[w.r]-1.73*e,.066);
+  });
+});
+// Traffic and pedestrians advance on the same simulation clock, including
+// after tab suspension. The amber and all-red phases leave time to clear.
+let streetTime=0;
+const crossingPhase=(w,now)=>(now+w.off)%20;
+const pedGreen=(w,now)=>{const p=crossingPhase(w,now);return p<5.8&&(p<4.45||p%.5<.29);};
+const roadAspect=(w,now)=>{const p=crossingPhase(w,now);return p<6.8||p>=17.6?2:p<15.1?0:1;};
 // Gap measured from the front bumper. Look ahead through the pedestrian
 // clearance interval before green, allowing a car already on the bars to pass.
-const crossingsByRoad=[0,1].map(r=>XW.filter(x=>x.r===r));
+// Populated with visible, signalised crossings after terrain generation.
+const crossingsByRoad=[[],[]];
 function advanceRoad(o,dt,pos,now){
   const road=o.lat<0?0:1, lane=o.lane,front=o.half;
-  let desired=o.v,space=Infinity;
+  let desired=o.v,space=Infinity,stopBefore=Infinity;
   for(const w of crossingsByRoad[road]){
     const d=(w.s-o.s)*o.dir-front;
     if(d<1.64||d>46)continue;
-    const phase=(now*.001+w.off)%14;
-    if(phase<6||(phase>=11.5&&d>o.cur*1.15))space=Math.min(space,d-2.54);
+    if(d>=2.54)stopBefore=Math.min(stopBefore,d-2.54);
+    const aspect=roadAspect(w,now);
+    if(aspect===2||(aspect===1&&d>o.cur*1.15))space=Math.min(space,d-2.54);
+  }
+  if(o.route12)space=LINE12.approach(o,dt,space);
+  if(o.moped)for(const b of buses){
+    if(b.dir!==o.dir||Math.abs(b.lat-o.lat)>2)continue;
+    const gap=(b.s-o.s)*o.dir-front-5.5;
+    if(gap>=0&&gap<41)space=Math.min(space,gap-1.6);
   }
   for(const lead of lane){
     if(lead===o)continue;
     const d=(lead.s-o.s)*o.dir;
     if(d<=0||d>52)continue;
     const gap=d-lead.half-front-1.6;
+    // Do not enter a congested crossing until our rear can clear it.
+    if(stopBefore<Infinity&&lead.cur<2.1&&gap<stopBefore+4.35+2*front)space=Math.min(space,stopBefore);
     space=Math.min(space,gap);
     desired=Math.min(desired,Math.max(0,lead.cur+(gap-o.cur*.86)*.62));
   }
@@ -447,6 +466,7 @@ function advanceRoad(o,dt,pos,now){
   o.cur=dt>0?step/dt:speed;o.s+=o.dir*step;o.roll+=step;
   const previous=o.s;wrap(o,pos);
   if(Math.abs(previous-o.s)>100){
+    if(o.route12)LINE12.reset(o);
     // On re-entering the streaming interval, find a free space in this lane.
     for(let i=0;i<lane.length;i++){
       const other=lane.find(q=>q!==o&&Math.abs(q.s-o.s)<front+q.half+2);
@@ -580,12 +600,12 @@ for(const fleet of [[...traffic,...buses],scooters]){
   for(const o of fleet){
     const id=(o.lat<0?1:2)*o.dir;
     if(!lanes.has(id))lanes.set(id,[]);
-    o.lane=lanes.get(id);o.lane.push(o);
+    o.moped=fleet===scooters;o.lane=lanes.get(id);o.lane.push(o);
     o.half=o.jt?JIM[o.jt].L/2:fleet===scooters?.93:5.5;
     o.cur=o.v;o.roll=0;
   }
 }
-function updateTraffic(dt,pos){ const now=performance.now();
+function updateTraffic(dt,pos){ const now=streetTime=(streetTime+dt)%4000;
   for(const j of Object.values(JIM))j.used=0; let lightCount=0;
   traffic.forEach((c,i)=>{
     advanceRoad(c,dt,pos,now);
@@ -616,8 +636,8 @@ function updateTraffic(dt,pos){ const now=performance.now();
   for(const w of walkers){
     if(w.crossing){
       if(Math.abs(pos-w.s)>230)continue;
-      const phase=(now*.001+w.crossing.off)%28,sign=phase<14?1:-1;
-      const t=clamp((phase%14-.36)/5.1,0,1);
+      const phase=(now+w.crossing.off)%40,sign=phase<20?1:-1;
+      const t=clamp((phase%20-.36)/5.1,0,1);
       w.lat=ROADS[w.r]+(t-.5)*8.8*sign;
       w.yaw=(t>.952?-sign:sign)*Math.PI/2;
       w.moving=t>0&&t<1;
@@ -627,7 +647,7 @@ function updateTraffic(dt,pos){ const now=performance.now();
     w.s+=w.dir*w.spd*dt;wrap(w,pos);
   }
   [carWheel,carHead,carTail,taxiSign,busBody,scBody,scShield,scWheel,rider,helmet].forEach(m=>m.instanceMatrix.needsUpdate=true); for(const k in JIM){ JIM[k].m.instanceMatrix.needsUpdate=true; JIM[k].g.instanceMatrix.needsUpdate=true; }
-  streetCrowd.flush(); updateSignals(now); }
+  streetCrowd.flush(); JUNCTIONS.draw(now,pos);LINE12.draw(pos); }
 // ═══════════════════════════════════════════════════════════════
 // STATIONS
 // ═══════════════════════════════════════════════════════════════

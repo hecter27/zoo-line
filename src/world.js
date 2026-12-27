@@ -11,7 +11,7 @@ function updateLife(dt){
 const routeBatches=[];
 function prepareBatches(){
   const dynamic=new Set([ballast,ballast3,gravel,shoulder,trough,clip,tiePlate,sleeper,railHead,railBody,jointBar,jointBolt,
-    fence,post,beam,regArm,insul,road,curb,upole,uarm,trans,carHead,carTail,busBody,scNew,JK.cone,hdGate,hdGlass,sgRed,sgGrn,...Object.values(JIM).flatMap(j=>[j.g,j.m])]);
+    fence,post,beam,regArm,insul,road,curb,upole,uarm,trans,carHead,carTail,busBody,scNew,JK.cone,hdGate,hdGlass,...Object.values(JIM).flatMap(j=>[j.g,j.m])]);
   scene.traverse(m=>{
     if(!m.isInstancedMesh||!m.visible||m.count<8||dynamic.has(m)||m.userData.crowd||m.userData.dynamic)return;
     const matrices=m.instanceMatrix.array,tints=m.instanceColor?.array;

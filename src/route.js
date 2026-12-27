@@ -235,7 +235,8 @@ function updatePools(pos){
       for(let i=0;i<WIRE_SEG;i++){ const s0=(wB+i)*5+2.5;
         P(s0,t+zz(s0),5.35,a); P(s0,t+zz(s0),6.55-sag(s0,0.38),b); wirePos.set([a.x,a.y,a.z,b.x,b.y,b.z],o); o+=6; } }
     wireGeo.attributes.position.needsUpdate=true; wireGeo.setDrawRange(0,o/3); }
-  const roB=Math.floor((pos-40)/ROAD_L);
+  // The bus-stop and observation-wheel cameras look back down the street.
+  const roB=Math.floor((pos-(camMode==='walk'?ROAD_N*ROAD_L*.44:40))/ROAD_L);
   if(pooled('ro',roB)){ for(let i=0;i<ROAD_N;i++){ const s=(roB+i)*ROAD_L;
       const level=inSea(s)||THEME.killTraffic(s)?-20:0;
       ROADS.forEach((lat,j)=>{

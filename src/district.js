@@ -491,7 +491,13 @@ const MOTOR=(()=>{
       const z=i*1.175-4.7;
       if(sign<0&&(i===0||i===5)){
         panel(black,sign*1.234,1.47,z,.046,2.28,1.1);
-        for(const f of [-1,1])panel(0x43545a,sign*1.265,1.57,z+.253*f,.024,1.79,.43);
+        // Lit vestibule, step and grab poles behind the movable leaves.
+        panel(0x52453b,-1.259,1.55,z,.024,1.995,.955);
+        panel(0xdce1cb,-1.278,2.482,z,.02,.053,.856);
+        for(const f of [-1,1]){
+          panel(0xf9ae3d,-1.277,1.53,z+.379*f,.024,1.728,.024);
+        }
+        panel(0x1c2427,-1.282,.61,z,.018,.024,.913);
         panel(0xf1b746,sign*1.262,.39,z,.05,.074,1.06);
       }else{
         panel(0x314249,sign*1.222,2,z,.022,1.19,1.098);
@@ -514,6 +520,15 @@ const MOTOR=(()=>{
     panel(0x415561,0,1.901,sign*5.49,2.18,1.12,.022);
   }
   panel(black,0,2,-5.52,.045,1.34,.035);
+  for(const sign of [-1,1]){
+    // Twin wiper arms and rubber blades resting on the windscreen.
+    panel(black,.545*sign,1.559,-5.515,.79,.024,.024).rotation.z=.31;
+    panel(black,.645*sign,1.424,-5.517,.496,.024,.024).rotation.z=.54;
+    panel(0xe1e4da,sign*.655,1.98,-5.504,.032,.955,.012);
+    panel(0x232e2d,sign*.91,.698,-5.512,.582,.304,.019);
+    for(const y of [.648,.739])panel(0xffecd1,sign*.878,y,-5.545,.41,.058,.028);
+    panel(0xf5a231,sign*1.133,.701,-5.546,.068,.165,.024);
+  }
   for(let i=0;i<4;i++)panel(0x24282b,0,.741+.073*i,-5.49,1,.037,.072);
   busBody.geometry.dispose();busBody.geometry=bakeGroup(bus);
   busBody.material=new THREE.MeshPhongMaterial({vertexColors:true,shininess:23,specular:C(0x34373a)});
