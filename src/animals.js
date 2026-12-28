@@ -860,118 +860,31 @@ return {build,pose,NAMES,SP,HEIGHT};
 // ═══════════════════════════════════════════════════════════════
 const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
   // one animal, its parts merged into a handful of meshes so dozens can be drawn cheaply
-  // Platform residents fit the loading gauge, including their ears and tails.
-  const PLAT=['shiba','dog','rabbit','fox','cat','penguin','shiba','rabbit','cat','fox'];
   const STREET=['shiba','dog','cat','fox','panda','shiba','rabbit','deer','dog','fox','wolf','deer','bear','panda','lion','tiger','zebra','horse','giraffe','elephant','hippo','rhino','croc','kangaroo'];
   const SMALL=['shiba','cat','fox','rabbit','dog'];
   // Interleave the locals so the short mobile pool still shows every new arrival.
   const passengers=[0,14,1,15,2,16,3,17,4,18,5,19,6,7,8,9,10,11,12,13];
   function make(scale,list,i){
-    const citizen=list===PLAT?i%5!==4:list===STREET&&i%3!==2;
-    const variant=citizen?passengers[(i-Math.floor(i/(list===PLAT?5:3))+(list===STREET?1:0))%passengers.length]:undefined;
+    const citizen=list===STREET&&i%3!==2;
+    const variant=citizen?passengers[(i-Math.floor(i/3)+(list===STREET?1:0))%passengers.length]:undefined;
     const [kind,height]=citizen?COMMUTERS.looks[variant]:[pk(list),undefined];
     const k=scale*(.95+R()*.1);
     const o=list===SMALL?WILD.head(kind):LP.build(kind,{variant,height,scale:k});
     o.visible=false;scene.add(o);return {o,kind,height:height||LP.HEIGHT[kind],rest:'stand',p:null,g:R()};
   }
   const pool=(n,scale,list)=>Array.from({length:n},(_,i)=>make(scale,list,i));
-  const plat=pool(Q_LOW?26:44,1,PLAT), street=pool(Q_LOW?22:36,1,STREET), drv=pool(10,1,SMALL);
+  const platform=PLATFORM_CAST.create(), street=pool(Q_LOW?22:36,1,STREET), drv=pool(10,1,SMALL);
 
   // the people they replace are never drawn
   [...streetCrowd.all,...xingCrowd.all,...riderCrowd.all,bkWheel,bkFrame,bkBasket].forEach(m=>{ m.visible=false; });
-  let tA=0, tS=0, k0=-1, lastRevision=-1;
-  // Keep individual identities stable. Reserve the nearest models for the open doors.
+  let tS=0;
+  // Keep street walkers and drivers stable as the camera moves.
   function stable(pool,items,R){ const dOf=new Map(items.map(q=>[q.it,q.d]));
     pool.forEach(a=>{ if(a.ref&&(!dOf.has(a.ref)||dOf.get(a.ref)>R*1.25)){ a.ref.__zoo=null; a.ref=null; a.o.visible=false; } });
     const free=pool.filter(a=>!a.ref), want=items.filter(q=>!q.it.__zoo&&q.d<R).sort((x,y)=>x.d-y.d);
     let steals=4; want.forEach(q=>{ let a=free.shift();
-      if(!a&&steals>0){ let far=null; pool.forEach(b=>{ if(b.ref&&(!far||dOf.get(b.ref)>dOf.get(far.ref))) far=b; }); const margin=pool===plat&&q.d<12?3:25; if(far&&dOf.get(far.ref)>q.d+margin){ far.ref.__zoo=null; far.ref=null; far.o.visible=false; a=far; steals--; } }
+      if(!a&&steals>0){ let far=null; pool.forEach(b=>{ if(b.ref&&(!far||dOf.get(b.ref)>dOf.get(far.ref))) far=b; }); const margin=25; if(far&&dOf.get(far.ref)>q.d+margin){ far.ref.__zoo=null; far.ref=null; far.o.visible=false; a=far; steals--; } }
       if(!a) return; a.ref=q.it; q.it.__zoo=a; }); }
-  function nearestStation(){ let bd=1e9, k=-1; STATIONS.forEach((st,i)=>{ const d=Math.abs(st.s-60-pos); if(d<bd){ bd=d; k=i; } }); return bd>520?-1:k; }
-  // One shared silhouette for distant commuters. Keep the same standing
-  // height and stance when swapping to the articulated model.
-  const distant=(()=>{
-    const parts=new THREE.Group(),sphere=new THREE.SphereGeometry(1,7,5),small=new THREE.SphereGeometry(1,6,4);
-    function piece(x,y,z,w,h,d,color,angle=0){
-      const mesh=new THREE.Mesh(w>.12?sphere:small,lam(color));
-      mesh.scale.set(w,h,d);mesh.position.set(x,y,z);mesh.rotation.z=angle;parts.add(mesh);
-    }
-    piece(0,.973,0,.207,.343,.146,0xffffff);
-    piece(0,1.385,.026,.193,.181,.194,0xecbd8a);
-    piece(0,1.334,.177,.122,.076,.101,0xf9edde);
-    piece(0,1.355,.263,.044,.031,.031,0x211811);
-    for(const sd of [-1,1]){
-      piece(sd*.121,1.532,.026,.062,.107,.05,0xa3613b,-sd*.316);
-      piece(sd*.074,1.425,.195,.021,.029,.022,0x171214);
-      piece(sd*.2,.966,.016,.055,.275,.073,0xffffff,.089*sd);
-      piece(sd*.083,.395,0,.077,.411,.093,0x3e4145);
-      piece(sd*.083,.048,.052,.066,.056,.119,0x252525);
-    }
-    const mat=new THREE.MeshLambertMaterial({vertexColors:true});
-    mat.onBeforeCompile=s=>{
-      s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`
-        #include <color_vertex>
-        vColor.xyz=mix(color.xyz,vColor.xyz,smoothstep(.97,1.,color.b));
-      `);
-    };
-    const m=IM(bakeGroup(parts),mat,Math.max(...crowdsAt.map(a=>a.length)),true,true);
-    m.userData.dynamic=true;m.frustumCulled=false;
-    const palette=[0x894438,0xb7a48d,0xb8793d,0x21465b,0x55516a,0x3e7663,0x302f35].map(C);
-    return {m,palette};
-  })();
-  const BLOB=distant.m,BD=new THREE.Object3D();
-  BLOB.setColorAt(0,distant.palette[0]);
-  let assigned=null;
-  const lastEye=new THREE.Vector3();
-  function featurePassengers(){
-    const group=EXCHANGE.leads;
-    if(!group||assigned===group||group.k!==k0)return;
-    assigned=group;
-    // Reuse existing articulated models at the cut, only once per stop.
-    group.people.forEach((p,i)=>{
-      const a=plat.find(m=>m.o.userData.lp.variant===group.cast[i]);
-      if(!a)return;
-      if(a.ref)a.ref.__zoo=null;
-      if(p.__zoo){p.__zoo.ref=null;p.__zoo.o.visible=false;}
-      a.ref=p;p.__zoo=a;
-    });
-  }
-  function posePlat(dt){ tA-=dt; const c=camera.position;
-    if(lastEye.distanceToSquared(c)>16)tA=0;
-    lastEye.copy(c);
-    if(lastRevision!==EXCHANGE.revision){lastRevision=EXCHANGE.revision;tA=0;}
-    if(tA<=0){ tA=state==='stopped'?.13:.32; const k=nearestStation(); if(k!==k0){ plat.forEach(a=>{ if(a.ref) a.ref.__zoo=null; a.ref=null; a.o.visible=false; }); k0=k; }
-      if(k0>=0){
-        const near=[];
-        // A long view down the platform sees the whole station at once.
-        // Reserve joint animation and the fur shader for close animals.
-        const reach=Q_LOW&&OPEN.on?19:Q_LOW?42:78;
-        for(const p of crowdsAt[k0]){
-          if(p.mode==='gone'||(p.rush&&!RUSH))continue;
-          // Preassign arriving passengers while they are still behind
-          // closed doors. Keep them invisible until they own the lane.
-          if(p.mode==='hidden'&&!(doorsGo&&p.st===leg+1))continue;
-          const d=Math.hypot(p.x-c.x,p.z-c.z);
-          if(d<1.25*reach)near.push({it:p,d});
-        }
-        featurePassengers();
-        stable(plat,near,reach);
-      }
-    }
-    const hz=OPEN.on?-OPEN.rear():FIN.on?-pos+5:null; let bUsed=0;
-    if(k0<0){BLOB.visible=false;return;}
-    crowdsAt[k0].forEach(p=>{ const i=p.id,show=!p.__zoo&&p.mode!=='hidden'&&p.mode!=='gone'&&(!p.rush||RUSH)&&!(hz!==null&&p.x<-0.5&&Math.abs(p.z-hz)<(OPEN.on?1.2:11));
-      if(show&&Math.abs(p.z-c.z)<(Q_LOW?162:388)&&phoneView.person(p)){ const sc=.875+((i*37)%10)/47; BD.position.set(p.x,PLAT_Y,p.z); BD.rotation.set(0,p.face+Math.PI,0); BD.scale.setScalar(sc); BD.updateMatrix(); BLOB.setColorAt(bUsed,distant.palette[i%distant.palette.length]);BLOB.setMatrixAt(bUsed++,BD.matrix); } });
-    if(bUsed)BLOB.instanceColor.needsUpdate=true;
-    BLOB.instanceMatrix.needsUpdate=true; BLOB.count=bUsed; BLOB.visible=bUsed>0;
-    crowdsAt[k0].forEach(p=>{ const a=p.__zoo; if(!a) return;
-      if(p.mode==='gone'||p.mode==='hidden'||p.rush&&!RUSH){a.o.visible=false;return;}
-      if(hz!==null&&Math.abs(p.z-hz)<(OPEN.on?1.2:11)&&p.x<-0.5){ a.o.visible=false; return; }
-      const d=Math.hypot(p.x-(p.ax??p.x),p.z-(p.az??p.z)); p.ax=p.x; p.az=p.z; const mv=d>0.002; a.o.visible=true;
-      const sit=p.role==='sit', ry=p.face+Math.PI, fr=mv||EXCHANGE.passing(p)?0:Math.max(0,a.o.userData.lp.front*a.o.scale.x-0.3);
-      const q=a.o.userData.lp;q.look=p.mode==='queue'?.13*Math.sin(p.ph*1.37):0;
-      a.o.position.set(p.x-Math.sin(ry)*fr,PLAT_Y+(sit?0.02:0),p.z-Math.cos(ry)*fr); a.o.rotation.y=ry; a.g+=d/Math.max(.28,a.height*.76); LP.pose(a.o,mv?'walk':'stand',a.g%1); });
-    platCrowd.flush(); }
   const V=new THREE.Vector3();
   function at(s,lat,y0,yaw,lx,ly,lz){ P(s,lat,y0,V); const Y=rotY(s)+yaw, c=Math.cos(Y), sn=Math.sin(Y); V.x+=c*lx+sn*lz; V.y+=ly; V.z+=-sn*lx+c*lz; return Y; }
   // At 52 m a pedestrian occupies about 14 pixels on a 390 pt display.
@@ -990,7 +903,14 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
     addShape(side*.085,.411,0,.081,.414,.082,0x37404a);
     addShape(side*.085,.044,.049,.066,.054,.119,0x292525);
   }
-  const middle=IM(bakeGroup(midParts),distant.m.material,street.length,false,true);
+  const BD=new THREE.Object3D(),streetMat=new THREE.MeshLambertMaterial({vertexColors:true});
+  streetMat.onBeforeCompile=s=>{
+    s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`
+      #include <color_vertex>
+      vColor.xyz=mix(color.xyz,vColor.xyz,smoothstep(.97,1.,color.b));
+    `);
+  };
+  const middle=IM(bakeGroup(midParts),streetMat,street.length,false,true);
   middle.userData.dynamic=true;middle.frustumCulled=false;
   // r128 allocates instanceColor from the current visible count. Reserve
   // the whole pool before an empty street or a rainy frame sets it to zero.
@@ -1055,13 +975,6 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
       a.o.visible=true;WILD.express(a.expression,now,false);
     }
   }
-  function clearBackdrop(){
-    // No platform crowd behind the crew portrait. Keep the correct
-    // visibility for passengers who have already boarded.
-    const visible=[BLOB,...plat.map(a=>a.o)].filter(o=>o.visible);
-    visible.forEach(o=>o.visible=false);
-    return ()=>visible.forEach(o=>o.visible=true);
-  }
-  return {posePlat,poseStreet,poseDrivers,clearBackdrop,refreshStreet(){tS=0;}}; })();
+  return {posePlat:platform.pose,poseStreet,poseDrivers,clearBackdrop:platform.clearBackdrop,refreshStreet(){tS=0;}}; })();
 { const dp=drawPeople; drawPeople=function(dt){ dp(dt); ZOO.posePlat(dt||0.016); };
   const ut=updateTraffic; updateTraffic=function(dt,p){ ut(dt,p); ZOO.poseStreet(dt||0.016); ZOO.poseDrivers(); }; }

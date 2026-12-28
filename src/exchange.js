@@ -33,6 +33,14 @@ const EXCHANGE=(()=>{
       if(origin){p.x=p.waitX;p.z=p.waitZ;p.mode='queue';p.face=-Math.PI/2;}
       q.queue.push(p);
     });
+    // Set the cast when queues form. Opening the doors must not change
+    // the two animals the driver has already seen waiting on the platform.
+    if(k){
+      const {cast}=CINEMA.shot(k);
+      const visitors=eligible.filter(p=>p.role==='alight');
+      const actors=k===STATIONS.length-1?visitors.slice(0,3):[visitors[0],...lanes[gate].queue.slice(0,2)];
+      actors.forEach((p,i)=>p.costume=cast[i]);
+    }
   }
   function start(){
     // A skipped replay may still have someone between the gates. Retain

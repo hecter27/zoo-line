@@ -40,10 +40,12 @@ const phoneView=(()=>{
   }
   return {update,road,person};
 })();
-let lifeTime=1,lastMode='';
+let lifeTime=1,lastMode='',lastLifePos=-1e6,lastLifeYaw=0;
 function updateLife(dt){
   lifeTime+=dt;
-  if(Q_LOW&&lifeTime<.048&&camMode==='cab'&&camMode===lastMode)return;
+  if(Q_LOW&&lifeTime<.048&&camMode==='cab'&&camMode===lastMode&&
+     Math.abs(pos-lastLifePos)<2.2&&Math.abs(CAB.yaw-lastLifeYaw)<.16)return;
+  lastLifePos=pos;lastLifeYaw=CAB.yaw;
   lastMode=camMode;phoneView.update();
   const elapsed=Math.min(.12,lifeTime);
   updateTraffic(elapsed,pos); drawPeople(elapsed); PALEO.update(); lifeTime=0;

@@ -67,17 +67,6 @@ people.forEach((p,i)=>{ p.st2=platCrowd.style(i,p.role==='staff'?'staff':false);
 function moveTo(p,tx,tz,dt,spd){ const dx=tx-p.x, dz=tz-p.z, d=Math.hypot(dx,dz); if(d<.001){ p.x=tx;p.z=tz;return true; }
   const st=Math.min(d,dt*spd); p.x+=dx/d*st; p.z+=dz/d*st; p.face=Math.atan2(-dx,-dz); return st===d; }
 function faceToward(p,tx,tz,dt){ const want=Math.atan2(-(tx-p.x),-(tz-p.z)); let d=want-p.face; d=Math.atan2(Math.sin(d),Math.cos(d)); p.face+=d*Math.min(1,dt*2.5); }
-// ── close-up stand-ins: during the platform scenes the ~30 people nearest the camera are drawn with the refined figures ──
-const HERO_VC=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.72,side:THREE.DoubleSide});
-function compactFigure(root){ root.updateMatrixWorld(true); const by=new Map();
-  root.traverse(o=>{ if(!o.isMesh) return; const mt=Array.isArray(o.material)?o.material[0]:o.material; if(mt.map) return; if(!by.has(o.parent)) by.set(o.parent,[]); by.get(o.parent).push(o); });
-  by.forEach((list,parent)=>{ const pos=[],nor=[],col=[], v=new THREE.Vector3(), n=new THREE.Vector3(), nm=new THREE.Matrix3();
-    list.forEach(o=>{ o.updateMatrix(); nm.getNormalMatrix(o.matrix); const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry, P=g.attributes.position, N=g.attributes.normal, c=(Array.isArray(o.material)?o.material[0]:o.material).color;
-      for(let i=0;i<P.count;i++){ v.fromBufferAttribute(P,i).applyMatrix4(o.matrix); pos.push(v.x,v.y,v.z); n.fromBufferAttribute(N,i).applyMatrix3(nm).normalize(); nor.push(n.x,n.y,n.z); col.push(c.r,c.g,c.b); }
-      parent.remove(o); });
-    const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); G.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
-    const m=new THREE.Mesh(G,HERO_VC); m.castShadow=false; m.receiveShadow=true; parent.add(m); });
-  return root; }
 const platformLook=new THREE.Vector3();
 let stopClock=-1;
 function departureClear(k){
@@ -88,7 +77,8 @@ function departureClear(k){
 function drawPeople(dt){
   const lg=L(), destK=lg.to===STATIONS[leg+1]?leg+1:-1, remain=lg.stopS-pos, arriving=state==='run'&&remain<380&&remain>-5;
   updateScreenDoors(dt);
-  EXCHANGE.tick(dt,arriving);
+  // Reserve the featured queue before even the far end enters view.
+  EXCHANGE.tick(dt,state==='run'&&remain<580&&remain>-5);
   PLATFORM_INFO.refresh();
   gateWarning(dt);
   for(const q of START_SIG){
@@ -102,7 +92,7 @@ function drawPeople(dt){
   }
   const k=remain<540?leg+1:leg;
   if(Math.abs(STATIONS[k].s-pos)>540)return;
-  const focus=k===destK&&(replayS!=null||(arriving&&remain<200));
+  const focus=k===destK&&(replayS!=null||arriving);
   if(focus)P(replayS??pos,replayS!=null?0:-.4,2,platformLook);
   crowdsAt[k].forEach(p=>{ const i=p.id,near=Math.abs(-p.z-pos)<320; if(!near) return; p.drawn=true; p.ph+=dt;
     let moving=false; const here=p.st===destK;
@@ -182,22 +172,8 @@ function setAspect(b,a){ if(b.aspect===a)return; const on={G:0,Y:1,R:2}[a], col=
 BLK.forEach(b=>setAspect(b,'G'));
 const EV={res:[],kind:null};
 const EVK=['Y','JOKO','R','OBST','JOKO','Y','R','OBST','Y'];
-// the slow section (leg 2): track workers, cones, flashing lamps and the boards
-const JK=(()=>{ const l=LEGS[1], a=l.startS+l.dist*0.12, b=a+320, A=PM.ACC;
-  const flag=col=>q=>{ const h=q.hands[1]; PM.mesh(new THREE.CylinderGeometry(0.008,0.008,0.6,5),PM.mat('#6a4a2a',0.6),h,0,-0.2,0.04); const f=PM.mesh(new THREE.PlaneGeometry(0.34,0.26),PM.mat(col,0.8,0,{side:THREE.DoubleSide}),h,0.17,0.02,0.04); };
-  const vest={top:'#f27a1a',bottom:'#3a4a5a',shoes:'#2a2a2a',skin:'#dcb08c',hair:'#16110c',hairStyle:'short'};
-  const crew=[]; [[a-140,0,'#c8201a',true],[a+60,Math.PI/2,null,false],[a+130,Math.PI/2+0.4,null,false],[a+210,Math.PI/2-0.3,'#1f9a4a',false]].forEach(([s,ry,fc,look])=>{
-    const o=Object.assign({},vest,{pose:look?{aR:{x:-2.6,z:0.2,el:0.1}}:{aR:{x:0.1,z:0.1,el:0.4}},extras:[A.schoolHat()].concat(fc?[flag(fc)]:[])});
-    const f=compactFigure(PM.buildPerson(o)); f.visible=false; P(s,-3.25,0.08,f.position); f.rotation.y=rotY(s)+ry; scene.add(f); crew.push({f,s,look,base:f.userData.rig?f.userData.rig.shs[1].rotation.x:0}); });
-  const cones=[]; for(let s=a;s<b;s+=12) cones.push(s); const cone=IM(new THREE.ConeGeometry(0.18,0.55,8),lam(0xf27a1a),cones.length,false,false); cones.forEach((s,i)=>place(cone,i,s,-2.95,0.36)); cone.visible=false;
-  const lamps=[]; for(let s=a;s<b;s+=40){ P(s,-2.95,0.9,_v); const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0xffb020),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false})); g.position.copy(_v); g.scale.set(1.2,1.2,1); g.visible=false; scene.add(g); lamps.push(g); }
-  const sg=(s,txt,bg,fg)=>{ P(s,-2.6,2.2,_v); const m=plane(0.7,0.7,tmat(plainTex(txt,bg,fg,40,128,128)),_v.x,_v.y,_v.z,rotY(s)); m.visible=false; return m; };
-  const signs=[sg(a-300,'徐予','#f2c21a','#111'),sg(a,'45','#f2c21a','#111'),sg(b,'解','#1f9a4a','#fff')];
-  return {a,b,crew,cone,lamps,signs}; })();
 // move a scene object along the line by ds metres, keeping its offset from the track and its heading relative to it
 function shiftAlong(o,ds){ const s0=-o.position.z, lat=o.position.x-tx(s0); const r0=o.rotation.y-rotY(s0); P(s0+ds,lat,o.position.y,o.position); o.rotation.y=rotY(s0+ds)+r0; }
-JK.moveTo=function(na){ const d=na-JK.a; if(Math.abs(d)<0.5) return; JK.crew.forEach(c=>{ shiftAlong(c.f,d); c.s+=d; }); JK.lamps.forEach(g=>shiftAlong(g,d)); JK.signs.forEach(m=>shiftAlong(m,d));
-  for(let i=0;i<JK.cone.count;i++) place(JK.cone,i,na+i*12,-2.95,0.36); JK.cone.instanceMatrix.needsUpdate=true; JK.a=na; JK.b=na+320; };
 // the blocked crossing (leg 4): a car stuck on the rails and the special signal that warns the driver
 const OB=(()=>{ const l=LEGS[3], x=l.xings[1]||l.xings[0], car=new THREE.Group(); fixedCar(car,JIM.kei,0xe2bf84); P(x,.6,.599,car.position); car.rotation.y=rotY(x)+.25-Math.PI/2; car.visible=false; scene.add(car);
   const sp=x-640; P(sp,-2.8,0,_v); const pole=box(0.14,4.2,0.14,M.steel,_v.x,2.1,_v.z,true);
@@ -216,7 +192,7 @@ function setupEvents(){ const lg=L(); EV.kind=SHIFT.exercise==='crossing'?'OBST'
   if(EV.kind==='Y'||EV.kind==='R'){ const c=BLK.filter(b=>b.s>lg.startS+lg.dist*0.3&&b.s<lg.stopS-450); EV.sig=c.length?c[Math.floor(c.length/2)]:null;
     if(EV.sig){ setAspect(EV.sig,EV.kind); const nx=BLK.find(b=>b.s>EV.sig.s+50); EV.end=nx?nx.s:EV.sig.s+400; } }
   if(EV.kind==='JOKO') JK.moveTo(lg.startS+lg.dist*0.12); if(EV.kind==='OBST'){ const xs=lg.xings[1]||lg.xings[0]; if(xs) OB.moveTo(xs); }
-  const jk=EV.kind==='JOKO'; JK.crew.forEach(c=>c.f.visible=jk); JK.cone.visible=jk; JK.lamps.forEach(g=>g.visible=jk); JK.signs.forEach(m=>m.visible=jk);
+  JK.show(EV.kind==='JOKO');
   const ob=EV.kind==='OBST'; OB.car.visible=ob; OB.car.position.x=OB.cx0; EV.hornT=0; }
 function once(k,f){ if(!EV.said[k]){ EV.said[k]=true; f(); } }
 function updateEvents(prev,dt){ const lg=L(), kmh=v*3.6, now=performance.now();
@@ -230,8 +206,7 @@ function updateEvents(prev,dt){ const lg=L(), kmh=v*3.6, now=performance.now();
     if(prev<JK.a&&pos>=JK.a) once('j2',()=>{ playClip('c_jk',0.8); EV.jmax=0; }); if(pos>JK.a&&pos<JK.b) EV.jmax=Math.max(EV.jmax||0,kmh);
     if(prev<JK.b&&pos>=JK.b) once('j3',()=>{ playClip('c_jk_kaijo',0.8); if((EV.jmax||0)<=46) EV.res.push(['徐行 遵守',100,2]); });
     if(hornT>0&&pos>JK.a-420&&pos<JK.a) once('jh',()=>{ setTimeout(()=>playClip('c_keiteki',0.8),600); EV.res.push(['警笛 合図',50,1]); });
-    JK.crew.forEach(c=>{ if(!c.f.userData.rig) return; const near=pos>c.s-280&&pos<c.s+10; c.f.userData.rig.shs[1].rotation.x=c.look?(near?-2.6+Math.sin(now/180)*0.4:-0.2):(near?-2.4:c.base); });
-    JK.lamps.forEach((g,i)=>g.material.opacity=Math.floor(now/450+i)%2?0.95:0.15); }
+    JK.tick(now,dt); }
   if(EV.kind==='OBST'){ const blocked=OB.car.visible&&EV.st!=='clear', flash=blocked&&pos>OB.sp-900;
     OB.lm.forEach((q,k)=>{ const on=flash&&Math.floor(now/140)%5===k; q.m.material.color.copy(on?C(0xff2a14):C(0x331111)); q.g.material.opacity=on?1:0; });
     if(flash&&pos>OB.sp-700) once('o1',()=>{ playClip('c_tokuhatsu',0.85); pop('特殊信号  停止','#ff3a2a',true); EV.ebOK=true; });

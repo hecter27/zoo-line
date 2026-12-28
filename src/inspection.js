@@ -98,8 +98,24 @@ const INSPECT=(()=>{
   portrait('shiba',txt('柴犬車掌','柴犬の車掌'),1.13,43);
   portrait('cap',txt('制帽與耳朵','制帽と耳'),1.321,28);
   portrait('uniform',txt('環海線制服','環海線の制服'),.886,38);
+  let worker=null;
+  for(const [i,c] of JK.crew.entries()){
+    const labels=zh?['水獺','浣熊','熊貓','棕熊']:['カワウソ','アライグマ','パンダ','ヒグマ'];
+    item(5,'track-'+c.kind,txt('保線班・','保線係・')+labels[i],({look})=>{
+      worker=c;rotation=0;
+      const saved=c.f.rotation.y,visible=c.f.visible,restore=ZOO.clearBackdrop();
+      c.f.visible=true;
+      const h=c.f.position.y+1.1*c.f.scale.y;
+      look(c.s-2.02,-2.29,h+.196,c.s,-3.04,h+.028,43);
+      return ()=>{c.f.visible=visible;c.f.rotation.y=saved;worker=null;restore();};
+    });
+  }
   function turn(delta){rotation=delta===undefined?0:rotation+delta;}
   function pose(now){
+    if(worker){
+      worker.f.rotation.y=rotY(worker.s)+.2+rotation;
+      JK.pose(worker,now,.5+.5*Math.cos(now*.0013));return;
+    }
     crew.rotation.y=Math.PI+.18+rotation;
     const q=crew.userData.lp;
     q.head.rotation.y=.06+.08*Math.sin(now*.00105);
