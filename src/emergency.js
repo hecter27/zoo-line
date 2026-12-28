@@ -3,6 +3,7 @@
 const EB_DURATION=7.6;
 const SALOON=(()=>{
   let room,cast=[],handles,panorama,warning,led,screen,skylight,scheduled=false;
+  const windowRain={value:0},windowTime={value:0};
   const white=0xf1ece2,steel=0x999f9e,chrome=0xe0e3dd,dark=0x273235;
   const seating=[16,14,6,3,19,11,15,5];
   function poster(g,w,h){
@@ -121,6 +122,33 @@ const SALOON=(()=>{
     },true);
     panorama=out;
     const glass=new THREE.MeshBasicMaterial({map:out,color:0xd4e3ee,toneMapped:false});
+    // Fix the beads to the carriage, independently of the passing city.
+    glass.onBeforeCompile=s=>{
+      s.uniforms.rain=windowRain;s.uniforms.now=windowTime;
+      const decl='varying vec2 paneP;\n';
+      s.vertexShader=decl+s.vertexShader.replace('#include <project_vertex>',`
+        #include <project_vertex>
+        paneP=(modelMatrix*vec4(position,1.)).zy;
+      `);
+      s.fragmentShader=decl+'uniform float rain,now;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+        #include <map_fragment>
+        if(rain>.5){
+          vec2 tile=paneP*vec2(14.,7.);
+          tile.x+=tile.y*.43;
+          float id=fract(sin(dot(floor(tile),vec2(12.933,52.1)))*1234.567);
+          float age=fract(now*(.32+.45*id)+913.7*id);
+          vec2 d=fract(tile)-vec2(.14+.71*id,.84-.68*age*age);
+          d.y*=1.49;
+          float r=length(d);
+          float fade=smoothstep(.01,.16,age)*(1.-smoothstep(.79,1.,age));
+          float bead=(1.-smoothstep(.058,.134,r))*fade;
+          float trail=(1.-smoothstep(.004,.033,abs(d.x)))*step(0.,d.y)*(1.-smoothstep(.0,.57*age+.01,d.y));
+          diffuseColor.rgb*=1.-bead*.64;
+          float highlight=1.-smoothstep(.0,.062,length(d-vec2(.017,.042)));
+          diffuseColor.rgb+=vec3(.8,.91,1.)*(highlight*bead+.076*trail*fade);
+        }
+      `);
+    };
     const fabric=ctex(128,128,(g,w,h)=>{
       g.fillStyle='#949ba0';g.fillRect(0,0,w,h);
       for(let x=0;x<130;x+=4){g.fillStyle='#dbe2d6';g.fillRect(x,0,1,128);g.fillStyle='#696777';g.fillRect(0,x,128,1);}
@@ -280,6 +308,91 @@ const SALOON=(()=>{
       m.geometry=g;m.material=lam(0xffffff,{vertexColors:true,side:THREE.DoubleSide});
     }
   }
+  // The right paw is wrapped around a fixed grab pole. Solve in carriage
+  // coordinates so the grip stays fixed even when the torso pitches and turns.
+  function ridingGrip(q){
+    const V=THREE.Vector3,arm=q.legs[2].g;
+    arm.visible=false;
+    const root=new THREE.Group(),round=new THREE.SphereGeometry(1,14,10);
+    function pad(color,x,y,z,w,h,d,tilt=0){
+      const p=new THREE.Mesh(round,lam(color));p.scale.set(w,h,d);
+      p.position.set(x,y,z);p.rotation.z=tilt;root.add(p);
+    }
+    // Thumb opposes the curled digits on the train side of the stanchion.
+    pad(0xd68a46,.029,-.014,.016,.041,.052,.033,.53);
+    pad(0xe5a15e,.027,.016,-.017,.023,.032,.017,.64);
+    for(let j=0;j<4;j++){
+      const y=.031-.017*j;
+      pad(j===3?0xbd7239:0xe09754,-.007,y,.029,.032-j*.001,.011,.015,.08);
+      pad(0xd78843,-.031,y,.012,.012,.011,.023);
+    }
+    const mat=new THREE.MeshLambertMaterial({vertexColors:true});
+    const palm=new THREE.Mesh(bakeGroup(root),mat);
+    palm.position.set(-.899,1.376,1.65);room.add(palm);
+    const s=new V(),w=new V(-.846,1.331,1.664),e=new V(),axis=new V(),hint=new V();
+    const count=42,sides=18,geo=new THREE.BufferGeometry();
+    const rings=Array.from({length:count},()=>new V());
+    const positions=new THREE.BufferAttribute(new Float32Array(count*sides*3),3).setUsage(THREE.DynamicDrawUsage);
+    const index=[],colours=[],radii=[],cs=[],sn=[];
+    const wool=C(COMMUTERS.looks[0][2]),shirt=C(0xe0e0d6);
+    for(let j=0;j<sides;j++){cs.push(Math.cos(2*Math.PI*j/sides));sn.push(Math.sin(2*Math.PI*j/sides));}
+    for(let i=0;i<count;i++){
+      const u=i/(count-1);
+      for(let j=0;j<sides;j++){
+        const a=i*sides+j,b=i*sides+(j+1)%sides;
+        if(i)index.push(a-sides,b-sides,a,a,b-sides,b);
+        const crease=Math.exp(-(((u-.536)*10)**2))*Math.sin(113*u+sn[j]*3);
+        const cuff=i>=count-3,hem=i===count-4;
+        const shoulder=.071+.013*Math.exp(-(((u-.118)*10)**2));
+        const radius=(cuff?.036:hem?.045:shoulder-.029*u)*(.37+.63*smooth(u/.14));
+        radii.push(radius*(1+.045*crease+.012*Math.sin(85*u+cs[j]*4)));
+        const tone=(cuff?shirt:wool).clone().multiplyScalar((hem?.69:1)+.102*crease+.027*Math.sin(13*j+u*15));
+        colours.push(tone.r,tone.g,tone.b);
+      }
+    }
+    geo.setAttribute('position',positions);geo.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
+    geo.setIndex(index);
+    const fabric=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({vertexColors:true,side:THREE.DoubleSide,shininess:9,specular:0x080a0d}));
+    fabric.frustumCulled=false;room.add(fabric);
+    const upper=new V(),lower=new V(),tan=new V(),N=new V(),B=new V(),p=new V(),up=new V(0,0,1);
+    const t0=.36,t1=.70;
+    return tension=>{
+      q.G.updateWorldMatrix(true,false);
+      s.copy(arm.position);s.x+=.033;s.y-=.047-.012*tension;s.z+=.014;
+      s.applyMatrix4(q.G.matrixWorld);
+      axis.subVectors(w,s);
+      const distance=axis.length(),a=.226*q.k,b=.214*q.k;
+      axis.normalize();
+      // Bend outward and below the line from shoulder to wrist. A small
+      // rearward component leaves room between the sleeve and the muzzle.
+      hint.set(-.52,-1.37,-.59+.094*tension);
+      hint.addScaledVector(axis,-hint.dot(axis)).normalize();
+      const along=(distance*distance+a*a-b*b)/(2*distance);
+      e.copy(s).addScaledVector(axis,along).addScaledVector(hint,Math.sqrt(Math.max(0,a*a-along*along)));
+      upper.lerpVectors(s,e,t0/.53);lower.lerpVectors(e,w,(t1-.53)/.47);
+      for(let i=0;i<count;i++){
+        const u=i/(count-1),r=rings[i];
+        if(u<t0)r.lerpVectors(s,upper,u/t0);
+        else if(u>t1)r.lerpVectors(lower,w,(u-t1)/(1-t1));
+        else{
+          const f=(u-t0)/(t1-t0);
+          r.copy(upper).multiplyScalar((1-f)**2).addScaledVector(e,2*f*(1-f)).addScaledVector(lower,f*f);
+        }
+      }
+      // Transport a continuous cuff-to-shoulder frame along the elbow arc.
+      N.copy(up);
+      for(let i=0;i<count;i++){
+        tan.subVectors(rings[Math.min(count-1,i+1)],rings[Math.max(0,i-1)]).normalize();
+        B.crossVectors(tan,N).normalize();N.crossVectors(B,tan).normalize();
+        for(let j=0;j<sides;j++){
+          const n=i*sides+j,r=radii[n];
+          p.copy(rings[i]).addScaledVector(N,r*cs[j]).addScaledVector(B,r*sn[j]);
+          positions.setXYZ(n,p.x,p.y,p.z);
+        }
+      }
+      positions.needsUpdate=true;geo.computeVertexNormals();
+    };
+  }
   function addPassengers(){
     const people=[];
     for(let i=0;i<8;i++)people.push([seating[i],i%2?1.148:-1.148,[.98,1.17,.04,-.27,-.935,-1.129,-3.65,-4.15][i],true]);
@@ -301,17 +414,18 @@ const SALOON=(()=>{
       o.rotation.y=angle;o.position.set(x,sit?.497-.733*q.k:0,z);room.add(o);
       const blob=new THREE.Mesh(new THREE.PlaneGeometry(.89,.78).rotateX(-Math.PI/2),shadeMat(.81));
       blob.position.set(sit?.727*Math.sign(x):x,.012,z);room.add(blob);
-      cast.push({o,x,z,sit,q,angle,phase:cast.length*.053,blob,extra:cast.length>=15});
+      cast.push({o,x,z,sit,q,angle,hold:!sit&&i===0?ridingGrip(q):null,phase:cast.length*.053,blob,extra:cast.length>=15});
     }
   }
   function begin(){
     if(!room)make();
     display();
     const night=TOD==='night'||inTunnel();
-    skylight.intensity=night?.83:1.14;
+    windowRain.value=WX==='rain'&&!inTunnel()?1:0;
+    skylight.intensity=night?.83:windowRain.value?.94:1.14;
     const exterior=room.children.find(o=>o.material?.map===panorama);
-    exterior.material.color.copy(C(night?0x39455b:TOD==='dusk'?0xe2ab8e:0xbac9d7));
-    ebCine={t:0,at:pos,entrySpeed:v,halt:null,phi:0,omega:0};
+    exterior.material.color.copy(C(night?0x39455b:windowRain.value?0x839ba8:TOD==='dusk'?0xe2ab8e:0xbac9d7));
+    ebCine={t:0,at:pos,entrySpeed:v,halt:null,brace:0,phi:0,omega:0};
   }
   // Smoothly weight the sleeve and trouser fabric across the joint.
   // Reuse each morph on both sides and only allocate during cabin setup.
@@ -329,7 +443,7 @@ const SALOON=(()=>{
     }
     m.geometry=joints.get(source);m.material=COMMUTERS.flex;m.updateMorphTargets();
   }
-  const hand=new THREE.Vector3(),goal=new THREE.Vector3(),shoulder=new THREE.Vector3();
+  const hand=new THREE.Vector3(),goal=new THREE.Vector3();
   const grip=new THREE.Quaternion(),offset=new THREE.Vector3();
   // The same elbow rotation used in hinge() gives the palm's rest vector
   // at any morph weight. The shoulder only supplies the remaining rotation.
@@ -338,11 +452,6 @@ const SALOON=(()=>{
     hand.set(0,-.48+bend*(dy*c-dz*s-dy),.049+bend*(dy*s+dz*c-dz));
     const m=arm.children[0];m.morphTargetInfluences[0]=bend;
     arm.parent.updateWorldMatrix(true,false);
-    shoulder.copy(arm.position).applyMatrix4(arm.parent.matrixWorld);
-    if(y===null){
-      const span=hand.length()*arm.parent.scale.y;
-      y=shoulder.y+Math.sqrt(Math.max(0,span*span-(x-shoulder.x)**2-(z-shoulder.z)**2));
-    }
     goal.set(x,y,z);arm.parent.worldToLocal(goal).sub(arm.position);
     const extension=clamp(goal.length()/hand.length(),.96,1.05);
     grip.setFromUnitVectors(hand.normalize(),goal.normalize());
@@ -396,6 +505,8 @@ const SALOON=(()=>{
   function update(dt){
     const b=ebCine;b.t+=dt;const t=b.t;
     const brake=v>.1?clamp(-comfA,0,1.75):0;
+    // The hand stays braced briefly as the train settles at zero speed.
+    b.brace+=(brake-b.brace)*(1-Math.exp(-dt*(brake>b.brace?15:7)));
     if(v<=.1&&b.halt===null)b.halt=t;
     const stopAge=b.halt===null?0:t-b.halt;
     const recoil=Math.sin(stopAge*7)*Math.exp(-stopAge*2.8);
@@ -403,6 +514,7 @@ const SALOON=(()=>{
       const torque=brake*Math.cos(b.phi)-9.81*Math.sin(b.phi);
       b.omega+=(torque/.357-1.19*b.omega)*dt*.25;b.phi+=b.omega*dt*.25;
     }
+    windowTime.value=t;
     panorama.offset.x=(pos-b.at)*.026;
     warning.intensity=.34+.24*Math.sin(t*10.5);
     const pulse=1-Math.exp(-t*7),release=1-smooth((t-4.68)/2.32);
@@ -418,7 +530,7 @@ const SALOON=(()=>{
       const age=Math.max(0,t-.086-phase*.39),u=age*5.72;
       const watch=smooth((age-.82-phase*.39)/.87)*(1-smooth((age-4.61)/1.73));
       const breathe=Math.sin(age*3.09+phase*14.2)*.017;
-      const effort=(1-Math.exp(-u)*Math.cos(u))*(.44+.56*brake/1.56)*release-.26*recoil;
+      const effort=(1-Math.exp(-u)*Math.cos(u))*(.44+.56*b.brace/1.56)*release-.26*recoil;
       const pitching=(.8+.2*Math.cos(phase*17.3))*effort*(.109+.168*Math.sin(age*6.37)*Math.exp(-age*1.36));
       LP.pose(o,'stand',0);
       q.head.rotation.y=-sd*((sit?.82:.286)*effort+.13*Math.sin(t+phase))+(sit?-.27*sd:.18)*watch;
@@ -447,7 +559,19 @@ const SALOON=(()=>{
         q.legs[3].g.rotation.x=-.023-.42*effort;
         arm.children[0].morphTargetInfluences[0]=.19+.26*effort;
         q.legs[3].g.children[0].morphTargetInfluences[0]=.12+.59*effort;
-        if(q.variant===0)aim(arm,-.899,null,1.65,.42-.37*effort);
+        if(a.hold){
+          // Shift weight through bent hips, rather than swinging from the ankles.
+          const lean=.64*pitching+.022*watch;
+          o.rotation.set(lean+breathe*.4,a.angle-.09*effort,.017*effort);
+          o.position.z=a.z+.032*effort;
+          o.position.y=-.017*effort;
+          for(let i=0;i<2;i++){
+            const foot=q.legs[i].g;
+            foot.rotation.x=(i?.132:-.213)*effort-lean;
+            foot.scale.y=(1-.022*effort)/Math.cos(foot.rotation.x+lean);
+          }
+          a.hold(effort);
+        }
         a.blob.position.z=o.position.z;
       }
       if(q.eyes)q.eyes.morphTargetInfluences[0]=Math.max(0,1-Math.abs(age-.209)*12,1-Math.abs(age-1.06-phase*.68)*10,1-Math.abs(age-4.3-phase)*11);

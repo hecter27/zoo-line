@@ -1,13 +1,28 @@
 // Road viaducts. Both the long parallel sections and the nine overpasses
 // use the same cast concrete, expansion joints and galvanised hardware.
 (()=>{
-  const solid=[],metal=[],stripes=[];
+  const solid=[],metal=[],stripes=[],frames=new Map();
+  // Span centre to centre along a chord. The road, railings, pipes and
+  // drainage must all use the same end points, including on the bends.
+  function frame(s,lat,yaw,width,length,cross){
+    let o=P(s,lat,0,new THREE.Vector3()),angle=rotY(s)+yaw;
+    if(!cross){
+      const a=P(s-length*.5,lat,0,new THREE.Vector3()),b=P(s+length*.5,lat,0,new THREE.Vector3());
+      o.lerpVectors(a,b,.5);
+      length=a.distanceTo(b);
+      angle=Math.atan2(a.x-b.x,a.z-b.z);
+    }
+    const f={s,lat,cross,w:width*.5,l:length*.5,o,c:Math.cos(angle),sn:Math.sin(angle),angle};
+    frames.set(s+':'+yaw,f);
+    RAIN.deck(f);return length;
+  }
   const put=(list,s,lat,yaw)=>(x,y,z,w,h,d,c,bank=0)=>{
     list.push([s,lat,yaw,x,y,z,w,h,d,c,bank]);
   };
   const stone=0xaaa79f,weather=0x888681,edge=0x646663,gun=0x344346,
         green=0x3c655f,rust=0x704d38,pipe=0x999e99,cap=0xc1c0b8;
   function section(s,lat,yaw,width,length,cross){
+    length=frame(s,lat,yaw,width,length,cross);
     const a=put(solid,s,lat,yaw),b=put(metal,s,lat,yaw),paint=put(stripes,s,lat,yaw);
     const half=width*.5,z=length*.5;
     a(0,10.02,0,width,.51,length+.38,stone);
@@ -83,29 +98,74 @@
   function batch(list,mat,range){
     const o=IM(new THREE.BoxGeometry(),mat,list.length,false,true);
     list.forEach(([s,lat,yaw,x,y,z,w,h,d,c,rz],i)=>{
-      placeL(o,i,s,lat,0,yaw,x,y,z,w,h,d,0,rz);
+      const f=frames.get(s+':'+yaw);
+      dummy.position.set(f.o.x+f.c*x+f.sn*z,y,f.o.z-f.sn*x+f.c*z);
+      dummy.rotation.set(0,f.angle,rz);
+      const lap=!f.cross&&d>=f.l*2?.61:0;
+      dummy.scale.set(w,h,d+lap);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix);
       o.setColorAt(i,C(c));
     });
     o.userData.range=range;
   }
   const concrete=lam(0xffffff,{map:SURFACES.rough_concrete});
   concrete.onBeforeCompile=s=>{
+    s.uniforms.raining=RAIN.wet;
     const decl='varying vec3 bridgeP; varying vec3 bridgeLocal;\n';
     s.vertexShader=decl+s.vertexShader.replace('#include <project_vertex>',`
       #include <project_vertex>
       bridgeP=(instanceMatrix*vec4(position,1.)).xyz;bridgeLocal=position;
     `);
-    s.fragmentShader=decl+s.fragmentShader.replace('#include <map_fragment>',`
+    s.fragmentShader=decl+'uniform float raining;\n'+s.fragmentShader.replace('#include <map_fragment>',`
       vec2 panel=vec2(bridgeP.x+bridgeP.z,bridgeP.y+bridgeP.z*.19);
       vec3 concreteTint=mapTexelToLinear(texture2D(map,panel*.291)).rgb;
       float stains=texture2D(map,panel*vec2(.7,.074)).r;
       float seam=smoothstep(.006,.022,abs(fract(panel.x*.333)-.5));
       float toe=smoothstep(.01,.69,bridgeP.y);
       float damp=.77+.23*smoothstep(.03,.492,bridgeLocal.y+.5);
+      if(raining>.5){
+        float run=texture2D(map,vec2(panel.x*.85,bridgeP.y*.026)).r;
+        float washed=smoothstep(.38,.73,run)*(.68+.32*sin(panel.x*11.+stains*6.));
+        damp*=.79-.34*washed-.09*(1.-smoothstep(.08,1.1,bridgeP.y));
+        diffuseColor.rgb*=vec3(.88,.944,1.);
+      }
       diffuseColor.rgb*=(.54+concreteTint*1.85)*(.73+.42*stains)*(.74+.26*seam)*(.5+.5*toe)*damp;
     `);
   };
   batch(solid,concrete,Q_LOW?405:690);
-  batch(metal,lam(0xffffff),Q_LOW?268:416);
+  const steel=lam(0xffffff,{map:SURFACES.asphalt_02});
+  steel.onBeforeCompile=s=>{
+    s.uniforms.raining=RAIN.wet;s.uniforms.runTime=RAIN.time;
+    const decl='varying vec3 girder; varying vec3 panelUV;\n';
+    s.vertexShader=decl+s.vertexShader.replace('#include <project_vertex>',`
+      #include <project_vertex>
+      girder=(instanceMatrix*vec4(position,1.)).xyz;panelUV=position;
+    `);
+    s.fragmentShader=decl+'uniform float raining; uniform float runTime;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+      vec3 roadSheen=vec3(0.);
+      vec3 eyeDir=normalize(cameraPosition-girder);
+      float fresnel=pow(1.-abs(eyeDir.y),3.);
+      if(abs(girder.y-10.311)<.004&&panelUV.y>.499){
+        vec2 uv=girder.xz;
+        vec3 roadTex=texture2D(map,uv*.215).rgb;
+        float x=abs(panelUV.x),tyre=1.-smoothstep(.012,.049,abs(abs(x-.22)-.063));
+        float pits=texture2D(map,uv*.061).r;
+        float basin=sin(uv.x*1.7+uv.y*.78)*.039+sin(uv.x*.84-uv.y*.68)*.051;
+        float water=smoothstep(.185,.37,pits+basin+.087*smoothstep(.31,.46,x)-tyre*.074);
+        diffuseColor.rgb*= (.47+1.78*roadTex)*(.89-.14*tyre)*(1.-.41*raining);
+        float lines=sin(uv.x*3.+uv.y*.161+roadTex.r)*.22+.79;
+        vec3 sheen=vec3(.162,.202,.254)*raining*water*lines*(.26+fresnel);
+        roadSheen=sheen*.46;
+        diffuseColor.rgb+=sheen*.64;
+      }else if(raining>.5){
+        float streak=texture2D(map,vec2((girder.x+girder.z)*.81,girder.y*.047-runTime*.039)).r;
+        diffuseColor.rgb*=.63+.39*streak;
+        diffuseColor.rgb+=vec3(.048,.063,.089)*fresnel*smoothstep(.23,.57,streak);
+      }
+    `).replace('#include <tonemapping_fragment>',`
+      gl_FragColor.rgb+=roadSheen;
+      #include <tonemapping_fragment>
+    `);
+  };
+  batch(metal,steel,Q_LOW?268:416);
   batch(stripes,lam(0xffffff),184);
 })();

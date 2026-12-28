@@ -35,6 +35,21 @@ const INSPECT=(()=>{
     const s=STATIONS[STATIONS.length-1].s+PLAT_FWD-(PLAT_BACK+PLAT_FWD)*(.45-.18*.74);
     look(s-4,-3.82,3.59,s,-4.12,PLAT_Y+2.45,31);
   });
+  item(0,'rainroad',txt('雨天的青嵐通','雨の青嵐通り'),({look})=>{
+    look(194,-19.22,.715,200,-18.42,.39,43);
+  });
+  item(0,'rainbridge',txt('高架橋下的落水','高架下の雨だれ'),({look})=>{
+    const s=LEGS[0].bridge;
+    look(s-7.66,1.15,7.964,s-5.73,5.77,8.171,43);
+  });
+  item(0,'raindeck',txt('高架道路的積水','高架道路の水たまり'),({look})=>{
+    const s=FLYOVERS[3];
+    look(s,-12.44,11.19,s+7.8,-13.82,10.54,48);
+  });
+  item(0,'rainrail',txt('海上鐵橋的雨幕','海上鉄橋の雨'),({look})=>{
+    const s=SEA_A+124;
+    look(s,-1.77,6.059,s+8.38,-3.12,5.85,48);
+  });
   function street(tab,id,title,vehicle,s,eye){
     item(tab,id,title,({look})=>{
       look(...eye);

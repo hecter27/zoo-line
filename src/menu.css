@@ -178,3 +178,8 @@ html,body{touch-action:manipulation}#hud{touch-action:none}#how,#cert,#lb{touch-
 #skipScene::after{content:'»';display:inline-block;line-height:1;vertical-align:-1px;margin-left:9px;font-size:18px;color:#87e5c7}
 #skipScene:active{background:#176450}
 #skipScene[hidden]{display:none}
+#walk41 [data-act=weather][aria-pressed=true]{color:#bce3ff;border-color:#92ceef94}
+@media(max-width:390px){
+  #walk41 header{gap:4px}
+  #walk41 header button{padding:0 7px;white-space:nowrap}
+}

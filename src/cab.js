@@ -312,9 +312,10 @@ const CAB=(()=>{
       o.position.set((from+to)*blade.len*.5*bs,dy*bs,z);wiper.add(o);
     }
     strut(0,.66,0,3.79,0,handMat[0]);strut(.02,.64,.86,1.04,.0036,sheen);
-    strut(.46,1,-2.5,3.15,.001,handMat[0]);strut(.553,.863,-2,1.7,.001,handMat[1]);
+    strut(.27,1,-2.5,3.15,.001,handMat[0]);strut(.553,.863,-2,1.7,.001,handMat[1]);
     strut(.622,.683,-1,5.4,.004,handMat[0]);
     for(const [r,c,dz] of [[.014,0x1a2324,.008],[.008,0x797866,.011]])pipe(wiper.position.x,wiper.position.y,-front+dz,r,.005,c,Math.PI/2);
+    RAIN.mount(shell,{half,roof,border,unit,px,py,blade});
     const casing=new THREE.BufferGeometry();
     for(const [k,a] of [['position',verts],['normal',ns],['color',cs]])casing.setAttribute(k,new THREE.Float32BufferAttribute(a,3));
     layers(casing,alloy);
@@ -412,6 +413,7 @@ const CAB=(()=>{
     const seconds=L().dep+t;
     for(let i=0;i<hands.length;i++)hands[i].rotation.z=-Math.PI*2*seconds/[43200,3600,60][i];
     wiper.rotation.z=-bladeAngle();
+    RAIN.refract(now);
     const ly=LY.lever;
     const target=ly.y+10+(ly.h-20)*(notch+9)/14;
     const z=.772;
@@ -432,7 +434,6 @@ const CAB=(()=>{
     const [xl,xr,yy]=readout;
     const side=Math.abs(y)>.05;
     g.save();g.globalAlpha=TOD==='night'?1:.72;g.drawImage(reflex,-y*26,0);g.restore();
-    if(!side)drawRainGlass(g);
     for(const s of [-1,1]){
       const x=s<0?xl:xr;
       disc(g,x,yy,15,'#09181da1');g.strokeStyle='#e3eee6ed';g.lineWidth=2;

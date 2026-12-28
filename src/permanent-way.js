@@ -162,6 +162,11 @@ const WAY=(()=>{
     vec3 brick=mix(vec3(.76,.715,.67),vec3(1.13,.983,.856),ash);
     gl_FragColor.rgb*=mix(vec3(.79),mix(brick,vec3(.91),border),top);
     shade*=1.-.25*trackWet;
+    if(trackWet>.5){
+      float glint=1.-abs(normalize(cameraPosition-surfaceWorld).y);
+      float film=smoothstep(.11,.41,grain+.095*sin(along*1.73+x*4.2));
+      gl_FragColor.rgb+=vec3(.076,.104,.139)*glint*glint*film*top*skyLevel;
+    }
     shade*=1.-.46*nearBlend*joints-.46*(1.-smoothstep(.006,.019,abs(u-.615)));
     shade+=nearBlend*.13*bevel*(1.-border);
     float guides=1.-smoothstep(.145,.157,abs(x-.1));

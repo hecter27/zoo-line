@@ -13,6 +13,7 @@ const WALK=(()=>{
     <header>
       <button data-act="close" aria-label="${txt('返回主選單','メニューへ')}">‹　${txt('返回','戻る')}</button>
       <button data-act="models" aria-pressed="false">${txt('近看模型','模型を見る')}</button>
+      <button data-act="weather"></button>
       <button data-act="light"></button>
     </header>
     <div class="adjust41">
@@ -35,6 +36,12 @@ const WALK=(()=>{
   const light=$('[data-act=light]'),tabs=[...root.querySelectorAll('nav button')];
   const origin=new THREE.Vector3(),target=new THREE.Vector3(),pointers=new Map();
   const lens=$('.lens41');
+  const weather=$('[data-act=weather]');
+  function showWeather(){
+    weather.textContent=WX==='rain'?txt('☂ 雨天','☂ 雨'):txt('☀ 晴天','☀ 晴');
+    weather.setAttribute('aria-label',txt('切換天氣','天候を切り替え'));
+    weather.setAttribute('aria-pressed',String(WX==='rain'));
+  }
   let active=false,station=0,mode=0,previous=null,lastFrame=0,cue=0;
   let pan=0,pitch=0,zoom=1,fov=40,anchor=0,base=0,pinch=0;
   function zoomTo(z){
@@ -97,6 +104,8 @@ const WALK=(()=>{
     if(unstage)unstage();
     sample=(i+views.length)%views.length;
     const v=views[sample];
+    if(v.id.startsWith('rain')&&WX!=='rain')setWeather('rain');
+    showWeather();
     resetLens();
     hint.textContent=isCrew()?txt('左右拖曳轉身，雙指縮放','左右にドラッグで回転　ピンチでズーム'):defaultHint;
     if(isCrew())showHint();
@@ -167,9 +176,10 @@ const WALK=(()=>{
   }
   function open(i=0,m=0,hour=null,lens=-1){
     if(active||state!=='intro')return;
-    previous={mode:camMode,tod:TOD,display:hud.style.display,scroll:menu.scrollTop,
+    previous={mode:camMode,wx:WX,tod:TOD,display:hud.style.display,scroll:menu.scrollTop,
       time:streetTime,vehicles:fleet.map(snapshot),walkers:walkers.map(snapshot)};
     active=true;camMode='walk';root.hidden=false;menu.style.display='none';hud.style.display='none';
+    showWeather();
     if(times.includes(hour)&&hour!==TOD)setTOD(hour);
     if(lens>=0)inspect(lens);else point(i,m);
     $('[data-act=close]').focus({preventScroll:true});
@@ -186,7 +196,7 @@ const WALK=(()=>{
     fleet.forEach((o,i)=>Object.assign(o,previous.vehicles[i]));
     walkers.forEach((o,i)=>Object.assign(o,previous.walkers[i]));
     camMode=previous.mode;hud.style.display=previous.display;
-    if(TOD!==previous.tod)setTOD(previous.tod);
+    if(WX!==previous.wx||TOD!==previous.tod){WX=previous.wx;setTOD(previous.tod);}
     menu.style.display='';menu.scrollTop=previous.scroll;
     camera.fov=camFov0;camera.updateProjectionMatrix();
     lifeTime=1;lastSlice=-1e6;updatePools(pos);
@@ -232,6 +242,7 @@ const WALK=(()=>{
   function change(act){
     switch(act){
       case 'close':close();break;
+      case 'weather':setWeather(WX==='rain'?'clear':'rain');showWeather();break;
       case 'light':setTOD(times[(times.indexOf(TOD)+1)%3]);light.textContent='◐　'+lights[times.indexOf(TOD)];break;
       case 'models':if(sample<0)inspect(0);else{leaveLens();point(station,mode);}break;
       case 'prev':if(sample>=0)inspect(sample-1);else point(station-1,mode);break;

@@ -1,8 +1,8 @@
-# ZOO LINE V4.5 ｜ 環海線動物列車
+# ZOO LINE V4.6 ｜ 環海線動物列車
 
-[開始駕駛](https://hecter27.github.io/zoo-line/?v=4.5)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=4.5)　[省電模式](https://hecter27.github.io/zoo-line/?q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?stats=1)
+[開始駕駛](https://hecter27.github.io/zoo-line/?v=4.6)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=4.6)　[省電模式](https://hecter27.github.io/zoo-line/?q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?stats=1)
 
-環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V4.5。主選單可切換繁體中文和日文，車內廣播保留日語。
+環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V4.6。主選單可切換繁體中文和日文，車內廣播保留日語。
 
 ## 駕駛
 
@@ -22,9 +22,19 @@
 
 全線完成可取得乘務證書。正式網站保留原有排行榜，按「登錄成績」才送出此次成績。無法連線時仍保留本機紀錄。
 
+## V4.6　雨天行駛與緊急煞車
+
+[青嵐通](https://hecter27.github.io/zoo-line/?v=4.6&inspect=rainroad)　[高架橋下](https://hecter27.github.io/zoo-line/?v=4.6&inspect=rainbridge)　[高架道路](https://hecter27.github.io/zoo-line/?v=4.6&inspect=raindeck)　[海上鐵橋](https://hecter27.github.io/zoo-line/?v=4.6&inspect=rainrail)　[本版遊戲畫面](https://hecter27.github.io/zoo-line/gallery/?v=4.6#v46)
+
+- 選「雨天」出發。水珠會留在前窗和側窗上，聚合後往下流。開關雨刷可比較掃過的區域和兩側積水。進入隧道後，原有水痕會慢慢滑落。
+- 路面、人行道與高架橋面加入濕地反光、撞擊水花和水紋。橋緣、排水管、鐵橋鋼梁和月台雨棚會滴水。高架道路的護欄與鋪面沿彎道接合。
+- 「沿線散策」可切換晴雨與時段。上方四個連結會直接進入雨景。返回主選單時會還原出發前選的天氣與時段。
+- 緊急煞車時，左側柴犬乘客的右掌固定握住扶桿，肩肘會隨重心移動，西裝袖連續彎曲，停穩後再放鬆。雨天也能看到車廂窗戶上的水珠。
+- 只在相機附近更新落水點。省電模式與畫面負載升高時會降低雨絲和水花密度，玻璃改用簡化反光。
+
 ## V4.5　出發號誌與終點站乘降
 
-[青嵐站出發號誌](https://hecter27.github.io/zoo-line/?v=4.5&inspect=signal)　[燈野站到站看板](https://hecter27.github.io/zoo-line/?v=4.5&inspect=terminal)　[本版遊戲畫面](https://hecter27.github.io/zoo-line/gallery/?v=4.5#v45)
+[青嵐站出發號誌](https://hecter27.github.io/zoo-line/?v=4.6&inspect=signal)　[燈野站到站看板](https://hecter27.github.io/zoo-line/?v=4.6&inspect=terminal)　[本版遊戲畫面](https://hecter27.github.io/zoo-line/gallery/?v=4.6#v45)
 
 - 燈野第一月台改為只下車。同一扇門的旅客依序通過，前一位離開通道後才輪到下一位。中途站維持先下後上，跳過畫面時仍保留門口的通行檢查。
 - 進站時，前方的出發號誌維持紅燈。發車前，車門和月台門都關妥、完成安全確認後才轉綠。車頭通過號誌後恢復紅燈。終點站不開放繼續行駛。
@@ -35,7 +45,7 @@
 
 ## V4.4　柴犬車掌與環海線制服
 
-[柴犬車掌](https://hecter27.github.io/zoo-line/?v=4.5&inspect=shiba)　[制帽與耳朵](https://hecter27.github.io/zoo-line/?v=4.5&inspect=cap)　[制服特寫](https://hecter27.github.io/zoo-line/?v=4.5&inspect=uniform)　[開場畫面](https://hecter27.github.io/zoo-line/gallery/?v=4.5#v44)
+[柴犬車掌](https://hecter27.github.io/zoo-line/?v=4.6&inspect=shiba)　[制帽與耳朵](https://hecter27.github.io/zoo-line/?v=4.6&inspect=cap)　[制服特寫](https://hecter27.github.io/zoo-line/?v=4.6&inspect=uniform)　[開場畫面](https://hecter27.github.io/zoo-line/gallery/?v=4.6#v44)
 
 - 在「沿線散策」選「近看模型」和「乘務」。左右拖曳可讓柴犬轉身，上下拖曳可移動視線。雙指縮放或點加減鍵看細節，點倍率回到原來的角度與大小。
 - 主選單讓出更多空間給電車、沿海小鎮和海岸線。柴犬換上深藍制服、斜紋領帶和環海線翼輪胸章。帽冠收窄，兩耳各自在帽側擺動。
@@ -44,7 +54,7 @@
 
 ## V4.3　街上車輛與乘降動畫
 
-[四門轎車](https://hecter27.github.io/zoo-line/?v=4.5&inspect=sedan)　[跨界休旅車](https://hecter27.github.io/zoo-line/?v=4.5&inspect=cross)　[街車與騎士](https://hecter27.github.io/zoo-line/?v=4.5&inspect=roadster)　[九站月台畫面](https://hecter27.github.io/zoo-line/gallery/?v=4.5#stops43)
+[四門轎車](https://hecter27.github.io/zoo-line/?v=4.6&inspect=sedan)　[跨界休旅車](https://hecter27.github.io/zoo-line/?v=4.6&inspect=cross)　[街車與騎士](https://hecter27.github.io/zoo-line/?v=4.6&inspect=roadster)　[九站月台畫面](https://hecter27.github.io/zoo-line/gallery/?v=4.6#stops43)
 
 - 開新行程及「再開一局」會播放柴犬車掌的出發確認。每站停妥後，先回放進站過程，再跟著不同的動物乘客上下車。從汐見到燈野，九站各有自己的拍攝位置、移動方向與乘客組合。
 - 只有右下角的按鈕能跳過動畫。按「跳過回放」會直接看到開門和乘降。按「跳過」才結束當段動畫，門口若仍有乘客，關門程序會等他們通過。
@@ -53,7 +63,7 @@
 
 ## V4.2　近看模型
 
-[楓樹](https://hecter27.github.io/zoo-line/?v=4.5&inspect=maple)　[杜坂花圃](https://hecter27.github.io/zoo-line/?v=4.5&inspect=azaleas)　[跨界休旅車](https://hecter27.github.io/zoo-line/?v=4.5&inspect=cross)　[街車](https://hecter27.github.io/zoo-line/?v=4.5&inspect=roadster)　[集電弓](https://hecter27.github.io/zoo-line/?v=4.5&inspect=roof)　[夜間對向車](https://hecter27.github.io/zoo-line/?v=4.5&inspect=local&light=night)
+[楓樹](https://hecter27.github.io/zoo-line/?v=4.6&inspect=maple)　[杜坂花圃](https://hecter27.github.io/zoo-line/?v=4.6&inspect=azaleas)　[跨界休旅車](https://hecter27.github.io/zoo-line/?v=4.6&inspect=cross)　[街車](https://hecter27.github.io/zoo-line/?v=4.6&inspect=roadster)　[集電弓](https://hecter27.github.io/zoo-line/?v=4.6&inspect=roof)　[夜間對向車](https://hecter27.github.io/zoo-line/?v=4.6&inspect=local&light=night)
 
 在主選單選「沿線散策」，再按上方的「近看模型」。底部有 6 個分類、28 個視角，點名稱可開啟清單，左右箭頭切換上一個或下一個。拖曳可轉頭，雙指或加減鍵可縮放，右上角切換白天、黃昏和夜晚。「回到車站」會回到原來的散策地點，「返回」則回主選單。近看時會固定展示車輛的位置，方便檢視細節，不會推進班次或覆蓋存檔。
 
@@ -64,7 +74,7 @@
 
 ## V4.1　沿線散策、站前商店與公車
 
-[霧港站前](https://hecter27.github.io/zoo-line/?v=4.5&tour=3)　[燈野灯台](https://hecter27.github.io/zoo-line/?v=4.5&tour=10&view=3)　[湯ノ花公車站](https://hecter27.github.io/zoo-line/?v=4.5&tour=8&view=4)　[本版遊戲截圖](https://hecter27.github.io/zoo-line/gallery/#v41)
+[霧港站前](https://hecter27.github.io/zoo-line/?v=4.6&tour=3)　[燈野灯台](https://hecter27.github.io/zoo-line/?v=4.6&tour=10&view=3)　[湯ノ花公車站](https://hecter27.github.io/zoo-line/?v=4.6&tour=8&view=4)　[本版遊戲截圖](https://hecter27.github.io/zoo-line/gallery/#v41)
 
 在主選單點「沿線散策」，再點下方站名選站。每站可切換站前商店、街口、共享車、沿線風景和公車站。拖曳可轉頭，雙指或滑鼠滾輪可縮放，點倍率回正，右上角可換白天、黃昏和夜晚。散策期間不計分，返回選單會還原原來的時段，保留既有的續駛存檔。
 
