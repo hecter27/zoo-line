@@ -63,26 +63,31 @@ function drawCab(){ if(FIN.on)return; const g=hx; g.textBaseline='alphabetic'; g
     panel(result.over?'オーバーラン':'到着  '+lg.to.name,rows,result.score,SHIFT.practice?txt('輕觸查看練習結果','タップで練習結果へ'):bank<=0?'持ち時間切れ · タップ':leg<LEGS.length-1?'タップで発車':'タップで結果へ'); }
 }
 // the Densha-de-GO-style stop gauge: appears inside 70 m, zooms to centimetres inside 8 m
-function drawStopGauge(g){ const lg=L(), remain=lg.stopS-pos; if(state!=='run'||remain>70||remain<-6) return;
-  const zoom=remain<8, range=zoom?10:70, left=W*(LY.port?0.085:0.07), right=LY.lever.x-10, cx=(left+right)/2;
-  const gw=Math.min(right-left-16,440), gx=cx-gw/2, gh=30, gy=LY.yDash-H*(LY.port?0.085:0.05)-gh;
-  const X=m=>gx+gw*0.84-(m/range)*(gw*0.78);
-  g.fillStyle='rgba(4,8,12,0.66)'; rr(g,gx-8,gy-22,gw+16,gh+30,6); g.fill();
-  g.strokeStyle=zoom?'#ffd060':LINE.color; g.lineWidth=1.5; rr(g,gx-8,gy-22,gw+16,gh+30,6); g.stroke();
-  g.fillStyle='#9fb4c4'; g.font='bold 10px '+FONT_ZH; g.textAlign='left'; g.fillText('停止位置'+(zoom?'  ZOOM':''),gx,gy-8);
-  const stepM=zoom?1:10;
-  for(let m=-(zoom?2:6);m<=range;m+=stepM){ const x=X(m); if(x<gx-2||x>gx+gw+2) continue; const big=zoom?(m%2===0):(m%20===0);
-    g.fillStyle=m<0?'#ff7a5a':'#cfdbe4'; g.fillRect(x,gy+gh-(big?14:8),1.4,big?14:8);
-    if(big){ g.font='9px Courier New'; g.textAlign='center'; g.fillText(String(m),x,gy+gh+10); } }
-  if(zoom){g.fillStyle='#e9bc493d';g.fillRect(X(BERTH_TOLERANCE),gy,X(-BERTH_TOLERANCE)-X(BERTH_TOLERANCE),gh);}
-  g.fillStyle='rgba(120,255,190,0.18)'; const band=zoom?.5:BERTH_TOLERANCE; g.fillRect(X(band),gy,X(-band)-X(band),gh);
-  g.fillStyle='#fff'; g.fillRect(X(0)-1.5,gy-2,3,gh+4);
-  const mx=clamp(X(remain),gx-4,gx+gw+4), ok=Math.abs(remain)<0.5;
-  g.fillStyle=ok?'#6fffb0':remain < -BERTH_TOLERANCE?'#ff5a4a':'#ffb23a';
-  g.beginPath(); g.moveTo(mx,gy+gh-2); g.lineTo(mx-7,gy+6); g.lineTo(mx+7,gy+6); g.closePath(); g.fill();
-  g.fillRect(gx,gy+gh-3,Math.max(0,mx-gx),3);
-  g.font='bold 17px Courier New'; g.textAlign='right';
-  g.fillText(zoom?((remain*100).toFixed(0)+' cm'):(remain.toFixed(1)+' m'),gx+gw,gy-6); }
+function drawStopGauge(g){
+  const r=L().stopS-pos;
+  if(state!=='run'||r>70||r<-6||Math.abs(CAB.yaw)>.12)return;
+  const fine=r<8,scale=fine?10:70,left=W*(LY.port?.085:.07),right=LY.lever.x-10;
+  const w=Math.min(right-left-16,440),x=(left+right-w)*.5,y=LY.yDash-91;
+  const at=m=>x+w*(.82-.78*m/scale);
+  const cur=clamp(at(r),x,x+w),ok=Math.abs(r)<=.5;
+  const tone=ok?'#83fcb0':r< -BERTH_TOLERANCE?'#ff7b67':'#ffd58b';
+  g.save();enamel(g,x-8,y,w+16,63,7,finish(g,y,63,'#153239f7','#07151ef5'),fine?'#e5c875':'#538a87');
+  ink(g,txt('停車位置','停止位置'),x,y+11,11,'#b5d9d5','left');
+  ink(g,fine?Math.round(r*100)+' cm':r.toFixed(1)+' m',x+w,y+11,15,tone,'right');
+  const step=fine?1:10;
+  g.fillStyle='#41565c';g.fillRect(x,y+21,w,1);
+  const band=fine?.5:BERTH_TOLERANCE;
+  if(fine){g.fillStyle='#e3bf5733';g.fillRect(at(BERTH_TOLERANCE),y+24,at(-BERTH_TOLERANCE)-at(BERTH_TOLERANCE),22);}
+  g.fillStyle='#4ad79e66';g.fillRect(at(band),y+24,at(-band)-at(band),22);
+  for(let i=-2;i<=10;i++){
+    const m=i*step,u=at(m);if(u<x-1||u>x+w)continue;
+    g.fillStyle=i?'#91a5ad':'#fff';g.fillRect(u-1,y+(i?37:24),i?1:2,i?9:22);
+    ink(g,m,u,y+54,10,m<0?'#ff9980':i?'#cee1e1':'#9af3c4');
+  }
+  g.fillStyle=tone;g.fillRect(x,y+44,cur-x,2);
+  g.beginPath();g.moveTo(cur,y+43);g.lineTo(cur-6,y+26);g.lineTo(cur+6,y+26);g.closePath();g.fill();
+  g.restore();
+}
 function drawPops(g){ let y=LY.yTop+H*(LY.port?0.22:0.23); const cx=(W*0.07+LY.lever.x)/2;
   pops.forEach(q=>{ const a=q.t<0.2?q.t/0.2:q.t>2.0?Math.max(0,(2.6-q.t)/0.6):1, rise=q.t*6;
     g.globalAlpha=a; g.font='bold '+(q.big?26:17)+'px '+FONT_ZH; g.textAlign='center';

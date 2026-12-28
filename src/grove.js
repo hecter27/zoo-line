@@ -307,7 +307,8 @@ const GROVE=(()=>{
     let big=0,low=0;stats.fill(0);
     for(const q of nearby){
       const k=q.k,small=k>=5,d=q.d,row=batches[k];
-      const near=small?(Q_LOW?12:18):(Q_LOW?27-tier*3:41);
+      const driving=Q_LOW&&camMode==='cab'&&Math.abs(CAB.yaw)<.16;
+      const near=small?(Q_LOW?12:18):(Q_LOW?(driving?19:27)-tier*3:41);
       const mid=small?(Q_LOW?25:42):(Q_LOW?52:82);
       let level=d<near*near&&(small?low++<(Q_LOW?14-tier*4:26):big++<(Q_LOW?4-tier:9))?0:d<mid*mid?1:2;
       if(row[level].count===row[level].instanceMatrix.count)level=2;
@@ -315,7 +316,12 @@ const GROVE=(()=>{
       if(m.count===m.instanceMatrix.count)continue;
       m.setMatrixAt(m.count,q.matrix);m.setColorAt(m.count++,q.colour);stats[level]++;
     }
-    for(const row of batches)for(const m of row){m.visible=m.count>0;if(m.visible)m.instanceColor.needsUpdate=m.instanceMatrix.needsUpdate=true;}
+    for(const row of batches)for(const m of row){
+      m.visible=m.count>0;
+      if(!m.visible)continue;
+      m.instanceColor.updateRange.count=m.count*3;m.instanceMatrix.updateRange.count=m.count*16;
+      m.instanceColor.needsUpdate=m.instanceMatrix.needsUpdate=true;
+    }
   }
   function specimen(k){
     const trees=active.filter(q=>q.k===k&&q.s>250&&q.h>3.5&&q.p.x-tx(q.s)>0&&q.p.x-tx(q.s)<34);

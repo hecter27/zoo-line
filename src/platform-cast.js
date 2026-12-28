@@ -14,6 +14,15 @@ const PLATFORM_CAST=(()=>{
       let i=0;
       for(const p of group){
         p.costume=p.role==='staff'?staff:order[(p.st*7+i++)%order.length];
+        if(p.role==='sit'){
+          // Pick a commuter without hand luggage and the centre of one
+          // of the four seats, clear of both intermediate armrests.
+          p.costume=14+(p.id+2*p.st)%6;
+          const first=-STATIONS[p.st].s-PLAT_FWD+25;
+          const bench=first+24*Math.round((p.z-first)/24);
+          p.z=p.z0=bench+((p.id%4)-1.5)*.546;
+          p.x=p.x0=p.edge+p.side*3.313;
+        }
         p.stature=p.role==='staff'?1:.96+((p.id*37)%17)*.005;
       }
     }
@@ -59,17 +68,22 @@ const PLATFORM_CAST=(()=>{
     let k0=-1,refresh=0,revision=-1,turn=0;
     const selectable=p=>p.mode!=='hidden'&&p.mode!=='gone'&&(!p.rush||RUSH);
     function allocate(group,c){
-      const reach=Q_LOW&&OPEN.on?19:Q_LOW?42:78;
+      // Match the 12-view atlas to projected character size. Keep real
+      // joints on the boarding pair, and when the player zooms in.
+      const focus=camMode==='platform'&&!OPEN.on&&!FIN.on;
+      const budget=Q_LOW?(focus?17:12)-Math.min(5,thermal):maxActors;
+      const focal=H/(2*Math.tan(camera.fov*Math.PI/360));
+      const reach=Q_LOW?clamp(focal*1.55/40,15,42):78;
       const near=[];
       for(const p of group){
         if(!selectable(p)||!phoneView.person(p))continue;
         const d=Math.hypot(p.x-c.x,p.z-c.z);
-        if(d>reach+(p.__zoo?3:0))continue;
         const door=EXCHANGE.passing(p)||EXCHANGE.leads?.people.includes(p);
-        p.priority=d-(door?6:0)-(p.__zoo?1.7:0);near.push(p);
+        if(d>reach+(p.__zoo?3:0)&&(!door||d>32))continue;
+        p.priority=d-(door?6:p.role==='sit'?3:0)-(p.__zoo?1.7:0);near.push(p);
       }
       near.sort((a,b)=>a.priority-b.priority);
-      near.length=Math.min(maxActors,near.length);
+      near.length=Math.min(budget,near.length);
       const selected=new Set(near);
       for(let i=active.length-1;i>=0;i--){
         const a=active[i];
@@ -106,11 +120,13 @@ const PLATFORM_CAST=(()=>{
         const d=Math.hypot(p.x-(p.ax??p.x),p.z-(p.az??p.z));
         p.ax=p.x;p.az=p.z;
         const moving=d>.002,ry=p.face+Math.PI,body=bodies[p.costume];
-        const fr=moving||EXCHANGE.passing(p)?0:Math.max(0,body.front*p.stature-.3);
-        const x=p.x-Math.sin(ry)*fr,z=p.z-Math.cos(ry)*fr,y=PLAT_Y+(p.role==='sit'?.02:0);
+        const sitting=p.role==='sit';
+        const fr=sitting||moving||EXCHANGE.passing(p)?0:Math.max(0,body.front*p.stature-.3);
+        const x=p.x-Math.sin(ry)*fr,z=p.z-Math.cos(ry)*fr,y=PLAT_Y;
         if(a){
           a.o.visible=true;
           const q=a.o.userData.lp;
+          q.seated=sitting;
           q.look=p.mode==='queue'?.13*Math.sin(p.ph*1.37):0;
           a.o.position.set(x,y,z);a.o.rotation.y=ry;
           a.g+=d/Math.max(.28,a.height*.76);
@@ -123,7 +139,11 @@ const PLATFORM_CAST=(()=>{
         tile.setXY(used,cell%columns*96,2048-(1+Math.floor(cell/columns))*128);
         const shift=body.middle*p.stature;
         transform.position.set(x+Math.sin(ry)*shift,y,z+Math.cos(ry)*shift);
-        transform.rotation.y=view;transform.scale.setScalar(p.stature);transform.updateMatrix();
+        transform.rotation.y=view;transform.scale.setScalar(p.stature);
+        if(sitting){
+          // Preserve seated eye height beyond the articulated range.
+          transform.scale.y*=.9;transform.position.y-=.019;
+        }transform.updateMatrix();
         cards.setMatrixAt(used++,transform.matrix);
       }
       cards.visible=!!used&&!!map.image;cards.count=used;

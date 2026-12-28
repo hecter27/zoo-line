@@ -491,9 +491,22 @@ const MOTOR=(()=>{
       }
     }
     for(const z of [-3.18,3.02]){
-      const tyre=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.265,16),lam(0x121314));
+      // Recessed wheel well and continuous raised trim above the tyre.
+      const well=new THREE.Mesh(new THREE.CylinderGeometry(.516,.516,.027,24),lam(0x121516));
+      well.position.set(sign*1.22,.51-1.7,z);well.rotation.z=Math.PI/2;bus.add(well);
+      const lip=new THREE.Mesh(new THREE.TorusGeometry(.538,.036,5,19,Math.PI),lam(0x495053));
+      lip.position.set(sign*1.236,.51-1.7,z);lip.rotation.y=Math.PI/2;bus.add(lip);
+      for(const end of [-1,1])panel(0x42494d,sign*1.231,.429,z+.538*end,.056,.201,.064);
+      const tyre=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,.265,24),lam(0x121314));
       tyre.position.set(sign*1.119,.51-1.7,z);tyre.rotation.z=Math.PI/2;bus.add(tyre);
     }
+    panel(0x9badae,sign*1.218,2.746,0,.051,.043,10.777);
+    panel(0xd8dccf,sign*1.16,3.004,0,.102,.113,10.637).rotation.z=sign*.53;
+    for(const z of [-3.872,-2.38,-.669,2.162,3.829,5.231]){
+      panel(0x494941,sign*1.216,.533,z,.016,.38,.015);
+      panel(0xe69e38,sign*1.229,.47,z+.092,.038,.052,.129);
+    }
+    for(const z of [-4.97,4.95])panel(0xffc25a,sign*1.223,2.88,z,.036,.065,.205);
     for(let i=0;i<5;i++)panel(black,sign*1.225,.62+i*.082,4.52,.035,.041,1.404);
     panel(black,sign*1.405,2.63,-5.2,.44,.042,.056);
     panel(black,sign*1.6,2.391,-5.2,.13,.464,.196);
@@ -562,6 +575,80 @@ const MOTOR=(()=>{
   function moving(geo,mat,n){
     const o=IM(geo,mat,n,false,false);o.count=0;o.userData.dynamic=true;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);return o;
   }
+  // One atlas and one rigid mesh for all close bus glazing and lettering.
+  // The left-side front exit and middle entrance remain clear for LINE12.
+  const panes=ctex(512,512,(g,w,h)=>{
+    const fill=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+    const rail=(x,y,u,v,c,b=2)=>{
+      g.strokeStyle=c;g.lineWidth=b;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke();
+    };
+    for(let i=0;i<4;i++){
+      g.save();g.translate(i%2*256,i>1?208:0);
+      const sky=g.createLinearGradient(0,0,0,208);
+      for(const [k,c] of [[0,'#27343f'],[.33,'#7c9196'],[.56,'#5d7376'],[.72,'#273b41'],[1,'#132834']])sky.addColorStop(k,c);
+      fill(0,0,256,208,sky);
+      for(let j=0;j<8;j++){
+        const y=39+((i+5)*(j+9)*17)%45;
+        fill(j*37,y,36,114,'#23334155');
+        for(let k=0;k<3;k++)fill(j*37+4,y+6+17*k,27,10,'#15263043');
+      }
+      if(i<2){
+        fill(0,28,256,8,'#cfdddb65');fill(0,39,256,5,'#293734a7');
+        for(const x of [49,169]){
+          rail(x,33,x,59,'#dbdace9d',4);
+          rail(x,59,x-11,75,'#efecda9d',4);rail(x,59,x+11,75,'#efecda9d',4);
+          rail(x-11,75,x+11,75,'#efecda9d',4);
+          fill(x-27,139+9*i,91,63,'#13212cc2');fill(x-19,144+9*i,75,43,'#22425d');
+          fill(x-14,144+9*i,66,8,'#a8bac1a8');
+        }
+        const x=i?199:31;
+        fill(x,22,8,179,'#20242b');fill(x+1,22,5,167,'#e4a448aa');
+        fill(0,65,256,7,'#18262a');fill(0,65,256,1,'#b7ccce');
+      }else{
+        fill(0,154,256,54,'#10202baf');
+        for(let j=0;j<4;j++)fill(27+54*j,125,39,40,'#1b303d91');
+        if(i===2){
+          fill(190,172,40,24,'#1f5541');fill(144,163,65,9,'#30383b');
+          fill(15,16,59,27,'#d1e6dd83');fill(21,23,47,10,'#1d373e');
+        }
+      }
+      for(const [x,b] of [[34+i*23,38],[87+i*23,9],[188-i*35,24]]){
+        g.fillStyle='#bce0eb28';g.beginPath();g.moveTo(x,0);g.lineTo(x+b,0);g.lineTo(x+b-59,208);g.lineTo(x-47,208);g.fill();
+      }
+      fill(0,0,256,11,'#19232d58');fill(0,192,256,16,'#101e2690');
+      g.restore();
+    }
+    fill(0,416,512,96,'#06594e');fill(15,428,65,65,'#fffdf0');
+    g.font='italic 900 34px sans-serif';g.fillStyle='#07574d';g.fillText('HH',20,473);
+    g.fillStyle='#fff9df';g.font='bold 55px '+FONT_JP;g.fillText('環海バス',104,483);
+    g.font='bold 18px Arial';g.fillText('KANKAI BUS',346,461);
+    g.font='bold 14px '+FONT_JP;g.fillText('ノンステップバス',344,482);
+    fill(6,499,500,4,'#e3bd77');
+  });
+  function coachWindows(){
+    const verts=[],uv=[],idx=[];
+    function pane(x,y,z,angle,w,h,u,v,sw,sh){
+      const n=verts.length/3;
+      for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]]){
+        verts.push(x+(a-.5)*w*Math.cos(angle),y-1.7+(b-.5)*h,z-(a-.5)*w*Math.sin(angle));
+        uv.push((u+2+(sw-4)*a)/512,1-(v+2+(sh-4)*(1-b))/512);
+      }
+      idx.push(n,n+1,n+2,n,n+2,n+3);
+    }
+    for(const sign of [-1,1]){
+      for(let i=0;i<9;i++){
+        if(sign<0&&(i===0||i===5))continue;
+        pane(1.263*sign,2,i*1.175-4.7,sign*Math.PI/2,1.078,1.18,(i%2)*256,0,256,208);
+      }
+      pane(1.215*sign,.921,-1.04,sign*Math.PI/2,1.812,.315,0,416,512,96);
+      pane(0,1.901,sign*5.502,sign>0?0:Math.PI,2.16,1.109,sign>0?256:0,208,256,208);
+    }
+    const geo=new THREE.BufferGeometry();geo.setIndex(idx);
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geo.computeVertexNormals();return geo;
+  }
+  const coachGlass=moving(coachWindows(),lam(0xfdfdfd,{map:panes,emissiveMap:panes,emissive:C(0x484744)}),BUS_N);
   const wheels=moving(new THREE.PlaneGeometry(),lam(0xffffff,{map:rim,alphaTest:.62}),4*(BUS_N+CARS_N));
   const styles={sedan:0,cross:1,kei:2,taxi:2,van:1,truck:3};
   wheels.material.onBeforeCompile=s=>{
@@ -621,11 +708,12 @@ const MOTOR=(()=>{
   }
   const visible=(o,p)=>o.s>p-40&&o.s<p+(Q_LOW?166:340)&&!inSea(o.s)&&!THEME.killTraffic(o.s)&&phoneView.road(o);
   function draw(p){
-    let n=0,m=0,plates=0;
+    let n=0,m=0,plates=0,coaches=0;
     for(const o of roadFleet){
       if(!visible(o,p)||Math.abs(o.s-p)>(Q_LOW?74:126))continue;
       const car=o.jt?PM.CARS[o.jt]:busModel;
       const a=rotY(o.s)+(o.dir>0?0:Math.PI),c=Math.cos(a),s=Math.sin(a);
+      if(!o.jt)place(coachGlass,coaches++,o.s,o.lat,1.7,1,1,1,o.dir>0?0:Math.PI);
       const centre=P(o.s,o.lat,0);
       for(const side of [-1,1]){
         if(o.jt){
@@ -647,6 +735,8 @@ const MOTOR=(()=>{
         }
       }
     }
+    coachGlass.count=coaches;
+    if(coaches)coachGlass.instanceMatrix.needsUpdate=true;
     tags.count=plates;
     if(plates){tags.instanceMatrix.needsUpdate=true;tags.instanceColor.needsUpdate=true;}
     wheels.count=n;displays.count=m;

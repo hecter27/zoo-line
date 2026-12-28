@@ -174,8 +174,13 @@ const EMU=(()=>{
     boxAt(-1.376,2.32,0,.084,2.54,CAR_L-cut*2,0xaca994);
     boxAt(-1.31,2.543,0,.091,.877,CAR_L-cut*2,0x344757);
     boxAt(0,3.639,0,2.87,.108,CAR_L-cut*2,0xcfc9af);
-    boxAt(-.921,1.504,0,.666,.135,CAR_L-.36,0x386580);
-    boxAt(-1.216,1.784,0,.099,.496,CAR_L-.36,0x2c5370);
+    // Leave a real gap at each double door, including on the far side.
+    for(let j=1;j<DOOR_F.length;j++){
+      const mid=L-CAR_L*(DOOR_F[j]+DOOR_F[j-1])*.5;
+      const len=CAR_L*(DOOR_F[j]-DOOR_F[j-1])-1.866;
+      boxAt(-.921,1.504,mid,.666,.135,len,0x386580);
+      boxAt(-1.216,1.784,mid,.099,.496,len,0x2c5370);
+    }
     for(const f of DOOR_F){
       const z=L-CAR_L*f;
       boxAt(1.543,1.044,z,.362,.038,1.35,0xcbb873);
@@ -194,9 +199,9 @@ const EMU=(()=>{
         boxAt(1.177,2.907,z+e*.959,.157,.045,.527,steel);
         boxAt(1.217,2.02,z+e*.953,.068,1.787,.541,0xddd6c2);
         boxAt(-.55,2.154,z+e*.908,.045,2.055,.045,0xb7b7aa);
-        boxAt(-.39,2.981,z+e*.443,.034,.386,.031,light);
-        boxAt(-.39,2.766,z+e*.443,.041,.04,.148,0xffbf44);
-        for(const k of [-1,1])boxAt(-.39,2.842,z+e*.443+k*.058,.023,.131,.024,0xf5e5c7,k*.264);
+        boxAt(-.39,2.981,z+e*.867,.034,.386,.031,light);
+        boxAt(-.39,2.766,z+e*.867,.041,.04,.148,0xffbf44);
+        for(const k of [-1,1])boxAt(-.39,2.842,z+e*.867+k*.058,.023,.131,.024,0xf5e5c7,k*.264);
         boxAt(.673,2.185,z+e*.874,.032,2.29,.032,steel);
         for(const y of [1.179,2.155,3.062])boxAt(.673,y,z+e*.874,.046,.064,.046,edge);
         boxAt(.715,1.562,z+e*.949,.513,.963,.095,0xb8b8a8);
@@ -217,6 +222,7 @@ const EMU=(()=>{
   // Project four detailed panes into the existing materials. The same
   // painted windows feed night emission, so the mullions stay dark.
   const vestibule=ctex(512,352,(g,w,h)=>{g.fillStyle='#8c8e8d';g.fillRect(0,0,w,h);});
+  let roomPhoto,paintLeaf;
   function glaze(fleet,types){
     const img=new Image();
     function paint(tex,scale,draw){
@@ -226,6 +232,8 @@ const EMU=(()=>{
       draw(g);tex.image=canvas;tex.needsUpdate=true;
     }
     img.onload=()=>{
+      roomPhoto=img;
+      if(paintLeaf)paintLeaf();
       const room=vestibule.image;
       room.getContext('2d').drawImage(img,778,517,748,501,0,0,room.width,room.height);
       vestibule.needsUpdate=true;
@@ -322,11 +330,81 @@ const EMU=(()=>{
     };
     img.src='assets/detail/railcar.webp?v=4.4';
   }
-  let leaves,interiors;
+  // Only entrances within view of the platform cameras need these
+  // fittings. All four doors per car share the same two draw calls.
+  let leaves,interiors,hardwareNear,treads;
+  function doorway(){
+    const {block,pipe,finish}=bodyTools();
+    const steel=0xb8c1c3,ivory=0xeae2cc,navy=0x24405b;
+    for(const side of [-1,1]){
+      const z=side*.867;
+      block(0x87857d,-.927,1.454,z,.574,.75,.068);
+      block(ivory,-.928,1.49,z,.542,.797,.086);
+      block(0xb6a992,-.917,1.17,z,.544,.133,.096);
+      pipe(steel,[[-1.196,1.87,z],[-1.173,1.929,z],[-.736,1.929,z],[-.661,1.883,z],[-.65,1.198,z]],.024,8);
+      pipe(steel,[[-.65,1.91,z],[-.65,2.792,z],[-.634,2.947,z],[-.574,3.089,z],[-.531,3.357,z]],.019,8);
+      for(const y of [1.969,2.327,2.682])block(0xefad28,-.65,y,z,.046,.052,.046);
+      for(const x of [-.465,.504]){
+        pipe(steel,[[x,3.127,side*.702],[x,3.127,side*2.17]],.018,7);
+        for(const pos of [1.25,1.68]){
+          const u=side*pos;
+          block(0xe1d2b0,x,2.994,u,.019,.286,.037);
+          block(0x707477,x,3.104,u,.048,.058,.046);
+          pipe(0xffe4ad,[[x,2.856,u],[x,2.754,u-.063],[x,2.728,u-.052],[x,2.728,u+.052],[x,2.754,u+.063],[x,2.856,u]],.014,6);
+        }
+      }
+      for(const x of [-1,1]){
+        block(0x6d7478,x*1.031,1.186,side*1.426,.52,.216,.94);
+        block(navy,x*.941,1.364,side*1.426,.644,.234,.957);
+        block(0x427795,x*.941,1.53,side*1.426,.621,.117,.951);
+        block(0x325c84,x*1.18,1.813,side*1.426,.124,.483,.947);
+        block(0x84a4bd,x*.626,1.553,side*1.426,.014,.018,.925);
+        for(let q=0;q<2;q++){
+          const a=side*(1.186+.468*q);
+          block(0x4d85a3,x*1.112,1.803,a,.028,.399,.447);
+          block(0x305170,x*1.11,1.995,a,.038,.02,.438);
+          block(0x5685a1,x*.868,1.588,a,.428,.027,.441);
+        }
+      }
+      pipe(steel,[[1.244,1.254,z],[1.18,1.308,z],[1.18,2.663,z],[1.244,2.718,z]],.016,8);
+      block(0xffbb23,1.187,2.176,z,.046,.213,.05);
+    }
+    block(0xfffce6,-.47,3.369,0,.136,.036,2.473);
+    hardwareNear=IM(finish(),lam(0xffffff,{vertexColors:true,side:THREE.DoubleSide,emissive:C(0x24201a)}),12,false,false);
+    const floor=ctex(512,256,(g,w,h)=>{
+      const pool=g.createLinearGradient(0,0,w,0);
+      for(const [t,c] of [[0,'#524f4a'],[.21,'#84827d'],[.53,'#b9afa0'],[.9,'#999588'],[1,'#65625e']])pool.addColorStop(t,c);
+      g.fillStyle=pool;g.fillRect(0,0,w,h);
+      let seed=273;
+      const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+      for(let j=0;j<10530;j++){
+        g.fillStyle=j%2?'#2f303439':'#f7f4d84f';g.fillRect(w*r(),h*r(),.6+r()*2,.6+r()*1.8);
+      }
+      for(const side of [0,1]){
+        g.save();g.translate(side*w,0);g.scale(1-2*side,1);
+        g.fillStyle='#f2b633';g.fillRect(0,0,22,h);
+        for(let i=0;i<h;i+=5){
+          g.fillStyle='#79482664';g.fillRect(2,i,18,1);
+          g.fillStyle='#fff8b8a0';g.fillRect(2,i+1,18,1);
+        }
+        for(const x of [23,29,34]){
+          g.fillStyle='#585654';g.fillRect(x,0,2,h);
+          g.fillStyle='#eee5d1';g.fillRect(x+2,0,1,h);
+        }
+        g.restore();
+      }
+      const shade=g.createLinearGradient(0,0,0,h);
+      for(const [t,a] of [[0,.51],[.18,.06],[.52,0],[.82,.06],[1,.51]])shade.addColorStop(t,'rgba(14,19,23,'+a+')');
+      g.fillStyle=shade;g.fillRect(0,0,w,h);
+    });
+    treads=IM(new THREE.PlaneGeometry(2.557,1.785).rotateX(-Math.PI/2),
+      lam(0xffffff,{map:floor,emissiveMap:floor,emissive:C(0x494137)}),12,false,false);
+  }
   function slide(cars,show,f){
     if(!show&&!leaves)return;
     if(!leaves){
-      const tex=ctex(128,384,(g,w,h)=>{
+      const tex=ctex(256,768,(g,w,h)=>{
+        g.save();g.scale(2,2);w/=2;h/=2;
         const grad=g.createLinearGradient(0,0,w,0);
         for(const [a,b] of [[0,'#52585a'],[.06,'#c0cacb'],[.67,'#e2e5e2'],[.96,'#98a3a6'],[1,'#2c3338']])grad.addColorStop(a,b);
         g.fillStyle=grad;g.fillRect(0,0,w,h);
@@ -353,23 +431,39 @@ const EMU=(()=>{
           g.strokeStyle='#d8daceb0';g.lineWidth=1.5;
           g.beginPath();g.moveTo(x,67);g.lineTo(x,80);g.lineTo(x+5,88);g.lineTo(x-5,88);g.lineTo(x,80);g.stroke();
         }
-        g.fillStyle='#c8ede93a';g.beginPath();g.moveTo(5,55);g.lineTo(49,55);g.lineTo(112,206);g.lineTo(86,206);g.fill();
-        g.fillStyle='#cae8ea4a';g.fillRect(20,104,90,4);g.fillRect(20,110,90,1);
         g.restore();
-        g.fillStyle='#f4f2e3';g.fillRect(30,161,68,34);g.fillStyle='#be4227';g.fillRect(30,161,68,13);
-        g.font='bold 10px '+FONT_JP;g.fillStyle='#fff';g.fillText('ドアに注意',38,172);
-        g.fillStyle='#3c4142';g.font='bold 8px Arial';g.fillText('CAUTION',46,186);
-        g.fillStyle='#1f9a78';g.fillRect(0,227,128,39);g.fillStyle='#16614c';g.fillRect(0,266,128,6);
-        for(const x of [3,120]){g.fillStyle='#f3b944';g.fillRect(x,6,4,363);}
-        g.fillStyle='#4e5a60';g.fillRect(0,366,w,18);g.fillStyle='#bbc1be';g.fillRect(0,368,w,3);
+        paintLeaf=()=>{
+          g.save();g.setTransform(2,0,0,2,0,0);
+          if(roomPhoto){
+            pane(21,56,86,152,8,sky);g.clip();
+            g.drawImage(roomPhoto,1006,521,298,497,21,56,86,152);
+            g.fillStyle='#0d2c40a2';g.fillRect(21,56,86,152);
+          }
+          g.fillStyle='#c8ede93a';g.beginPath();g.moveTo(5,55);g.lineTo(49,55);g.lineTo(112,206);g.lineTo(86,206);g.fill();
+          g.fillStyle='#cae8ea4a';g.fillRect(20,104,90,4);g.fillRect(20,110,90,1);
+          g.restore();
+          g.save();g.setTransform(2,0,0,2,0,0);
+          g.fillStyle='#f4f2e3';g.fillRect(30,161,68,34);g.fillStyle='#be4227';g.fillRect(30,161,68,13);
+          g.font='bold 10px '+FONT_JP;g.fillStyle='#fff';g.fillText('ドアに注意',38,172);
+          g.fillStyle='#3c4142';g.font='bold 8px Arial';g.fillText('CAUTION',46,186);
+          g.fillStyle='#1f9a78';g.fillRect(0,227,128,39);g.fillStyle='#16614c';g.fillRect(0,266,128,6);
+          for(const x of [3,120]){g.fillStyle='#f3b944';g.fillRect(x,6,4,363);}
+          g.fillStyle='#4e5a60';g.fillRect(0,366,w,18);g.fillStyle='#bbc1be';g.fillRect(0,368,w,3);
+          g.restore();tex.needsUpdate=true;
+        };
+        g.restore();
       });
+      paintLeaf();
       leaves=IM(new THREE.PlaneGeometry(DOOR_HALF+.009,2.041).rotateY(Math.PI/2),phong(0xffffff,0x838688,38,{map:tex}),cars.length*8,false,false);
       interiors=IM(new THREE.PlaneGeometry(3.36,2.315).rotateY(Math.PI/2),
         lam(0xf2e9d8,{map:vestibule,emissiveMap:vestibule,emissive:C(0xaca590)}),cars.length*DOOR_F.length,false,false);
-      for(const m of [leaves,interiors]){m.userData.dynamic=true;m.frustumCulled=false;}
+      doorway();
+      for(const m of [leaves,interiors,hardwareNear,treads]){m.userData.dynamic=true;m.frustumCulled=false;}
     }
-    leaves.visible=show;interiors.visible=show&&f>0;if(!show)return;
-    let i=0,j=0;
+    leaves.visible=show;
+    interiors.visible=hardwareNear.visible=treads.visible=show&&f>0;
+    if(!show)return;
+    let i=0,j=0,n=0;
     for(const car of cars){
       car.updateMatrix();
       for(const q of car.userData.leaves){
@@ -377,13 +471,24 @@ const EMU=(()=>{
         dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
         leaves.setMatrixAt(i++,dummy.matrix.premultiply(car.matrix));
         if(q.sg===1&&f>0){
-          dummy.position.set(-.571,2.223,q.z0-DOOR_HALF*.5);
+          const z=q.z0-DOOR_HALF*.5;
+          dummy.position.set(-1.221,2.223,z);
           dummy.updateMatrix();interiors.setMatrixAt(j++,dummy.matrix.premultiply(car.matrix));
+          if(n<12&&Math.abs(dummy.matrix.elements[14]-camera.position.z)<19){
+            dummy.position.set(0,0,z);dummy.updateMatrix();
+            hardwareNear.setMatrixAt(n,dummy.matrix.premultiply(car.matrix));
+            dummy.position.set(.055,1.087,z);dummy.updateMatrix();
+            treads.setMatrixAt(n++,dummy.matrix.premultiply(car.matrix));
+          }
         }
       }
     }
     leaves.instanceMatrix.needsUpdate=true;
-    if(f>0)interiors.instanceMatrix.needsUpdate=true;
+    if(f>0){
+      interiors.instanceMatrix.needsUpdate=true;
+      hardwareNear.count=treads.count=n;
+      if(n)hardwareNear.instanceMatrix.needsUpdate=treads.instanceMatrix.needsUpdate=true;
+    }
   }
   return {shell,details,assemble,slide,glaze};
 })();

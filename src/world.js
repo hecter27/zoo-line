@@ -134,7 +134,7 @@ function updateWorld(){
   }
   stationRoots.forEach((g,k)=>{const d=STATIONS[k].s+camera.position.z;g.visible=d>-150&&d<(Q_LOW?515:830);
     if(g.visible)g.userData.fixtures.visible=d<PLAT_BACK+(Q_LOW?115:236);});
-  WAY.update();GROVE.update();RAIL.update();shadows();selectBatches();
+  WAY.update();GROVE.update();RAIL.update();LINE_LIGHT.update();shadows();selectBatches();
 }
 let fpsStart=0,frames=0,slow=0,fast=0,thermal=0;
 function tuneResolution(dt){
@@ -168,20 +168,28 @@ const stationRoots=stationPieces.map((list,i)=>{
   scene.add(group);
   for(const m of list){
     if(m.parent!==scene||m.isInstancedMesh)continue;
-    if(!m.isMesh||!m.visible||m.geometry.type!=='BoxGeometry'||Array.isArray(m.material)){
+    const geo=m.geometry?.type,mat=m.material;
+    if(!m.isMesh||!m.visible||(geo!=='BoxGeometry'&&geo!=='PlaneGeometry')||Array.isArray(mat)||mat.transparent){
       group.add(m);continue;
     }
-    if(!batches.has(m.material))batches.set(m.material,[]);
-    batches.get(m.material).push(m);
+    // Repeated luminaires, signs and beams were built with separate material
+    // objects. Share only equivalent opaque finishes, keeping live maps distinct.
+    const key=[geo,mat.isMeshLambertMaterial&&!mat.userData.dynamic?
+      [mat.color.getHexString(),mat.emissive.getHexString(),mat.emissiveIntensity,
+       mat.map?.id,mat.emissiveMap?.id,mat.side,mat.alphaTest,mat.vertexColors,mat.fog,mat.toneMapped,
+       mat.customProgramCacheKey()].join('/'):mat.uuid].join('|');
+    if(!batches.has(key))batches.set(key,[]);
+    batches.get(key).push(m);
   }
-  const block=new THREE.BoxGeometry();
-  for(const [mat,pieces] of batches){
+  const block=new THREE.BoxGeometry(),panel=new THREE.PlaneGeometry();
+  for(const pieces of batches.values()){
     if(pieces.length<3){group.add(...pieces);continue;}
-    const im=new THREE.InstancedMesh(block,mat,pieces.length);
+    const plane=pieces[0].geometry.type==='PlaneGeometry';
+    const im=new THREE.InstancedMesh(plane?panel:block,pieces[0].material,pieces.length);
     im.userData.dynamic=true;
     pieces.forEach((m,i)=>{
       const d=m.geometry.parameters;
-      m.scale.multiply(new THREE.Vector3(d.width,d.height,d.depth));m.updateMatrix();
+      m.scale.multiply(new THREE.Vector3(d.width,d.height,plane?1:d.depth));m.updateMatrix();
       im.setMatrixAt(i,m.matrix);im.castShadow||=m.castShadow;im.receiveShadow||=m.receiveShadow;
       scene.remove(m);m.geometry.dispose();
     });
@@ -231,7 +239,7 @@ for(const q of THEME.ACT)if(q.type==='hike'){
   const lp=q.o.userData.lp;trailAnimals.push({node:q.o,len:lp.front+lp.back,y:.05});
 }
 function shadows(){
-  if((OPEN.on||FIN.on)&&actors.lastLength!==scene.children.length){
+  if(actors.lastLength!==scene.children.length){
     actors.lastLength=scene.children.length;
     for(const a of scene.children)if(a.userData.lp&&!actors.includes(a))actors.push(a);
   }
@@ -250,6 +258,14 @@ function shadows(){
     dummy.position.copy(a.position);dummy.position.y+=.015;
     dummy.rotation.set(-Math.PI/2,a.rotation.y,0,'YXZ');dummy.scale.set(Math.min(1.2,size*.76),size*1.2,1);
     dummy.updateMatrix();contact.setMatrixAt(i++,dummy.matrix);
+    if(i>115||q.variant===undefined||a.position.distanceToSquared(camera.position)>180)continue;
+    const sn=Math.sin(a.rotation.y),cs=Math.cos(a.rotation.y),k=q.k*a.scale.x;
+    for(let j=0;j<2;j++){
+      const leg=q.legs[j].g;
+      const x=leg.position.x*k,z=(q.seated?.38:.047-.76*Math.sin(leg.rotation.x))*k;
+      dummy.position.set(a.position.x+x*cs+z*sn,a.position.y+.021,a.position.z+z*cs-x*sn);
+      dummy.scale.set(.327*k,.472*k,1);dummy.updateMatrix();contact.setMatrixAt(i++,dummy.matrix);
+    }
   }
   for(const {node,len,y} of trailAnimals){
     if(i>=128||!node.visible||Math.abs(node.position.z-camera.position.z)>56)continue;
@@ -341,6 +357,7 @@ function plantWindbreaks(){
 
 }
 plantWindbreaks();
+LINE_LIGHT.install();
 GROVE.ready();
 prepareBatches();
 // Three r128 normally recalculates all subtree matrices, even for hidden trains

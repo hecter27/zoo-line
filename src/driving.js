@@ -3,10 +3,16 @@
 let notch=0, prevNotch=0;
 const LABEL=n=> n>0?'P'+n : n===0?'N' : n===-9?'EB' : 'B'+(-n);
 function resist(v){ return v>0 ? 0.012+v*v*0.00018 : 0; }
-function accel(v){ if(SHIFT.fault&&notch>0)return -resist(v); if(typeof CTRL!=='undefined'&&CTRL.cruise&&notch===0&&state==='run') return 0; const a=accel0(v); if(a>0){ let k=RUSH?0.88:1; if(WX==='rain'&&v<6&&notch>=4){ k*=0.8; slipT=0.25; } return a*k; } return a*(RUSH?0.94:1)*(WX==='rain'?0.86:1); }
+// Integrate dv/dt = -grip*(brake + .012 + .00018*v²) to standstill.
+const BRAKES=[0,.12,.24,.36,.48,.62,.76,.90,1.04,1.50];
+const adhesion=()=>(RUSH?.94:1)*(WX==='rain'?.86:1);
+function stoppingDistance(level,speed=v){
+  return Math.log1p(.00018*speed*speed/(BRAKES[level]+.012))/(.00036*adhesion());
+}
+function accel(v){ if(SHIFT.fault&&notch>0)return -resist(v); if(typeof CTRL!=='undefined'&&CTRL.cruise&&notch===0&&state==='run') return 0; const a=accel0(v); if(a>0){ let k=RUSH?0.88:1; if(WX==='rain'&&v<6&&notch>=4){ k*=0.8; slipT=0.25; } return a*k; } return a*adhesion(); }
 function accel0(v){ const kmh=v*3.6;
   if(notch>0){ const b=[0,0.45,0.75,1.00,1.20,1.35][notch]; return b*Math.max(0.12,1-kmh/122)-resist(v); }
-  if(notch<0){ const b=notch===-9?1.50:[0,0.12,0.24,0.36,0.48,0.62,0.76,0.90,1.04][-notch]; return -b-resist(v); }
+  if(notch<0){ const b=BRAKES[-notch]; return -b-resist(v); }
   return -resist(v); }
 let jerkCD=0, bank=20, atsTrip=false, atsTrips=0, ebUsed=false, jerks=0, lastN=0, camMode='cab', cineT=0, finalShown=false;
 let perfN=0,pos=0,v=0,t=0,leg=0,state='intro',bellT=0,bellK=0,result=null,limitHit=0,total=0,bump=0,annT=0,annTxt='',approachSaid=false,hornT=0;

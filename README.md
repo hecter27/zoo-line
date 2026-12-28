@@ -1,8 +1,19 @@
-# ZOO LINE V5.0 ｜ 環海線動物列車
+# ZOO LINE V5.1 ｜ 環海線動物列車
 
-[開始駕駛](https://hecter27.github.io/zoo-line/?v=5.0)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=5.0)　[省電模式](https://hecter27.github.io/zoo-line/?q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?stats=1)
+[開始駕駛](https://hecter27.github.io/zoo-line/?v=5.1)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=5.1)　[省電模式](https://hecter27.github.io/zoo-line/?q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?stats=1)
 
-環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V5.0。可切換繁體中文和日文介面。
+環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V5.1。可切換繁體中文和日文介面。
+
+## V5.1　月台與送別
+
+[本版畫面圖庫，含結局](https://hecter27.github.io/zoo-line/gallery/?v=5.1#v51)　[沿線散策](https://hecter27.github.io/zoo-line/?v=5.1&tour=3)　[日語錄音室](https://hecter27.github.io/zoo-line/studio.html?v=5.1)
+
+- 發車前查看駕駛台右側的本站、下一站及八節車門狀態。進站時，停車尺在最後 8 公尺會放大，綠色區域代表停車點前後各 50 公分。
+- 駕駛提示會依速度、雨天與尖峰載重估計煞車距離。出現「B8 煞車距離不足」代表即使立刻使用最大常用煞車，預計仍會超過目標。估算未包含玩家的反應時間。
+- 月台增加近距離坐姿、六款日文海報、木質與金屬護欄、雨棚陰影。車門打開時可以看見對側車門、座椅端板、吊環及止滑踏板。
+- 沿線新增樹影與低矮植栽。環海巴士更新車窗、輪拱和日文車身標示。從沿線散策切換至公車站視角即可近看。
+- 終點站新增小兔走近獻花、柴犬車掌接花並鞠躬的連續動作。保留繁中及日文字幕，未收錄真人配音。
+- 手機模式合併月台固定物件的繪製，依距離和鏡位分配樹木及乘客細節。實際幀率仍會受裝置、溫度與瀏覽器影響。
 
 ## V5.0　環海線的記憶
 

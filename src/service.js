@@ -69,7 +69,7 @@ const SHIFT=(()=>{
     const history=profile.records.slice(-9);
     const bars=history.map(h=>'<div class="col3"><strong>'+h.err+'</strong><div><i style="height:'+Math.min(44,Math.max(1,Math.abs(h.err)*.56))+'px;'+(h.err>0?'bottom:50%':'top:50%')+';background:'+(Math.abs(h.err)<=10?'#83e7be':'#f7bc77')+'"></i></div>'+STATIONS[h.i+1].name+'</div>').join('');
     studio.innerHTML='<div class="sheet3"><header><h2>'+txt('乘務室','乗務室')+'</h2><button id="close3">×</button></header>'+
-      '<div class="license3"><small>HH　／　KANKAI LINE　　 V5.0</small><h2>'+titles()[rank()]+'</h2><b id="driver3"></b>　'+txt('全線完駛','全線完走')+' × '+profile.lines+'</div>'+
+      '<div class="license3"><small>HH　／　KANKAI LINE　　 V5.1</small><h2>'+titles()[rank()]+'</h2><b id="driver3"></b>　'+txt('全線完駛','全線完走')+' × '+profile.lines+'</div>'+
       '<h3>'+txt('區間練習','区間練習')+'</h3><select id="leg3">'+stationOptions()+'</select>'+
       '<select id="exercise3"><option value="stop">'+txt('精準停車','定位置停止')+'</option><option value="red">'+txt('紅燈停車','停止信号')+'</option><option value="crossing">'+txt('平交道障礙','踏切支障')+'</option><option value="fault">'+txt('牽引故障','主回路故障')+'</option></select>'+
       '<button class="green3" id="launch3">'+txt('開始練習','練習開始')+'</button><p>'+txt('練習可重試，不寫入榜單或覆蓋正式存檔。平交道與紅燈演練會選用設有相應設備的區間。','練習は再挑戦できます。記録や中断データに影響しません。')+'</p>'+
@@ -95,7 +95,7 @@ const SHIFT=(()=>{
   }
   function setup(){
     document.documentElement.lang=zh?'zh-Hant':'ja';
-    if(zh)document.title='ZOO LINE V5.0 ｜ 環海線動物列車';
+    if(zh)document.title='ZOO LINE V5.1 ｜ 環海線動物列車';
     hamburger.setAttribute('aria-label',txt('暫停和設定','一時停止・設定'));
     id('locale').textContent=zh?'日本語':'繁中';
     id('locale').onclick=()=>{lsSet('zl_language',!zh);location.reload();};
@@ -185,7 +185,7 @@ const SHIFT=(()=>{
   approach.addEventListener('click',repeatApproach);
   function guidance(g){
     if(state!=='run'||Math.abs(CAB.yaw)>.12)return;
-    let remain=L().stopS-pos,label='';
+    let remain=L().stopS-pos,label='',late=false;
     if(EV.collisionBrake)label=txt('平交道碰撞　緊急煞車鎖定','踏切衝突　非常制動中');
     else if(remain < -BERTH_TOLERANCE&&!EV.missedStop)label=txt('超過停車點　請煞停','停止位置超過　停車せよ');
     else if(remain>BERTH_TOLERANCE&&remain<=150&&v===0&&!S.fault)label=txt('未到停車點　用 P1 緩行','停止位置手前　P1 で前進');
@@ -195,14 +195,24 @@ const SHIFT=(()=>{
       if(b&&b.aspect==='R'&&b.s>pos)remain=Math.min(remain,b.s-13-pos);
       if(EV.kind==='OBST'&&OB.car.visible&&EV.st!=='clear'&&pos<OB.x)remain=Math.min(remain,OB.x-18-pos);
       if(remain>1&&remain<490&&v>.55){
-        const need=v*v/(2*remain)-resist(v);
-        const k=[0,.12,.24,.36,.48,.62,.76,.90,1.04].findIndex(b=>b>=need);
-        if(need>.18)label=txt('建議煞車 ','ブレーキ目安 ')+(k<0?'B8':('B'+k))+'　'+Math.round(remain)+' m';
+        let k=1;
+        while(k<8&&stoppingDistance(k)>remain)k++;
+        late=k===8&&stoppingDistance(8)>remain;
+        if(late)label=txt('B8 煞車距離不足','B8 では停止困難');
+        else if(k>1)label=txt('建議煞車 ','ブレーキ目安 ')+'B'+k+
+          (L().stopS-pos<=70?'':'　'+Math.round(remain)+' m');
       }
     }
     if(!label)return;
+    // Keep coaching in the ruler's heading, clear of the distance ticks.
+    const r=L().stopS-pos;
+    if(r<=70&&r>=-6){
+      const centre=(W*(LY.port?.085:.07)+LY.lever.x-10)/2;
+      const wide=Math.min(LY.lever.x-26-W*(LY.port?.085:.07),440);
+      g.save();ink(g,label,centre,LY.yDash-80,12,late?'#ff9879':'#ffe2a1','center',700,wide-142);g.restore();return;
+    }
     g.save();const at=LY.yDash-27;
-    enamel(g,W*.5-108,at,216,23,5,(S.fault||EV.collisionBrake||remain < -BERTH_TOLERANCE)?'#962a1e':'#0b272aef','#86b4ac');ink(g,label,W/2,at+12,12,'#f9f2d2');g.restore();
+    enamel(g,W*.5-108,at,216,23,5,(late||S.fault||EV.collisionBrake||remain < -BERTH_TOLERANCE)?'#962a1e':'#0b272aef','#86b4ac');ink(g,label,W/2,at+12,12,'#f9f2d2');g.restore();
   }
   function controls(){
     const showRetry=state==='run'&&EV.missedStop&&!ebCine&&!S.paused;
@@ -228,7 +238,7 @@ const SHIFT=(()=>{
     if(S.paused){runT0+=performance.now()-pausedAt;resetPause();return;}
     up();pausedAt=performance.now();S.paused=true;
     if(ac)ac.suspend().catch(()=>{});
-    pauseBox.innerHTML='<div class="sheet3"><header><h2>'+L().from.name+' → '+L().to.name+'</h2><small>V5.0</small></header><button class="green3" id="back3">'+txt('繼續駕駛','運転に戻る')+'</button>'+
+    pauseBox.innerHTML='<div class="sheet3"><header><h2>'+L().from.name+' → '+L().to.name+'</h2><small>V5.1</small></header><button class="green3" id="back3">'+txt('繼續駕駛','運転に戻る')+'</button>'+
       '<p>'+txt('在前窗左右拖曳，點一下回正。','窓をスワイプ。タップで正面に戻ります。')+'</p>'+mixer()+
       '<button id="again3">'+txt('重試此區間','区間をやり直す')+'</button> <button id="quit3">'+txt('返回主選單','メニューへ')+'</button><p>'+
       (S.practice||DEV.on?txt('本次為練習，不會覆蓋進度。','練習は記録されません。'):txt('正式行程從目前區間的出發站續駛。','この区間の出発駅から再開します。'))+'</p></div>';
@@ -237,7 +247,7 @@ const SHIFT=(()=>{
   }
   function practiceEnd(){
     S.paused=true;retry.hidden=true;if(ac)ac.suspend().catch(()=>{});
-    pauseBox.hidden=false;pauseBox.innerHTML='<div class="sheet3"><small>TRAINING　／　V5.0</small><h2>'+L().to.name+'　'+txt('練習結束','練習完了')+'</h2><p>'+txt('停車誤差 ','停止誤差 ')+Math.round(result.err)+' cm　'+txt('時間誤差 ','時刻誤差 ')+result.late.toFixed(1)+' s</p><button class="green3" id="redo3">'+txt('重新挑戰','再挑戦')+'</button> <button id="exit3">'+txt('回主選單','メニューへ')+'</button></div>';
+    pauseBox.hidden=false;pauseBox.innerHTML='<div class="sheet3"><small>TRAINING　／　V5.1</small><h2>'+L().to.name+'　'+txt('練習結束','練習完了')+'</h2><p>'+txt('停車誤差 ','停止誤差 ')+Math.round(result.err)+' cm　'+txt('時間誤差 ','時刻誤差 ')+result.late.toFixed(1)+' s</p><button class="green3" id="redo3">'+txt('重新挑戰','再挑戦')+'</button> <button id="exit3">'+txt('回主選單','メニューへ')+'</button></div>';
     id('redo3').onclick=restart;id('exit3').onclick=()=>location.reload();
   }
   function reset(){S.practice=false;S.resuming=false;S.exercise='';runT0=performance.now();lastMode='';}

@@ -410,18 +410,23 @@ const COMMUTERS=(()=>{
       }
     }
     for(const s of [-1,1]){
-      const leg=K.leg(s*.086,[[0,.76,.078],[0,.64,.081],[.012,.452,.063],[.021,.405,.066],[.007,.34,.058],
+      const leg=K.leg(s*.086,[[0,.76,.078],[0,.64,.081],[.012,.467,.064],[.019,.433,.063],[.021,.405,.066],[.018,.376,.063],[.007,.34,.058],
         [0,.164,.05],[0,.116,.055],[-.005,.095,.042],[-.016,.063,.051],[.011,.04,.055,.04],[.079,.043,.054,.039],[.128,.036,.046,.029],[.147,.028,.026,.02]],
         trousers,(p,n,b)=>p.y<.101?C(p.y<.027?0x16191a:office?0x302723:0xece1c9):b,13);
       // Knee flex is an independent morph. This leaves the shoe planted
       // during the weight-bearing half of a step.
-      const p=leg.geometry.attributes.position,flex=p.clone();
+      const p=leg.geometry.attributes.position,flex=p.clone(),seat=p.clone();
       for(let i=0;i<p.count;i++){
         const t=clamp(-p.getY(i)/.76,0,1);
         flex.setZ(i,p.getZ(i)+Math.sin(Math.PI*t)*.118-.092*t*t);
         flex.setY(i,p.getY(i)+.093*t*t);
+        // Bend at the hip and knee. Blend the two frames near the
+        // kneecap so the trousers stay continuous down to the shoe.
+        const d=-p.getY(i),z=p.getZ(i),u=clamp((d-.297)/.116,0,1),w=u*u*(3-2*u);
+        seat.setY(i,(-.26*d+.94*z)*(1-w)+(-.094-(d-.36)*1.365)*w);
+        seat.setZ(i,(.952*d+.28*z)*(1-w)+(.335+z)*w);
       }
-      leg.geometry.morphAttributes.position=[flex];leg.material=COMMUTERS.flex;leg.updateMorphTargets();
+      leg.geometry.morphAttributes.position=[flex,seat];leg.material=COMMUTERS.flex;leg.updateMorphTargets();
     }
     for(const s of [-1,1]){
       const sleeve=K.leg(s*.178*width,[[0,1.18,.017],[0,1.168,.041],[0,1.145,.058],[0,1.119,.065],[-.014,1.045,.056],[-.018,1.012,.051],[-.024,.998,.055],[-.029,.985,.051],
@@ -559,15 +564,22 @@ const COMMUTERS=(()=>{
         const lift=Math.max(0,Math.cos(u)*sign);
         limb.rotation.x=walking?sign*.399*lead:sign*.031;
         limb.children[0].morphTargetInfluences[0]=walking?lift*lift:0;
+        limb.children[0].morphTargetInfluences[1]=Q.seated?1:0;
+        if(Q.seated)limb.rotation.x=.022*Math.sin(t*1.14+sign);
         limb.scale.y=1/Math.cos(limb.rotation.x);
       }else{
         const short=i===3&&looks[Q.variant][6]!=='pack';
         limb.rotation.x=walking?-sign*lead*(short?.128:.395):-.065+.032*Math.sin(t*1.31+sign);
         limb.rotation.z=sign*(short?.113:.058);
+        if(Q.seated){
+          limb.rotation.x=-.547+.025*Math.cos(t+.2*sign);
+          limb.rotation.z=-sign*.098;
+        }
         if(i===2&&Q.hasUmbrella)limb.rotation.x=-.646+.038*lead;
       }
     }
     Q.G.position.y=Q.base+(walking?.012*(1-weight)*Q.k:0);
+    if(Q.seated)Q.G.position.y=.647-.76*Q.k;
     Q.G.rotation.y=walking?.067*lead:0;
     Q.G.rotation.z=walking?.024*Math.cos(u):.008*Math.sin(t*.9);
     Q.head.rotation.y=(Q.look||0)+.124*Math.sin(.9*t)-Q.G.rotation.y*.65;

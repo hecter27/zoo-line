@@ -347,12 +347,19 @@ function advanceRoad(o,dt,pos,now){
   const previous=o.s;wrap(o,pos);
   if(Math.abs(previous-o.s)>100){
     if(o.route12)LINE12.reset(o);
-    // On re-entering the streaming interval, find a free space in this lane.
-    for(let i=0;i<lane.length;i++){
-      const other=lane.find(q=>q!==o&&Math.abs(q.s-o.s)<front+q.half+2);
-      if(!other)break;
-      o.s=other.s+(o.s<pos?1:-1)*(front+other.half+2.04);
-    }
+    spaceAtSpawn(o,pos);
+  }
+}
+
+// The initial random positions and positions recycled at a route boundary
+// need the same clearance. Search in one direction to avoid bouncing between
+// two parked vehicles. No correction is applied to moving traffic.
+function spaceAtSpawn(o,pos){
+  const sign=o.s<pos+230?1:-1;
+  for(let i=0;i<o.lane.length;i++){
+    const other=o.lane.find(q=>q!==o&&Math.abs(q.s-o.s)<o.half+q.half+2);
+    if(!other)break;
+    o.s=other.s+sign*(o.half+other.half+2.04);
   }
 }
 
@@ -435,7 +442,9 @@ for(const fleet of [[...traffic,...buses],scooters]){
     o.moped=fleet===scooters;o.lane=lanes.get(id);o.lane.push(o);
     o.half=o.jt?JIM[o.jt].L/2:fleet===scooters?.93:5.5;
     o.cur=o.v;o.roll=0;
+    wrap(o,0);
   }
+  for(const o of fleet)spaceAtSpawn(o,0);
 }
 function updateTraffic(dt,pos){ const now=streetTime=(streetTime+dt)%4000;
   for(const j of Object.values(JIM))j.m.count=j.far.count=j.g.count=0;
@@ -573,9 +582,89 @@ function drinks(k){
 // Preserve the placement seed for trees, crossings and scheduled traffic.
 for(let j=0;j<20;j++)rnd();
 const vendCols=[0xb8202a,0x1f6fb4,0xf2f2f0,0x2a7a4a],vendTex2=vendCols.map((_,i)=>drinks(i));
-const adTex=[['海風サイダー','#1f6fb4'],['星川病院','#1f9a78'],['環海テレコム','#8a2a8a'],['霧港水族館','#b4441f']].map(([t,c])=>ctex(128,256,(g)=>{
-  g.fillStyle='#fff'; g.fillRect(0,0,128,256); g.fillStyle=c; g.fillRect(8,8,112,240); g.fillStyle='rgba(255,255,255,0.2)'; g.fillRect(8,8,112,90);
-  g.fillStyle='#fff'; g.font='bold 22px '+FONT_JP; g.textAlign='center'; [...t].forEach((ch,i)=>g.fillText(ch,64,140+i*26-(t.length*13))); }));
+// Landscape posters on the rear fence. Typography, scenery and trim
+// are painted into a shared print per destination.
+const adTex=[
+  ['白浜','海と、ひと休み。','SHIRAHAMA','#96dbda','#126a84','#efddaa'],
+  ['星川','星空の下を歩く。','HOSHIKAWA','#33436d','#152544','#5b78a4'],
+  ['稲穂','実りの里へ。','INAHO','#b9ddc3','#365c4b','#edbc51'],
+  ['湯ノ花','湯けむりの町へ。','YUNOHANA','#ed996f','#7b3433','#dc6347'],
+  ['杜坂','木漏れ日の坂道。','MORIZAKA','#aecbb3','#12464a','#65906a'],
+  ['霧港','灯りのともる港。','KIRIMINATO','#8cabbe','#224456','#446b85']
+].map(([title,tag,roman,sky,ink,land],id)=>ctex(512,320,(g,w,h)=>{
+  const night=id===1;
+  const fill=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+  const dot=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();};
+  function poly(c,...xy){
+    g.beginPath();g.fillStyle=c;
+    for(let j=0;j<xy.length;j+=2)g.lineTo(xy[j],xy[j+1]);
+    g.closePath();g.fill();
+  }
+  const paper='#fff5dc';
+  const sun=g.createLinearGradient(0,0,0,280);
+  sun.addColorStop(0,sky);sun.addColorStop(1,night?'#f59977':'#ffeabf');
+  fill(sun,0,0,w,h);dot(386,94,52,paper);
+  if(night)for(let i=1;i<72;i++)dot(16+(i*113)%480,12+(i*i*13)%118,i%4?.94:2,paper);
+  poly(ink+'90',0,220,117,155,220,194,359,107,453,155,512,124,512,320,0,320);
+  poly(ink,0,180,172,209,302,175,399,205,512,156,512,320,0,320);
+  fill(land,0,212,512,108);
+  if(id===0||id===5){
+    if(!id)poly('#24a3ae',0,212,512,212,512,256,352,234,160,227,0,289);
+    for(let i=0;i<38;i++)fill(paper+'9c',314+(i*61)%188,213+(i*13)%21,i%4*6+4,1.6);
+    if(id===5){
+      poly(paper,355,183,368,95,390,95,403,183);
+      fill('#b64537',364,92,30,14);fill('#15374b',362,104,34,7);
+      fill('#ee9d3a',369,81,19,11);poly(ink,361,81,379,68,398,81);
+    }else{
+      poly(paper,365,206,365,152,332,206);poly('#e65a36',369,207,369,169,386,207);
+      poly(ink,326,209,392,209,379,218,339,218);
+    }
+  }else if(id===2||id===4){
+    for(let i=0;i<8;i++)poly(ink+'6f',326+i*21,213,104+i*78,320,66+i*78,320);
+    for(let x=305;x<514;x+=23){
+      const y=100+45*Math.sin(x*9)+(id===2?60:0);
+      fill(ink,x-3,y,6,223-y);poly(ink,x,y-15,x+27,y+62,x-27,y+62);
+    }
+  }else{
+    for(let j=0;j<9;j++){
+      const x=190+39*j,y=140+(j*41)%57;
+      fill(ink,x,y,46,76);poly(ink,x-9,y,x+22,y-22,x+56,y);
+      for(let k=0;k<3;k++)fill('#ffd18b',x+6+k*12,y+9,6,12);
+      fill(ink+'73',x,216,22,22);
+    }
+  }
+  const text=night?paper:ink;
+  g.fillStyle=text;g.font='900 67px '+FONT_JP;g.fillText(title,30,86);
+  g.font='bold 16px sans-serif';g.fillText(roman.split('').join(' '),35,113);
+  g.font='bold 24px '+FONT_JP;g.fillText(tag,33,153);
+  fill(ink,0,265,w,55);fill(paper,32,278,34,24);
+  g.fillStyle=ink;g.font='bold 17px Arial';g.fillText('HH',36,296);
+  g.fillStyle=paper;g.font='bold 20px '+FONT_JP;g.fillText('環海線で、会いに行こう。',81,298);
+  g.font='italic bold 19px Arial';g.fillText('ZOO LINE',374,298);
+  g.strokeStyle=paper;g.lineWidth=11;g.strokeRect(0,0,w,h);
+}));
+const fenceLining=[false,true].map(wood=>{
+  const tex=ctex(512,128,(g,w,h)=>{
+    const n=wood?24:6;
+    for(let j=0;j<n;j++){
+      const x=j*w/n;
+      const light=g.createLinearGradient(x,0,x+w/n,0);
+      const colours=wood?['#39251a','#b68557','#ae8159','#8e5b41','#603d2a']:['#606971','#cdcfcc','#b5bab7','#abb2b0','#8e9496'];
+      colours.forEach((c,k)=>light.addColorStop([0,.033,.12,.91,1][k],c));
+      g.fillStyle=light;g.fillRect(x,0,w/n+1,h);
+      for(let i=0;i<14;i++){
+        g.fillStyle=wood?'#3c2c1c33':'#3847570e';
+        g.fillRect(x+((j*47+i*31)%100)*w/n/100,(i*37)%104,.78,12+(i*17)%114);
+      }
+      g.fillStyle='#434949';for(const y of [9,104])g.fillRect(x+5,y,1.7,1.8);
+    }
+    const stain=g.createLinearGradient(0,0,0,h);
+    for(const [t,c] of [[0,'#1418168c'],[.16,'#121e2100'],[.75,'#0e191900'],[1,'#0e19227f']])stain.addColorStop(t,c);
+    g.fillStyle=stain;g.fillRect(0,0,w,h);
+  });
+  tex.wrapS=THREE.RepeatWrapping;tex.repeat.x=Math.round((PLAT_FWD+PLAT_BACK)/4.8);
+  return lam(0xffffff,{map:tex});
+});
 const M={ side:lam(0x7d7a74), edge:lam(0xe4e1da), yel:lam(0xffffff,{map:tactileTex}),
   roof:lam(0x5c636a), roofU:lam(0xb4b8bb), steel:lam(0x7a8187), dark:lam(0x2b3036), bench:lam(0x2f6b8a), stripe:lam(0x1f9a78),
   light:new THREE.MeshBasicMaterial({color:C(0xfff4de),toneMapped:false}), glass:phong(0x6a8090,0xffffff,80,{transparent:true,opacity:0.35}) };
@@ -735,6 +824,7 @@ STATIONS.forEach((st,i)=>{ const start=scene.children.length;const DY=PLAT_Y-1.1
       plane(.948,1.795,vm,edge+side*(wdt-.86),PLAT_Y+.918,vz+j*1.05,-side*Math.PI/2);
     }
     box(0.06,1.2,L,M.steel,edge+side*wdt,PLAT_Y+0.6,zc);
+    plane(L,1.176,fenceLining[+(i>=5&&i<=7)],edge+side*(wdt-.037),PLAT_Y+.596,zc,-side*Math.PI/2);
     box(0.5,2.8,4.2,lam(0x6d747a),edge+side*(wdt-0.9),PLAT_Y+1.4,rz+roofL*0.35,true,true);
     box(0.46,0.5,4.1,lam(0x2a2e33),edge+side*(wdt-0.68),PLAT_Y+2.3,rz+roofL*0.35);
     // departure indicator (発車標): LED rows, double-sided
@@ -749,7 +839,7 @@ STATIONS.forEach((st,i)=>{ const start=scene.children.length;const DY=PLAT_Y-1.1
     // framed posters on the back fence
     for(let z=zS+10; z<zE-6; z+=14){ const dz=z+st.s;
       if(Math.abs(dz-39)<6.3||Math.abs(dz-103)<6.3||Math.abs(dz-92)<2.7)continue;
-      const ad=tmat(adTex[Math.floor(Math.abs(z))%adTex.length]); ad.emissive=C(0x2a2a2a); ad.emissiveMap=ad.map;
+      const ad=tmat(adTex[(Math.round((z-zS-10)/14)+i)%adTex.length]); ad.emissive=C(0x2a2a2a); ad.emissiveMap=ad.map;
       box(0.05,1.1,1.7,lam(0x2a2e33),edge+side*(wdt-0.06),PLAT_Y+1.25,z,false,false); plane(1.55,0.95,ad,edge+side*(wdt-0.1),PLAT_Y+1.25,z,side<0?Math.PI/2:-Math.PI/2); }
     // blue direction boards over the platform edge
     const toList=side<0?STATIONS.slice(i+1):STATIONS.slice(0,i).reverse();
@@ -828,9 +918,28 @@ for(const [k,a,b] of [[1,-560,380],[3,-260,420]]){
   gpost.forEach((q,i)=>place(gP,i,q.s,q.lat,0.56)); grail.forEach((q,i)=>{ for(const e of [0,1]) placeL(gR,i*2+e,q.s,q.lat,0,0,0,e?0.9:0.55,0,1,1,1,Math.PI/2,0); });
   // manhole covers
   const mh=[]; for(let s=20;s<ROUTE_END;s+=36+rnd()*30){ if(far(s)) continue; mh.push({s,lat:ROADS[rnd()<0.5?0:1]+(rnd()-0.5)*2.5}); }
-  const mhT=ctex(128,128,(g,w,h)=>{ g.fillStyle='#4a4c4e'; g.beginPath(); g.arc(64,64,62,0,6.28); g.fill(); g.strokeStyle='#6a6c6e'; g.lineWidth=3; for(let r=14;r<60;r+=12){ g.beginPath(); g.arc(64,64,r,0,6.28); g.stroke(); }
-    for(let a=0;a<6.28;a+=0.52){ g.beginPath(); g.moveTo(64,64); g.lineTo(64+Math.cos(a)*60,64+Math.sin(a)*60); g.stroke(); } });
-  const mhM=IM(new THREE.CylinderGeometry(0.32,0.32,0.012,16),lam(0xffffff,{map:mhT}),mh.length,false,true); mh.forEach((q,i)=>place(mhM,i,q.s,q.lat,0.063));
+  const mhT=ctex(256,256,(g,w,h)=>{
+    g.translate(128,128);
+    function ring(r,ink,lw){
+      g.strokeStyle=ink;g.lineWidth=lw;g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.stroke();
+    }
+    g.fillStyle='#3b3f42';g.fillRect(-128,-128,w,h);
+    for(let r=38;r<=104;r+=16){
+      const n=Math.round(r*.32);
+      for(let j=0;j<n;j++){
+        g.rotate(Math.PI*2/n);g.fillStyle='#1e242a';g.fillRect(-7,r-5,14,9);
+        g.fillStyle='#737770';g.fillRect(-6,r-3,12,7);g.fillStyle='#a0a098';g.fillRect(-6,r+3,12,1);
+      }
+      g.rotate(.19);
+    }
+    ring(116,'#161c22',8);ring(122,'#898a83',2);ring(27,'#242729',6);ring(25,'#989892',2);
+    g.fillStyle='#c1beb0';g.font='bold 29px sans-serif';g.textAlign='center';g.fillText('水',0,10);
+    for(let j=0;j<4;j++){
+      g.rotate(Math.PI/2);g.fillStyle='#282e32';g.fillRect(-12,93,24,14);
+      g.fillStyle='#161a1d';g.fillRect(-9,95,18,9);
+    }
+  });
+  const mhM=IM(new THREE.CylinderGeometry(0.32,0.32,0.012,28),lam(0xffffff,{map:mhT}),mh.length,false,true); mh.forEach((q,i)=>place(mhM,i,q.s,q.lat,0.063));
   // Stop markings, street nameplates and local bus shelters use the
   // same district registry in addresses.js and district.js.
   // potted plants and air-conditioner units at the house fronts

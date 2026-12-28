@@ -198,27 +198,46 @@ function liveTims(g,q){
   const lg=L(),r=lg.stopS-pos,port=LY.port;
   g.save();g.translate(q.x,q.y);g.scale(q.w/240,q.h/(port?195:120));
   const h=port?195:120;
-  g.fillStyle='#041421';g.fillRect(0,0,240,h);
-  g.fillStyle='#14404b';g.fillRect(0,0,240,23);
-  ink(g,'環海線   1742M',8,12,12,'#caf3e6','left');
-  ink(g,fmtClock(lg.dep+t,true),232,12,14,'#fff','right');
-  ink(g,state==='stopped'?'到着':'次駅',8,42,12,'#68ecbb','left');
-  ink(g,lg.to.name,42,41,22,'#ffffff','left');
-  ink(g,lg.to.rom.toUpperCase(),231,43,11,'#a7bbc6','right',500,111);
-  // Progress from the previous stop to the current target.
-  const progress=clamp(1-r/lg.dist,0,1);
-  g.fillStyle='#28444c';g.fillRect(10,57,220,2.8);
-  g.fillStyle='#60cdb2';g.fillRect(10,57,220*progress,2.8);
-  for(const x of [10,230])disc(g,x,58.3,2.85,x===10?'#8edfc8':'#eef7e6');
-  disc(g,10+220*progress,58.3,3.47,'#071c24');disc(g,10+220*progress,58.3,2.57,'#ffc562');
-  ink(g,'残り距離',9,71,11,'#a0b6c2','left');ink(g,'到着予定',231,71,11,'#a0b6c2','right');
-  ink(g,(r<20?r.toFixed(1):Math.round(r))+' m',8,90,20,r<0?'#ff886e':'#fff','left');
-  ink(g,fmtClock(lg.arr,true),231,90,18,'#dff6ff','right');
+  g.fillStyle=finish(g,0,h,'#0c2430','#02121b','#0d1d27');g.fillRect(0,0,240,h);
+  const atStop=state==='stopped',boarding=state==='boarding';
+  const idx=boarding?leg:leg+1,st=STATIONS[idx];
+  const cyan='#91e9e2',amber='#ffca78';
+  g.fillStyle='#1c4750';g.fillRect(0,0,240,22);
+  ink(g,'環海線',8,11,12,'#ddfff1','left');
+  ink(g,'1742M',54,11,12,'#d9e4eb','left');
+  ink(g,fmtClock(lg.dep+t,true),231,11,15,'#fff','right');
+  enamel(g,8,27,29,27,5,'#103733','#7cf6cc');
+  ink(g,'HH',22.5,34,8,'#84eec8');ink(g,String(idx+1).padStart(2,'0'),22.5,45.5,13,'#fbffef');
+  ink(g,st.name,45,41,21,'#fff','left',700,84);
+  ink(g,boarding?txt('本站','現在駅'):atStop?'到着':'次駅',232,33,11,cyan,'right');
+  ink(g,st.rom.toUpperCase(),232,48,11,'#c9dfe7','right',500,95);
+  const p=clamp(1-r/lg.dist,0,1);
+  g.fillStyle='#36515b';g.fillRect(10,59,220,2);
+  g.fillStyle='#52d7ac';g.fillRect(10,59,220*p,2);
+  for(let k=0;k<=10;k++)disc(g,10+22*k,60,k%5?.9:2.1,k*.1<=p?'#9deec5':'#829aa2');
+  disc(g,10+220*p,60,3.4,amber);
+  if(boarding){
+    const isClosing=!doorOpen&&!doorsSecured();
+    const ready=bseq.clear&&departureClear(leg);
+    const text=ready?txt('出發進行','出発進行'):doorOpen?txt('車門開啟','ドア開'):isClosing?txt('關門中','閉扉中'):txt('車門關妥','戸閉確認');
+    const tone=ready?cyan:amber;
+    ink(g,text,9,74,12,tone,'left');
+    for(let car=0;car<CAR_N;car++){
+      const a=9+car*16;enamel(g,a,84,14,13,2,doorsSecured()?'#20594a':'#754927',tone);
+      ink(g,car+1,a+7,90.5,10,'#fff');
+    }
+    ink(g,txt('下一站','次駅'),231,74,11,'#a3bec8','right');
+    ink(g,lg.to.name,231,90,16,'#fff','right',700,85);
+  }else{
+    ink(g,'残り距離',9,73,11,'#a0b6c2','left');ink(g,'到着予定',231,73,11,'#a0b6c2','right');
+    ink(g,(r<20?r.toFixed(1):Math.round(r))+' m',8,90,20,r<0?'#ff886e':'#fff','left');
+    ink(g,fmtClock(lg.arr,true),231,90,18,'#dff6ff','right');
+  }
   if(port){
     const start=Math.min(leg,6);
     g.fillStyle='#4e8388';g.fillRect(28,128,184,3);
     for(let i=0;i<4;i++){
-      const xx=28+i*61.3,st=STATIONS[i+start],next=st===lg.to;
+      const xx=28+i*61.3,st=STATIONS[i+start],next=i+start===idx;
       disc(g,xx,129,6,next?'#74f1c0':'#a7c4c3');
       disc(g,xx,129,3,'#0f1e2a');ink(g,st.name,xx,150,13,next?'#7ffbc9':'#d9e1e8');
     }
@@ -226,6 +245,7 @@ function liveTims(g,q){
     ink(g,'▼',xx,116,14,'#ffcf6a');
   }
   const dy=h-11;
+  g.fillStyle='#07161b';g.fillRect(0,dy-10,240,21);
   for(let n=-9;n<=5;n++){
     g.fillStyle=n===notch?(n<0?'#ffa045':'#68f6bc'):'#2d4653';g.fillRect(8+(n+9)*12,dy-4,10,8);
   }
