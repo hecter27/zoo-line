@@ -37,11 +37,11 @@ function repeatApproach(){
 function startLeg(){ STORY.prepare(); document.getElementById('berthRetry').hidden=true; SHIFT.checkpoint(); lastA=0; comfA=0; slipT=0; comfort=100; comfMin=100; setupEvents(); CTRL.cruise=false; CTRL.ackT=0; jerkCD=0; par.done=false; par.active=false; ebShown=false; ebCine=null; t=0; hist=[]; doorsGo=false; pendingK=null; replayS=null; limitHit=0; result=null; state='boarding'; atsTrip=false; atsTrips=0; ebUsed=false; jerks=0; lastN=0; camMode='cab'; boardT=0; bseq={}; approachSaid=false; atsWarned=false; notch=Math.min(notch,0);
   SALOON.prepare();
   doorOpen=true; EXCHANGE.start(); hornedFar=false; oncoming.active=false; oncoming.passed=false; oncoming.cars.forEach(m=>m.visible=false);
-  annTxt='発車準備  '+L().from.name+' → '+L().to.name; annT=3.5; }
+  annTxt=txt('準備發車　','発車準備　')+L().from.name+' → '+L().to.name; annT=3.5; }
 function boarding(dt){ if(OPEN.on&&OPEN.t<0)return; boardT+=dt; const i=leg;
   if(!bseq.mel){ bseq.mel=melody(i); }
   if(EXCHANGE.occupied()&&boardT>bseq.mel+.28){boardT=bseq.mel+.28;return;}
-  if(!bseq.chime && boardT>bseq.mel+0.3){ bseq.chime=true; doorChime(); playClip('door',0.9,true); annTxt='ドアが閉まります'; annT=2.4; }
+  if(!bseq.chime && boardT>bseq.mel+0.3){ bseq.chime=true; doorChime(); playClip('door',0.9,true); annTxt=txt('車門即將關閉','ドアが閉まります'); annT=2.4; }
   const since=boardT-bseq.mel;
   if(!bseq.close&&since>3.64&&!EXCHANGE.occupied()){
     bseq.close=true;doorOpen=false;playClip('doors',.74);hiss(.083,.74);
@@ -56,11 +56,13 @@ function boarding(dt){ if(OPEN.on&&OPEN.t<0)return; boardT+=dt; const i=leg;
   }
   if(held>=5.95&&OPEN.on)OPEN.end();
   if(!bseq.clear&&held>6.21&&bseq.ready&&departureClear(leg)){
-    bseq.clear=true;callOut('出發，進行！');annTxt='出発　進行';annT=1.55;
+    bseq.clear=true;callOut('出發，進行！');annTxt=txt('出發號誌，進行！','出発、進行！');annT=1.55;
   }
   if(bseq.clear&&held>7.8){state='run';t=0;
     bseq.nextStop=true;
-    annTxt='次は  '+L().to.name; annT=3.6; } }
+    if(EV.kind==='JOKO')VOICES.prime('c_jk_yokoku','c_jk','c_jk_kaijo');
+    VOICES.prime('c_yokoku85','c_seigen85','c_heisoku','c_fumikiri','app'+leg);
+    annTxt=txt('下一站　','次は　')+L().to.name; annT=3.6; } }
 function step(dt){
   SHIFT.incident(dt);
   if(brakeLocked()){notch=EV.collisionBrake||v>0?-9:-5;CTRL.cruise=false;}
@@ -71,13 +73,25 @@ function step(dt){
   if(Math.floor(pos/25)>Math.floor(prev/25)){ jointSeq(); bump=1; }
   if(onBridge(pos) && Math.floor(pos/12.5)>Math.floor(prev/12.5) && Math.floor(pos/25)===Math.floor(prev/25)) jointSeq();
   TURN.forEach(t0=>{ if(prev<t0&&pos>=t0){ turnoutSeq(); bump=1.4; } });
-  BLK.forEach(b=>{ if(prev<b.s-150&&pos>=b.s-150&&b.aspect==='G') callOut('閉塞，進行！'); });
-  ALLX.forEach(xs=>{ if(prev<xs-230&&pos>=xs-230) callOut('平交道，好！'); if(prev<xs&&pos>=xs){ thunk(0.13); burst(900,'bandpass',0.12,0.1,0); } });
-  { const lg0=L();  if(prev<lg0.limTo&&pos>=lg0.limTo) callOut('限速解除！');
-    if(prev<lg0.stopS-430&&pos>=lg0.stopS-430) callOut('進站，進行！'); }
+  const lg=L();
+  const blocked=EV.sig?.aspect==='R'&&pos>EV.sig.s-650&&pos<EV.sig.s ||
+    EV.kind==='OBST'&&OB.car.visible&&EV.st!=='clear'&&pos>OB.sp-700;
+  if(!blocked)BLK.forEach(b=>{ if(prev<b.s-150&&pos>=b.s-150&&b.aspect==='G') callOut('閉塞，進行！'); });
+  ALLX.forEach(xs=>{
+    if(!blocked&&prev<xs-230&&pos>=xs-230)callOut('平交道，好！');
+    if(prev<xs&&pos>=xs){thunk(.13);burst(900,'bandpass',.12,.1,0);}
+  });
+  if(!blocked&&prev<lg.limTo&&pos>=lg.limTo&&effLim(lg.limTo+.01)===MAX_KMH)callOut('限速解除！');
+  if(!blocked&&prev<lg.stopS-430&&pos>=lg.stopS-430)callOut('進站，進行！');
   if(Math.floor((pos-13.8)/25)>Math.floor((prev-13.8)/25)) bump=Math.max(bump,0.6);
-  const lg=L(), inLim=pos>lg.limFrom&&pos<lg.limTo;
-  if(!atsWarned && pos>lg.limFrom-260){ atsWarned=true; playClip('al_atsp',0.7); pop('速度制限予告  '+LIM_KMH,'#f2c21a');  }
+  if(!atsWarned && pos>lg.limFrom-260){
+    atsWarned=true;
+    if(!blocked&&effLim(pos)>=LIM_KMH&&effLim(lg.limFrom+.01)===LIM_KMH){
+      playClip('al_atsp',.7);callOut('限速八十五，預告！');
+      pop(txt('限速預告  ','速度制限予告  ')+LIM_KMH,'#f2c21a');
+    }
+  }
+  if(!blocked&&prev<lg.limFrom&&pos>=lg.limFrom&&effLim(lg.limFrom+.01)===LIM_KMH)callOut('限速八十五！');
   if(v>effLim(pos)/3.6+0.3){ limitHit+=dt; atsAlarmT-=dt; if(atsAlarmT<=0){ playClip('al_atss',0.6); atsAlarmT=5.5; } } else atsAlarmT=0;
   const kmhN=v*3.6; if(!atsTrip&&kmhN>effLim(pos)+10&&!(CTRL.ackT>0&&notch<0&&kmhN<effLim(pos)+15)){ atsTrip=true; atsTrips++; pop('ATS  非常ブレーキ','#ff5a4a',true); callOut('ATS作動！'); }
   if(atsTrip){ notch=-9; if(v<0.05) atsTrip=false; }
@@ -87,7 +101,8 @@ function step(dt){
   if(!oncoming.active && !oncoming.passed && pos>lg.startS+lg.dist*0.22){ oncoming.active=true; oncoming.head=pos+620;
     oncoming.type=Math.random()<0.3?'exp':'local'; SETS.local.concat(SETS.exp).forEach(m=>m.visible=false); oncoming.cars=SETS[oncoming.type]; }
   const remain=lg.stopS-pos;
-  if(!approachSaid && remain<380){ approachSaid=true; annTxt='まもなく  '+lg.to.name; annT=3.4;
+  if(!blocked&&!approachSaid && remain<380){ approachSaid=true; annTxt=txt('即將抵達　','まもなく　')+lg.to.name; annT=3.4;
+    VOICES.prime('c_teisha','plat',STORY.active?null:'arr'+leg);
     playClip('app'+leg,0.9,true); }
   if(EV.collisionBrake){
     notch=-9;
@@ -131,7 +146,7 @@ function step(dt){
     { let i=hist.length-1; while(i>0&&hist[i][1]>lg.stopS-110) i--; rStart=Math.max(hist[i]?hist[i][0]:tStop-9,tStop-16); }
     pop(stopG?'停車  '+stopG:'停車',stopG==='PERFECT'?'#ffe060':stopG==='GREAT'?'#8fe0ff':'#dfe7ec',true);
     pop('持ち時間  '+(dBank>=0?'+':'')+dBank+' 秒',dBank>=0?'#8fe0a0':'#ff8a6a');
-    up();camMode='platform'; cineT=0; camFov0=camera.fov; playClip('plat',0.75); }
+    up();camMode='platform'; cineT=0; camFov0=camera.fov; }
 }
 // arrival: the last seconds of the run are replayed from the platform, then the doors open
 const REPLAY=9; let rStart=0; const dtGuard=()=>0.2; let hist=[], tStop=0, pendingK=null, doorsGo=false, replayS=null, camFov0=56;

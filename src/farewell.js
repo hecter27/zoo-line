@@ -79,6 +79,7 @@ const FAREWELL=(()=>{
     P(base,-.59-2.41*step,PLAT_Y,guard.position);
     guard.rotation.y=rotY(base)-pi/2+.95*lookBack;
     LP.pose(guard,step>0&&step<1?'walk':'stand',(t*1.04)%1);
+    q.eyes.morphTargetInfluences[4]=VOICES.mouth();
     const bow=(ease(12.45,13.54)-ease(14.77,15.93))*.56+(ease(31.2,32.5)-ease(34.2,35.98))*.47+.176*(accept-hold);
     q.G.rotation.x=bow;
     q.G.position.z=-.46*q.k*Math.sin(bow);

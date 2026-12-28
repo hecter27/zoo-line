@@ -54,7 +54,7 @@ const CINEMA=(()=>{
     if(shown==='eb')ebCine=null;
     else if(shown==='guard')OPEN.end();
     else if(shown==='final')FIN.skip();
-    else if(shown==='replay'){cineT=REPLAY;begin();}
+    else if(shown==='replay'){STORY.stopPA();cineT=REPLAY;begin();}
     else finish();
     sync();
   });

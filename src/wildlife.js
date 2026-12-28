@@ -309,6 +309,9 @@ const WILD=(()=>{
     }
     const noseT=Math.acos(1-2*noseLine)/Math.PI;
     if(canid)noseDepth=point(.5,noseT).z;
+    // The featured Shiba is the only speaking model. Anchor the nose,
+    // cheekpads and neck while lowering the front of the mandible.
+    const mandible=hero&&kind==='shiba'?[]:null;
     grid(seg,rows,(u,t)=>{
       // Spend most of the angular resolution on the muzzle and eyes.
       const p=point(u+.043*Math.sin(2*Math.PI*u),t),{x,y,z,px,py,dy,dx,front,lid,nose}=p;
@@ -325,6 +328,8 @@ const WILD=(()=>{
       let cover=smooth((front+.006)*2.56)*smooth((py-top+5)/52)*smooth((chin-py+6)/42)*jaw;
       if(kind==='rabbit')cover*=1-smooth((dx-135)/56)*smooth((285-py)/91);
       const close=smooth((54-Math.abs(dy))/22)*smooth((55-Math.abs(dx-sep))/17)*smooth(front*3);
+      if(mandible)mandible.push(smooth((py-snout-29)/45)*smooth((chin-py)/39)*
+        smooth(front*2)*smooth((.62-Math.abs(x))/.38));
       v(x,y,z,px,py,c,cover,smooth(Math.max(lid,nose*.81)),y+dy*(rise*2)/(chin-top)*close);
     });
     face=false;
@@ -483,6 +488,14 @@ const WILD=(()=>{
     }
     for(let i=0;i<=seg;i++){normal.setXYZ(i,0,1,0);normal.setXYZ(rows*(seg+1)+i,0,-1,0);}
     g.morphAttributes.position=[target,shift,mood,ears].map(a=>new THREE.Float32BufferAttribute(a,3));
+    if(mandible){
+      const open=g.attributes.position.clone();
+      mandible.forEach((w,i)=>{
+        open.setY(i,open.getY(i)-.105*w);
+        open.setZ(i,open.getZ(i)-.031*w);
+      });
+      g.morphAttributes.position.push(open);
+    }
     const m=new THREE.Mesh(g,tile>=24?visitors:tile>=18?residents:tile>=12?extra:tile>=6?large:material);m.castShadow=true;m.receiveShadow=true;m.name='liveFace';
     return m;
   }

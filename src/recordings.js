@@ -1,4 +1,4 @@
-// Keep performances on the device. No network writes and no synthesized fallback.
+// Keep performances on the device. Recordings are never uploaded.
 const RECORDINGS=(()=>{
   let db;
   function connect(){

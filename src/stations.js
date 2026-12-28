@@ -205,7 +205,8 @@ function updateEvents(prev,dt){ const lg=L(), kmh=v*3.6, now=performance.now();
   if(EV.kind==='JOKO'){ const warning=Math.max(lg.startS+8,JK.a-300); if(prev<warning&&pos>=warning) once('j1',()=>{ playClip('c_jk_yokoku',0.8); pop('徐行予告  45','#f2c21a'); });
     if(prev<JK.a&&pos>=JK.a) once('j2',()=>{ playClip('c_jk',0.8); EV.jmax=0; }); if(pos>JK.a&&pos<JK.b) EV.jmax=Math.max(EV.jmax||0,kmh);
     if(prev<JK.b&&pos>=JK.b) once('j3',()=>{ playClip('c_jk_kaijo',0.8); if((EV.jmax||0)<=46) EV.res.push(['徐行 遵守',100,2]); });
-    if(hornT>0&&pos>JK.a-420&&pos<JK.a) once('jh',()=>{ setTimeout(()=>playClip('c_keiteki',0.8),600); EV.res.push(['警笛 合図',50,1]); });
+    if(hornT>0&&pos>JK.a-420&&pos<JK.a) once('jh',()=>{ const atLeg=leg;
+        setTimeout(()=>{if(leg===atLeg&&state==='run'&&EV.kind==='JOKO'&&pos<JK.a&&!SHIFT.paused)playClip('c_keiteki',.8);},600); EV.res.push(['警笛 合図',50,1]); });
     JK.tick(now,dt); }
   if(EV.kind==='OBST'){ const blocked=OB.car.visible&&EV.st!=='clear', flash=blocked&&pos>OB.sp-900;
     OB.lm.forEach((q,k)=>{ const on=flash&&Math.floor(now/140)%5===k; q.m.material.color.copy(on?C(0xff2a14):C(0x331111)); q.g.material.opacity=on?1:0; });

@@ -35,7 +35,9 @@ function frame(now){ requestAnimationFrame(frame);
   accF+=( (state==='run'?accel(v):0) - accF)*Math.min(1,dt*2.5);
   P(pos,-0.42+sway,3.05+bump*0.02*Math.min(1,v/10)+shake,camPos); P(pos+45,-0.42,2.15-accF*0.32,look);
   camera.position.copy(camPos); camera.lookAt(look); if(window.DBG_CAM){ camera.position.copy(DBG_CAM.p); camera.lookAt(DBG_CAM.t); } else camera.rotateZ((slope(pos+30)-slope(pos-10))*v*0.022+sway*0.25);
-  if(state==='stopped'&&camMode==='platform'&&!window.DBG_CAM&&!ebCine){ cineT+=dt; const lgc=L();
+  if(state==='stopped'&&camMode==='platform'&&!window.DBG_CAM&&!ebCine){
+    if(cineT<1.65&&cineT+dt>=1.65)playClip('plat',.75);
+    cineT+=dt; const lgc=L();
     if(cineT<REPLAY){
       const u=clamp(cineT/(REPLAY-1.2),0,1); replayS=histPos(rStart+(tStop-rStart)*u)+(lgc.stopS-pos)*smooth(u); const hs=replayS;
       const fov=cineT<3.25?(LY.port?62:40):34;

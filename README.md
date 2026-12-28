@@ -1,8 +1,18 @@
-# ZOO LINE V5.1 ｜ 環海線動物列車
+# ZOO LINE V5.2 ｜ 環海線動物列車
 
-[開始駕駛](https://hecter27.github.io/zoo-line/?v=5.1)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=5.1)　[省電模式](https://hecter27.github.io/zoo-line/?q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?stats=1)
+[開始駕駛](https://hecter27.github.io/zoo-line/?v=5.2)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=5.2)　[省電模式](https://hecter27.github.io/zoo-line/?q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?stats=1)
 
-環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V5.1。可切換繁體中文和日文介面。
+環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V5.2。可切換繁體中文和日文介面。
+
+## V5.2　字幕與口令
+
+[繁中版](https://hecter27.github.io/zoo-line/?v=5.2&lang=zh-Hant)　[日本語版](https://hecter27.github.io/zoo-line/?v=5.2&lang=ja)　[實際遊戲畫面](https://hecter27.github.io/zoo-line/gallery/?v=5.2#v52)　[日語錄音室](https://hecter27.github.io/zoo-line/studio.html?v=5.2)
+
+- 在主選單選擇「日本語」或「繁中」，遊戲只顯示所選語言的字幕。劇情、回憶相簿、發車口令、車內廣播和結尾留言都會切換。瀏覽器會記住按鈕選擇，帶有 `lang` 的連結優先指定本次語言。
+- 序章和相簿可以暫停、回看上一句或前往下一句。直式畫面調整了照片與對白的位置。乘客上下車及發車時的時間不受翻頁影響。
+- 兩版共用 48 段日語合成音。沿用原作的 Open JTalk 與 VOICEVOX 玄野武宏音檔，剪去重複報站，調整發音節奏、齒音和音量。車掌的嘴部隨口令音量變化。聲音依行車階段分批載入，主選單不預載整套語音。
+- 主選單、乘務室與暫停選單可關閉內建合成音。自行錄製或匯入的日語錄音會優先使用。此版未收錄真人配音，缺少錄音的劇情僅顯示字幕。錄音室保留日文與繁中台本，方便核對。
+- 一般限速口令為 85 km/h，施工慢行為 45 km/h。舊錄音包內的兩句舊版一般限速口令會在匯入時略過，以免誤報。其餘台詞仍可匯入。
 
 ## V5.1　月台與送別
 

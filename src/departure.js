@@ -34,6 +34,7 @@ const OPEN=(()=>{
       P(s,-3.04,PLAT_Y,guard.position);guard.rotation.y=rotY(s)+pi+.67*(1-leave);
       LP.pose(guard,'stand',0);
       const q=guard.userData.lp;
+      q.eyes.morphTargetInfluences[4]=VOICES.mouth();
       q.head.rotation.x=.18*nod+.023*Math.sin(u*3.1)-.095*gesture;
       q.head.rotation.y=.19*gesture-.18*(1-leave)+.055*Math.sin(u*2);
       sleeve.rotation.set(-.06-gesture*.83,.12,-.065-gesture*.52,'YXZ');
@@ -59,6 +60,8 @@ const OPEN=(()=>{
     guard.rotation.y=rotY(z)+pi-.37*reading-.39*latch-turn*pi*.5;
     LP.pose(guard,walking?'walk':'stand',t*1.21%1);
     const q=guard.userData.lp,arm=q.legs[2].g;
+    q.eyes.morphTargetInfluences[4]=VOICES.mouth();
+    q.eyes.morphTargetInfluences[1]=clamp(q.eyes.morphTargetInfluences[1]*.32+.62*reading-.74*first-.43*latch+.74*scan,-1,1);
     q.head.rotation.x=.51*reading+.17*latch+.092*point*Math.sin(t*5.46)+.022*Math.sin(t*2.1);
     q.head.rotation.y=.51*reading-.23*first-.35*latch+.37*scan-.24*turn;
     if(t>5.46&&k<0)q.head.rotation.y=.36*Math.sin(t*1.8)-.21;
@@ -88,19 +91,15 @@ const OPEN=(()=>{
   }
   function caption(g){
     const rows=[
-      ['最後尾巡視','最後部確認','車掌　1742M'],
-      ['確認發車時刻','発車時刻確認','時刻、よし！'],
-      ['確認月台安全','ホーム安全確認','ホーム、よし！'],
-      ['關門預告與乘降確認','乗降確認・閉扉','ドアが閉まります'],
-      ['確認車門關妥','戸閉確認','戸閉め、よし！'],
-      ['確認列車側面','車側安全確認','側面、よし！'],
-      ['返回乘務室','乗務員室へ','車掌　1742M']
+      ['巡視列車尾端','最後部確認'],['確認發車時刻','発車時刻確認'],
+      ['確認月台安全','ホーム安全確認'],['確認乘降與關門','乗降確認・閉扉'],
+      ['確認車門關妥','戸閉確認'],['確認列車側面','車側安全確認'],['返回乘務室','乗務員室へ']
     ];
-    const [cn,jp,call]=rows[step],x=LY.left+11,y=H-LY.bottom-60;
+    const [cn,jp]=rows[step],x=LY.left+11,y=H-LY.bottom-60;
     g.save();const grad=g.createLinearGradient(0,y-28,0,H);grad.addColorStop(0,'#05121400');grad.addColorStop(1,'#040d12fa');
     g.fillStyle=grad;g.fillRect(0,y-28,W,H-y+28);g.fillStyle='#57cead';g.fillRect(x,y+6,3,40);
-    ink(g,STATIONS[leg].name+'   /   '+txt(cn,jp),x+12,y+14,13,'#c9ebe2','left');
-    ink(g,call,x+12,y+37,18,'#fff','left');
+    ink(g,STATIONS[leg].name+'   /   1742M',x+12,y+14,13,'#c9ebe2','left');
+    ink(g,txt(cn,jp),x+12,y+37,17,'#fff','left',650,LY.right-x-120);
     g.restore();
   }
   return {start,end,update,caption,get on(){return on;},get t(){return t;},rear};

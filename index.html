@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="assets/shore-crew.webp">
-<title>ZOO LINE V5.1 — どうぶつ電車</title>
+<title>ZOO LINE V5.2 — どうぶつ電車</title>
 <style>
   html,body{margin:0;height:100%;background:#000;overflow:hidden;
     -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;}
@@ -70,11 +70,11 @@
 <link rel="preload" as="image" href="assets/detail/railcar.webp?v=4.4">
 <link rel="preload" as="image" crossorigin="anonymous" href="assets/detail/portraits.webp?v=4.4">
 <link rel="preload" as="image" crossorigin="anonymous" href="assets/detail/coats.webp?v=4.4">
-<link rel="stylesheet" href="src/story.css?v=5.1">
+<link rel="stylesheet" href="src/story.css?v=5.2">
 </head>
 <body>
 <div id="load3">
-  <b>環海線</b><strong>ZOO LINE <em>V5.1</em></strong>
+  <b>環海線</b><strong>ZOO LINE <em>V5.2</em></strong>
   <div class="journey">
     <div class="ends"><span>青嵐</span><span>燈野</span></div>
     <div class="line3" role="progressbar" aria-label="載入遊戲" aria-valuenow="0"><i></i></div>
@@ -90,9 +90,9 @@
 <section id="memory50" hidden>
   <img id="still50" alt="" hidden>
   <div id="mark50"></div><div id="note50"></div>
-  <div id="sub50" aria-live="polite" hidden><div><b id="tag50"></b><span id="ja50" lang="ja"></span><span id="tw50" lang="zh-Hant"></span></div></div>
+  <div id="sub50" aria-live="polite" aria-atomic="true" hidden><div><b id="tag50"></b><span id="line52"></span></div></div>
 </section>
-<div id="page50" hidden><nav><button id="hold50"></button><button id="exit50"></button></nav><div id="progress50"></div></div>
+<div id="page50" hidden><nav><button id="hold50"></button><button id="exit50"></button></nav><div id="reader52"><button type="button" id="back52">‹</button><span id="count52"></span><button type="button" id="next52">›</button></div><div id="progress50"></div></div>
 <canvas id="gl"></canvas>
 <canvas id="hud"></canvas>
 <button type="button" id="skipScene" hidden></button>
@@ -101,7 +101,7 @@
 <div id="break3" hidden></div>
 <div id="intro" class="loading">
   <div class="cover"></div>
-  <div class="brand"><div class="tag"><b>環海線</b> KANKAI LINE <em>V5.1</em></div><h1>ZOO LINE</h1><div class="sub">どうぶつ電車</div><div class="service">E233 系　各駅停車　 ／　10 駅　16.4 km</div><div class="map"><div class="rail"></div><div class="st" style="left:0.00%"></div><div class="nm" style="left:0.00%">青嵐</div><div class="st" style="left:11.11%"></div><div class="nm" style="left:11.11%">汐見</div><div class="st" style="left:22.22%"></div><div class="nm" style="left:22.22%">霧港</div><div class="st" style="left:33.33%"></div><div class="nm" style="left:33.33%">星川</div><div class="st" style="left:44.44%"></div><div class="nm" style="left:44.44%">白浜</div><div class="st" style="left:55.56%"></div><div class="nm" style="left:55.56%">稲穂</div><div class="st" style="left:66.67%"></div><div class="nm" style="left:66.67%">杜坂</div><div class="st" style="left:77.78%"></div><div class="nm" style="left:77.78%">湯ノ花</div><div class="st" style="left:88.89%"></div><div class="nm" style="left:88.89%">月見台</div><div class="st" style="left:100.00%"></div><div class="nm" style="left:100.00%">燈野</div></div></div>
+  <div class="brand"><div class="tag"><b>環海線</b> KANKAI LINE <em>V5.2</em></div><h1>ZOO LINE</h1><div class="sub">どうぶつ電車</div><div class="service">E233 系　各駅停車　 ／　10 駅　16.4 km</div><div class="map"><div class="rail"></div><div class="st" style="left:0.00%"></div><div class="nm" style="left:0.00%">青嵐</div><div class="st" style="left:11.11%"></div><div class="nm" style="left:11.11%">汐見</div><div class="st" style="left:22.22%"></div><div class="nm" style="left:22.22%">霧港</div><div class="st" style="left:33.33%"></div><div class="nm" style="left:33.33%">星川</div><div class="st" style="left:44.44%"></div><div class="nm" style="left:44.44%">白浜</div><div class="st" style="left:55.56%"></div><div class="nm" style="left:55.56%">稲穂</div><div class="st" style="left:66.67%"></div><div class="nm" style="left:66.67%">杜坂</div><div class="st" style="left:77.78%"></div><div class="nm" style="left:77.78%">湯ノ花</div><div class="st" style="left:88.89%"></div><div class="nm" style="left:88.89%">月見台</div><div class="st" style="left:100.00%"></div><div class="nm" style="left:100.00%">燈野</div></div></div>
   <div class="settings"><div class="prepare">運転準備</div><div class="btn go" role="button" tabindex="0" aria-label="運転開始">準備中… <span>青嵐 → 燈野</span></div>
   <button type="button" class="btn" id="free50">自由運転</button>
   <div class="opts">
@@ -109,8 +109,8 @@
     <div class="opt"><span class="k">天候</span><span class="row" data-k="wx"><span class="b on" data-v="clear">晴れ</span><span class="b" data-v="rain">雨</span></span></div>
     <div class="opt"><span class="k">振動</span><span class="row" data-k="vib"><span class="b on" data-v="on">オン</span><span class="b" data-v="off">オフ</span></span></div>
     <div class="opt"><span class="k">混雑</span><span class="row" data-k="rush"><span class="b on" data-v="off">通常</span><span class="b" data-v="on">通勤ラッシュ</span></span></div><div class="opt"><span class="k">音量</span><span class="row" data-k="volume"><span class="b" data-v="0">切</span><span class="b" data-v="0.45">小</span><span class="b on" data-v="1">標準</span></span></div></div>
-  <div class="tools3"><button type="button" id="book50"></button><button id="howBtn" type="button">遊び方</button><button id="wander41" type="button">沿線散策</button><button id="studio">乗務室</button><a href="studio.html?v=5.1" id="record50">音声収録</a><button id="resume3" hidden></button><button id="locale">繁中</button></div>
-  <div class="warn"><span id="audioInfo50"></span><br>動物モデル一部 PixelMannen (CC BY 4.0)</div>
+  <div class="tools3"><button type="button" id="book50"></button><button id="howBtn" type="button">遊び方</button><button id="wander41" type="button">沿線散策</button><button id="studio">乗務室</button><a href="studio.html?v=5.2" id="record50">音声収録</a><button id="resume3" hidden></button><div id="locale" role="group"><button type="button" data-lang="ja" lang="ja">日本語</button><button type="button" data-lang="zh-Hant" lang="zh-Hant">繁中</button></div></div>
+  <div class="warn"><span id="audioInfo50"></span><button id="built52" type="button"></button><br><span id="credits52">動物モデル一部 PixelMannen (CC BY 4.0)</span></div>
 </div>
 </div><div id="how">
   <div class="pg on"><div class="ph"><div class="n">01</div><div class="t"><b>運転のしかた</b><small>ワンハンドルマスコンで速度を操作</small></div><div class="pn">01 / 03</div></div>
@@ -139,20 +139,20 @@
 <script defer src="src/motorcars.js?v=4.4"></script>
 <script defer src="src/patina.js?v=4.4"></script>
 <script defer src="src/twowheel.js?v=4.4"></script>
-<script defer src="src/grove.js?v=5.1"></script>
-<script defer src="src/city.js?v=5.1"></script>
-<script defer src="src/rolling-stock.js?v=5.1"></script>
-<script defer src="src/emu.js?v=5.1"></script>
-<script defer src="src/stations.js?v=5.1"></script>
-<script defer src="src/exchange.js?v=5.1"></script>
-<script defer src="src/driving.js?v=5.1"></script>
-<script defer src="src/audio.js?v=4.4"></script>
-<script defer src="src/instruments.js?v=5.1"></script>
-<script defer src="src/weather.js?v=5.1"></script>
-<script defer src="src/wildlife.js?v=5.1"></script>
-<script defer src="src/commuters.js?v=5.1"></script>
-<script defer src="src/crew.js?v=5.1"></script>
-<script defer src="src/platform-cast.js?v=5.1"></script>
+<script defer src="src/grove.js?v=5.2"></script>
+<script defer src="src/city.js?v=5.2"></script>
+<script defer src="src/rolling-stock.js?v=5.2"></script>
+<script defer src="src/emu.js?v=5.2"></script>
+<script defer src="src/stations.js?v=5.2"></script>
+<script defer src="src/exchange.js?v=5.2"></script>
+<script defer src="src/driving.js?v=5.2"></script>
+<script defer src="src/audio.js?v=5.2"></script>
+<script defer src="src/instruments.js?v=5.2"></script>
+<script defer src="src/weather.js?v=5.2"></script>
+<script defer src="src/wildlife.js?v=5.2"></script>
+<script defer src="src/commuters.js?v=5.2"></script>
+<script defer src="src/crew.js?v=5.2"></script>
+<script defer src="src/platform-cast.js?v=5.2"></script>
 <script defer src="src/animals.js?v=4.7"></script>
 <script defer src="src/maintenance.js?v=4.7"></script>
 <script defer src="src/atmosphere.js?v=4.4"></script>
@@ -160,37 +160,37 @@
 <script defer src="src/surf.js?v=4.4"></script>
 <script defer src="src/landscape.js?v=4.4"></script>
 <script defer src="src/oldtown.js?v=4.4"></script>
-<script defer src="src/departure.js?v=5.1"></script>
-<script defer src="src/controls.js?v=5.1"></script>
-<script defer src="src/mix.js?v=5.1"></script>
-<script defer src="src/desk.js?v=5.1"></script>
+<script defer src="src/departure.js?v=5.2"></script>
+<script defer src="src/controls.js?v=5.2"></script>
+<script defer src="src/mix.js?v=5.2"></script>
+<script defer src="src/desk.js?v=5.2"></script>
 <script defer src="src/machinami.js?v=4.4"></script>
-<script defer src="src/district.js?v=5.1"></script>
+<script defer src="src/district.js?v=5.2"></script>
 <script defer src="src/shop-windows.js?v=4.4"></script>
 <script defer src="src/addresses.js?v=4.4"></script>
 <script defer src="src/streets.js?v=4.4"></script>
 <script defer src="src/ports.js?v=4.4"></script>
 <script defer src="src/rain.js?v=4.6"></script>
-<script defer src="src/permanent-way.js?v=5.1"></script>
+<script defer src="src/permanent-way.js?v=5.2"></script>
 <script defer src="src/bridges.js?v=4.6"></script>
 <script defer src="src/concourse.js?v=4.4"></script>
 <script defer src="src/platform-life.js?v=4.4"></script>
 <script defer src="src/vista.js?v=4.4"></script>
 <script defer src="src/wayside.js?v=4.4"></script>
-<script defer src="src/lineside.js?v=5.1"></script>
-<script defer src="src/world.js?v=5.1"></script>
-<script defer src="src/cab.js?v=5.1"></script>
-<script defer src="src/service.js?v=5.1"></script>
-<script defer src="src/emergency.js?v=5.1"></script>
+<script defer src="src/lineside.js?v=5.2"></script>
+<script defer src="src/world.js?v=5.2"></script>
+<script defer src="src/cab.js?v=5.2"></script>
+<script defer src="src/service.js?v=5.2"></script>
+<script defer src="src/emergency.js?v=5.2"></script>
 <script defer src="src/inspection.js?v=4.7"></script>
 <script defer src="src/walk.js?v=4.6"></script>
-<script defer src="src/cinema.js?v=5.1"></script>
-<script defer src="src/script50.js?v=5.1"></script>
-<script defer src="src/recordings.js?v=5.1"></script>
-<script defer src="src/voices.js?v=5.1"></script>
-<script defer src="src/story.js?v=5.1"></script>
-<script defer src="src/farewell.js?v=5.1"></script>
-<script defer src="src/main.js?v=5.1"></script>
+<script defer src="src/cinema.js?v=5.2"></script>
+<script defer src="src/script50.js?v=5.2"></script>
+<script defer src="src/recordings.js?v=5.2"></script>
+<script defer src="src/voices.js?v=5.2"></script>
+<script defer src="src/story.js?v=5.2"></script>
+<script defer src="src/farewell.js?v=5.2"></script>
+<script defer src="src/main.js?v=5.2"></script>
 <script>
 // Deferred scripts execute in document order. Track completed modules,
 // including cached ones, without downloading a second manifest.
@@ -198,6 +198,16 @@
   const panel=document.getElementById('load3'),bar=panel.querySelector('.line3');
   const msg=panel.querySelector('.loadStatus span'),count=panel.querySelector('output');
   const retry=panel.querySelector('button');
+  const hint=new URLSearchParams(location.search).get('lang');
+  let chinese=!navigator.language.startsWith('ja');
+  try{
+    const pref=JSON.parse(localStorage.getItem('zl_language'));
+    if(typeof pref==='boolean')chinese=pref;
+  }catch{}
+  if(hint==='zh-Hant'||hint==='ja')chinese=hint==='zh-Hant';
+  document.documentElement.lang=chinese?'zh-Hant':'ja';
+  bar.setAttribute('aria-label',chinese?'載入遊戲':'読み込み中');
+  retry.textContent=chinese?'重新載入':'再読み込み';
   const labels={models:'車両の準備　／　準備車輛',route:'沿線の準備　／　建立沿線',
     city:'駅の準備　／　建立車站',wildlife:'乗客の準備　／　準備乘客',
     atmosphere:'景色の準備　／　建立風景',desk:'運転台の準備　／　準備駕駛艙',
@@ -208,7 +218,7 @@
     const done=scripts.indexOf(e.target)+1;
     const next=scripts[done]?.src.split('/').pop().split('.')[0];
     const percent=Math.round(100*done/scripts.length);
-    if(labels[next])msg.textContent=labels[next];
+    if(labels[next])msg.textContent=labels[next].split('　／　')[+chinese];
     count.textContent=percent+'%';
     bar.setAttribute('aria-valuenow',percent);
     bar.style.setProperty('--done',percent+'%');
@@ -219,7 +229,7 @@
   }
   function failed(e){
     if(!retry.hidden||!(scripts.includes(e.target)||e.target===window&&scripts.some(s=>s.src===e.filename)))return;
-    msg.textContent='載入中斷　／　読み込みエラー';
+    msg.textContent=chinese?'載入中斷':'読み込みエラー';
     count.textContent='';
     retry.hidden=false;
     retry.onclick=()=>location.reload();

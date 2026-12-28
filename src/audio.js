@@ -177,7 +177,7 @@ function farHorn(){ if(!ac) return; try{ const T=ac.currentTime;
 let callVoice=null;
 // recorded Japanese announcements and the driver's calls, decoded once the audio is unlocked
 const CLIPBUF={}; let clipBusy=0;
-const CALLS={'出發，進行！':'c_shuppatsu','閉塞，進行！':'c_heisoku','平交道，好！':'c_fumikiri','限速四十五！':'c_seigen','限速解除！':'c_kaijo','進站，進行！':'c_jonai','停車，好！':'c_teisha','ATS作動！':'c_ats','限速四十五，預告！':'c_yokoku'};
+const CALLS={'出發，進行！':'c_shuppatsu','閉塞，進行！':'c_heisoku','平交道，好！':'c_fumikiri','限速八十五！':'c_seigen85','限速解除！':'c_kaijo','進站，進行！':'c_jonai','停車，好！':'c_teisha','ATS作動！':'c_ats','限速八十五，預告！':'c_yokoku85'};
 function callOut(txt){ const k=CALLS[txt]; if(k) playClip(k,0.8); }
 function turnoutSeq(){ if(!ac||v<0.3) return; const T=ac.currentTime;
   AXLES.forEach(ax=>{ for(const [off,vol] of [[0,1],[8.5,1.25],[13.5,0.8]]){ const d=(ax.d+off)/v; if(d>6||(Q_LOW&&ax.c>2)) continue;
