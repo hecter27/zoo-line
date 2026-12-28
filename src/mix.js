@@ -1,11 +1,11 @@
-// Keep the warm audio set small. Decompress announcements for the current and next leg only.
-let volume=1,lastSound=-1,voiceData,voiceLeg=-1,duckUntil=0;
+// Alarms and horns are kept separate from the optional recorded performances.
+let volume=1,lastSound=-1,signalData,duckUntil=0;
 const levels=Object.assign({voice:1,train:1,ambient:1},lsGet('zl_levels',{}));
 const beds={}, decoding=new Map();
 const vehicleBeds=new Set(['roll','blower','motor','brake','span']);
 const loops=['platform','roll','rain','coast','blower','motor','brake','span','city'];
 const checks=['clock','platformcheck','doorscheck','sidecheck'];
-const effects=new Set([...loops,...checks,'relay','doors','passby','release','switch','dooropen']);
+const effects=new Set([...loops,'relay','doors','passby','release','switch','dooropen']);
 const audioFile=async key=>{
   if(CLIPBUF[key])return CLIPBUF[key];
   if(decoding.has(key))return decoding.get(key);
@@ -14,7 +14,7 @@ const audioFile=async key=>{
     if(effects.has(key)){
       data=await (await fetch('audio/'+key+'.mp3')).arrayBuffer();
     }else{
-      const j=await voiceData;
+      const j=await signalData;
       if(!j[key])return;
       const raw=atob(j[key]), buf=new Uint8Array(raw.length);
       for(let i=0;i<raw.length;i++)buf[i]=raw.charCodeAt(i);
@@ -26,12 +26,12 @@ const audioFile=async key=>{
   return task;
 };
 function loadClips(){
-  if(voiceData)return;
-  voiceData=fetch('audio/voice.json').then(r=>r.json()).catch(()=>({}));
+  if(signalData)return;
+  signalData=fetch('audio/signals.json').then(r=>r.json()).catch(()=>({}));
   // Keep prefetch and decoding from peaking together on the first tap.
   // Requested sounds may still start immediately via audioFile's shared job.
-  const warm=[...checks,'relay','doors','door','platform','c_shuppatsu',
-    ...loops.slice(1),'release','switch','passby','dooropen','hornE','hornA','al_atsp','al_atss','al_eb','c_ats'];
+  const warm=['relay','doors','platform',
+    ...loops.slice(1),'release','switch','passby','dooropen','hornE','hornA','al_atsp','al_atss','al_eb'];
   async function worker(){
     while(warm.length){
       const key=warm.shift(),buf=await audioFile(key);
@@ -44,32 +44,24 @@ function loadClips(){
     }
   }
   for(let i=0;i<(Q_LOW?2:5);i++)worker();
-  voiceData.then(async j=>{
-    for(const key of Object.keys(j)){
-      if(!/^(dep|arr|app)\d/.test(key)&&!warm.includes(key)){
-        await audioFile(key);
-        await new Promise(r=>setTimeout(r,35));
-      }
-    }
-  });
 }
 function playClip(key,vol=.9,queue=false){
+  if(REEL.lines[key]){
+    if(checks.includes(key)||key==='door')STORY.check(key);
+    else if(!(STORY.active&&(/^arr/.test(key)||key==='thanks')))STORY.announce(key,vol);
+    return 0;
+  }
   if(!ac||!volume)return 0;
-  if(!voiceData)loadClips();
+  if(!signalData)loadClips();
   const buf=CLIPBUF[key], startLeg=leg;
   if(!buf){
     audioFile(key).then(b=>{if(b&&startLeg===leg&&(!checks.includes(key)||state==='boarding'))playClip(key,vol,queue);});
     return 0;
   }
   const now=ac.currentTime, T=queue?Math.max(now,clipBusy):now;
-  const announcement=checks.includes(key)||/^(dep|arr|app|door$|thanks|plat$|c_)/.test(key);
-  const src=ac.createBufferSource(), gain=gn(vol*(announcement?levels.voice:1));
+  const src=ac.createBufferSource(),gain=gn(vol);
   src.buffer=buf;
-  if(/^(dep|arr|app|door$|thanks)/.test(key)){
-    wire(src,filt('highpass',230,.6),filt('lowpass',5800,.7),gain,master);
-    gain.connect(revSend);
-    duckUntil=Math.max(duckUntil,T+buf.duration);
-  }else if(/^horn[AE]$/.test(key)){
+  if(/^horn[AE]$/.test(key)){
     wire(src,filt('lowpass',inTunnel()?3700:6400,.65),gain,master);
     gain.connect(revSend);
   }else if(key==='relay'||key==='doors'||key==='dooropen'){
@@ -88,15 +80,6 @@ function mixScene(){
   if((state==='over'||state==='done')&&beds.roll){
     for(const o of Object.values(beds))o.level.gain.setTargetAtTime(0,T,.28);
     return;
-  }
-  if(voiceData&&voiceLeg!==leg){
-    voiceLeg=leg;
-    for(const prefix of ['dep','arr','app']){
-      for(let k=0;k<LEGS.length;k++){
-        if(k===leg||k===leg+1)audioFile(prefix+k);
-        else delete CLIPBUF[prefix+k];
-      }
-    }
   }
   const closed=inTunnel(),speed=clamp(v/25,0,1),zone=THEME.zoneAt(pos)?.kind;
   const platform=stationNear(),outside=camMode==='platform',open=outside||doorOpen;
@@ -133,7 +116,7 @@ function mixScene(){
 document.addEventListener('visibilitychange',()=>{
   last=0;acc=0;
   if(document.hidden){up(); if(ac)ac.suspend().catch(()=>{});}
-  else if(ac&&volume&&!SHIFT.paused)ac.resume().catch(()=>{});
+  else if(ac&&volume&&!SHIFT.paused&&!STORY.paused)ac.resume().catch(()=>{});
 });
 // Motion-linked one-shots. Track and ventilation beds do not change pitch
 // on the same curve as the passing train or the valve.

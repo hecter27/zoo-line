@@ -343,7 +343,7 @@ function drawDesk(g){
     enamel(g,(W-bw)/2,by,bw,31,6,hot?'#7e2119f5':'#19242bf2',hot?'#ffa187':'#ffcb72');
     ink(g,text,W/2,by+16,13,hot?'#fff':'#ffda8c');
   }
-  if(annT>0){
+  if(!STORY.drawPA(g,y+(short?106:39))&&annT>0){
     const by=y+(short?106:39);
     enamel(g,W/2-110,by,220,22,5,'#06151dd6');
     ink(g,annTxt,W/2,by+11,12);

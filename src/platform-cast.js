@@ -95,7 +95,7 @@ const PLATFORM_CAST=(()=>{
         allocate(crowdsAt[k0]||empty,c);
       }
       let used=0;
-      const hz=OPEN.on?-OPEN.rear():FIN.on?-pos+5:null;
+      const hz=OPEN.on?-OPEN.rear():FIN.on?(STORY.active?-OPEN.rear():-pos+5):null;
       for(const p of crowdsAt[k0]||empty){
         const a=p.__zoo;
         if(!selectable(p)||(hz!==null&&p.x<-.5&&Math.abs(p.z-hz)<(OPEN.on?1.2:11))){

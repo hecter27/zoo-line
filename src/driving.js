@@ -28,11 +28,11 @@ function repeatApproach(){
   pop(txt('重新進站　剩 100 m','入線やり直し　残り 100 m'),'#ffda85');
   document.getElementById('berthRetry').hidden=true;
 }
-function startLeg(){ document.getElementById('berthRetry').hidden=true; SHIFT.checkpoint(); lastA=0; comfA=0; slipT=0; comfort=100; comfMin=100; setupEvents(); CTRL.cruise=false; CTRL.ackT=0; jerkCD=0; par.done=false; par.active=false; ebShown=false; ebCine=null; t=0; hist=[]; doorsGo=false; pendingK=null; replayS=null; limitHit=0; result=null; state='boarding'; atsTrip=false; atsTrips=0; ebUsed=false; jerks=0; lastN=0; camMode='cab'; boardT=0; bseq={}; approachSaid=false; atsWarned=false; notch=Math.min(notch,0);
+function startLeg(){ STORY.prepare(); document.getElementById('berthRetry').hidden=true; SHIFT.checkpoint(); lastA=0; comfA=0; slipT=0; comfort=100; comfMin=100; setupEvents(); CTRL.cruise=false; CTRL.ackT=0; jerkCD=0; par.done=false; par.active=false; ebShown=false; ebCine=null; t=0; hist=[]; doorsGo=false; pendingK=null; replayS=null; limitHit=0; result=null; state='boarding'; atsTrip=false; atsTrips=0; ebUsed=false; jerks=0; lastN=0; camMode='cab'; boardT=0; bseq={}; approachSaid=false; atsWarned=false; notch=Math.min(notch,0);
   SALOON.prepare();
   doorOpen=true; EXCHANGE.start(); hornedFar=false; oncoming.active=false; oncoming.passed=false; oncoming.cars.forEach(m=>m.visible=false);
   annTxt='発車準備  '+L().from.name+' → '+L().to.name; annT=3.5; }
-function boarding(dt){ boardT+=dt; const i=leg;
+function boarding(dt){ if(OPEN.on&&OPEN.t<0)return; boardT+=dt; const i=leg;
   if(!bseq.mel){ bseq.mel=melody(i); }
   if(EXCHANGE.occupied()&&boardT>bseq.mel+.28){boardT=bseq.mel+.28;return;}
   if(!bseq.chime && boardT>bseq.mel+0.3){ bseq.chime=true; doorChime(); playClip('door',0.9,true); annTxt='ドアが閉まります'; annT=2.4; }
@@ -53,12 +53,14 @@ function boarding(dt){ boardT+=dt; const i=leg;
     bseq.clear=true;callOut('出發，進行！');annTxt='出発　進行';annT=1.55;
   }
   if(bseq.clear&&held>7.8){state='run';t=0;
-    { const lk=leg; setTimeout(()=>{if(lk===leg&&state==='run')playClip('dep'+lk,0.9,true);},1400); }
+    bseq.nextStop=true;
     annTxt='次は  '+L().to.name; annT=3.6; } }
 function step(dt){
   SHIFT.incident(dt);
   if(brakeLocked()){notch=EV.collisionBrake||v>0?-9:-5;CTRL.cruise=false;}
-  t+=dt; const v0=v; v=Math.max(0,v+accel(v)*dt); updComfort(v0,dt); if(v===0&&notch>0&&!SHIFT.fault) v=0.01;
+  t+=dt;
+  if(bseq.nextStop&&t>=1.4){bseq.nextStop=false;playClip('dep'+leg,0.9,true);}
+  const v0=v; v=Math.max(0,v+accel(v)*dt); updComfort(v0,dt); if(v===0&&notch>0&&!SHIFT.fault) v=0.01;
   const prev=pos; pos+=v*dt; hist.push([t,pos]); if(hist.length>1400) hist.splice(0,200); updateEvents(prev,dt);
   if(Math.floor(pos/25)>Math.floor(prev/25)){ jointSeq(); bump=1; }
   if(onBridge(pos) && Math.floor(pos/12.5)>Math.floor(prev/12.5) && Math.floor(pos/25)===Math.floor(prev/25)) jointSeq();
@@ -132,7 +134,7 @@ function openDoors(){
   // Preserve the recorded stopping error, then berth at the reference
   // point for the platform sequence. Keep opening on the simulation clock.
   pos=lg.stopS;
-  stopClock=0;doorOpen=false;EXCHANGE.open(k);
+  stopClock=0;doorOpen=false;EXCHANGE.open(k);STORY.reach(k);
 }
 function doorTiming(dt){
   if(!doorsGo||state!=='stopped'||stopClock<0)return;

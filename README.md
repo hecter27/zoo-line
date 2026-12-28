@@ -1,12 +1,29 @@
-# ZOO LINE V4.7 ｜ 環海線動物列車
+# ZOO LINE V5.0 ｜ 環海線動物列車
 
-[開始駕駛](https://hecter27.github.io/zoo-line/?v=4.7)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=4.7)　[省電模式](https://hecter27.github.io/zoo-line/?q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?stats=1)
+[開始駕駛](https://hecter27.github.io/zoo-line/?v=5.0)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=5.0)　[省電模式](https://hecter27.github.io/zoo-line/?q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?stats=1)
 
-環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V4.7。主選單可切換繁體中文和日文，車內廣播保留日語。
+環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V5.0。可切換繁體中文和日文介面。
+
+## V5.0　環海線的記憶
+
+[回憶相簿](https://hecter27.github.io/zoo-line/?v=5.0&album=1)　[遊戲截圖](https://hecter27.github.io/zoo-line/gallery/?v=5.0#v50)　[日語錄音室](https://hecter27.github.io/zoo-line/studio.html?v=5.0)　[雙語錄音台本](voice-script.tsv)
+
+這是你第一次開到燈野，也是柴犬車掌退休前的最後一次值勤。
+
+- 「劇情模式」由八十年前的洪水說起。序章可以暫停或跳過，駕駛計時從發車開始。柴犬車掌會在最後一節車廂旁確認發車時刻、月台、車門及車側。
+- 途中八站的故事隨開門播放，乘降與劇情同時進行。跳過鏡頭仍會保留正在通過車門的乘客。到燈野後，別忘了回頭看。
+- 「回憶相簿」依抵達順序開放十章，使用插畫與遊戲劇照回顧旅程。「自由駕駛」保留發車確認和乘降動畫，略過主線故事。兩種模式共用一個續駛存檔，相簿進度另存。
+- 劇情、車掌口令及行車提示使用日文與繁體中文雙行字幕。V5.0 沒有內建真人配音，也不載入舊版合成語音。未錄製的台詞只顯示字幕，環境音、列車機械聲和警示音照常播放。
+
+### 日語錄音室
+
+可依台本逐句錄製或匯入有使用權的真人音檔。按「儲存這句」後回到遊戲，對應台詞就會使用本機錄音。錄音包可用於備份或轉移裝置，匯入前會逐句核對編號、格式和長度。錄音不會自動上傳。清除網站資料前請先備份。
+
+台詞、角色和每句秒數在 `src/script50.js`。修改後執行 `node tools/voice-script.js` 可重新產生 83 句台本。序章與沿途的 16 張插畫為本作生成，終章另收錄 4 張遊戲劇照。
 
 ## 駕駛
 
-- 點「開始駕駛」開新行程，等待車門關妥後再發車。右側控制桿向下拉至 P1～P5 加速，N 惰行，往上推至 B1～B8 煞車，EB 緊急煞車。
+- 點「劇情模式」或「自由駕駛」開新行程，等待車門關妥後再發車。右側控制桿向下拉至 P1～P5 加速，N 惰行，往上推至 B1～B8 煞車，EB 緊急煞車。
 - 在前窗左右拖曳，或點兩側箭頭看側窗與後照鏡。點一下側窗或「回正」可回到正面。手機橫放可同時看見速度與壓力雙錶。
 - 按 ☰ 暫停、調整音量、重試本站或回主選單。電腦可用 ↑ ↓ 或 W、S 控制檔位，← → 轉頭，空白鍵回正，H 鳴笛，P 暫停。
 - 注意限速與前方號誌。紅燈、平交道障礙須先停車，解除後再前進。剩餘 70 公尺時出現停車尺，進入最後 8 公尺後顯示公分。
@@ -18,13 +35,13 @@
 
 選擇「乘務室・練習」可查看駕照、五個任務、最近九次停車誤差，或進行精準停車、紅燈停車、平交道障礙與牽引故障練習。練習時遇到牽引故障，先停車並持續保持 B4 或更強煞車，按 ATS 確認後再發車。練習不登錄排行榜，也不覆蓋正式行程。
 
-正式行程會在站間保存進度。重新開啟首頁後點「續駛」可從已存的出發站重新駕駛，並保留累計分數、剩餘時間、天氣與時段。選「開始駕駛」會開始全新行程。進度、駕照及音量設定存放在同一裝置的瀏覽器，清除網站資料會一併移除。
+正式行程會在站間保存進度。重新開啟首頁後點「續駛」可從已存的出發站重新駕駛，並保留累計分數、剩餘時間、天氣與時段。選「劇情模式」或「自由駕駛」會開始全新行程。進度、駕照及音量設定存放在同一裝置的瀏覽器，清除網站資料會一併移除。
 
 全線完成可取得乘務證書。正式網站保留原有排行榜，按「登錄成績」才送出此次成績。無法連線時仍保留本機紀錄。
 
 ## V4.7　動物保線班與月台旅客
 
-[水獺](https://hecter27.github.io/zoo-line/?v=4.7&inspect=track-otter)　[浣熊](https://hecter27.github.io/zoo-line/?v=4.7&inspect=track-raccoon)　[熊貓](https://hecter27.github.io/zoo-line/?v=4.7&inspect=track-panda)　[棕熊](https://hecter27.github.io/zoo-line/?v=4.7&inspect=track-bear)　[進站實景](https://hecter27.github.io/zoo-line/gallery/?v=4.7#v47)
+[水獺](https://hecter27.github.io/zoo-line/?v=5.0&inspect=track-otter)　[浣熊](https://hecter27.github.io/zoo-line/?v=5.0&inspect=track-raccoon)　[熊貓](https://hecter27.github.io/zoo-line/?v=5.0&inspect=track-panda)　[棕熊](https://hecter27.github.io/zoo-line/?v=5.0&inspect=track-bear)　[進站實景](https://hecter27.github.io/zoo-line/gallery/?v=5.0#v47)
 
 - 汐見往霧港、白浜往稲穂兩個徐行區由四位動物保線員值勤。通過時留意 45 km/h 限速。在「沿線散策」的「近看模型」選「乘務」可以轉動和放大角色。
 - 候車時已決定每位旅客的造型，沿用到乘降鏡頭。手機可在相距約 238 公尺內顯示遠景，約 42 公尺內依距離及車門動線選出最多 26 個角色做即時關節動畫。能看清五官的距離仍取決於視角、天氣和螢幕大小。
@@ -32,7 +49,7 @@
 
 ## V4.6　雨天行駛與緊急煞車
 
-[青嵐通](https://hecter27.github.io/zoo-line/?v=4.7&inspect=rainroad)　[高架橋下](https://hecter27.github.io/zoo-line/?v=4.7&inspect=rainbridge)　[高架道路](https://hecter27.github.io/zoo-line/?v=4.7&inspect=raindeck)　[海上鐵橋](https://hecter27.github.io/zoo-line/?v=4.7&inspect=rainrail)　[本版遊戲畫面](https://hecter27.github.io/zoo-line/gallery/?v=4.7#v46)
+[青嵐通](https://hecter27.github.io/zoo-line/?v=5.0&inspect=rainroad)　[高架橋下](https://hecter27.github.io/zoo-line/?v=5.0&inspect=rainbridge)　[高架道路](https://hecter27.github.io/zoo-line/?v=5.0&inspect=raindeck)　[海上鐵橋](https://hecter27.github.io/zoo-line/?v=5.0&inspect=rainrail)　[本版遊戲畫面](https://hecter27.github.io/zoo-line/gallery/?v=5.0#v46)
 
 - 選「雨天」出發。水珠會留在前窗和側窗上，聚合後往下流。開關雨刷可比較掃過的區域和兩側積水。進入隧道後，原有水痕會慢慢滑落。
 - 路面、人行道與高架橋面加入濕地反光、撞擊水花和水紋。橋緣、排水管、鐵橋鋼梁和月台雨棚會滴水。高架道路的護欄與鋪面沿彎道接合。
@@ -42,7 +59,7 @@
 
 ## V4.5　出發號誌與終點站乘降
 
-[青嵐站出發號誌](https://hecter27.github.io/zoo-line/?v=4.7&inspect=signal)　[燈野站到站看板](https://hecter27.github.io/zoo-line/?v=4.7&inspect=terminal)　[本版遊戲畫面](https://hecter27.github.io/zoo-line/gallery/?v=4.7#v45)
+[青嵐站出發號誌](https://hecter27.github.io/zoo-line/?v=5.0&inspect=signal)　[燈野站到站看板](https://hecter27.github.io/zoo-line/?v=5.0&inspect=terminal)　[本版遊戲畫面](https://hecter27.github.io/zoo-line/gallery/?v=5.0#v45)
 
 - 燈野第一月台改為只下車。同一扇門的旅客依序通過，前一位離開通道後才輪到下一位。中途站維持先下後上，跳過畫面時仍保留門口的通行檢查。
 - 進站時，前方的出發號誌維持紅燈。發車前，車門和月台門都關妥、完成安全確認後才轉綠。車頭通過號誌後恢復紅燈。終點站不開放繼續行駛。
@@ -53,7 +70,7 @@
 
 ## V4.4　柴犬車掌與環海線制服
 
-[柴犬車掌](https://hecter27.github.io/zoo-line/?v=4.7&inspect=shiba)　[制帽與耳朵](https://hecter27.github.io/zoo-line/?v=4.7&inspect=cap)　[制服特寫](https://hecter27.github.io/zoo-line/?v=4.7&inspect=uniform)　[開場畫面](https://hecter27.github.io/zoo-line/gallery/?v=4.7#v44)
+[柴犬車掌](https://hecter27.github.io/zoo-line/?v=5.0&inspect=shiba)　[制帽與耳朵](https://hecter27.github.io/zoo-line/?v=5.0&inspect=cap)　[制服特寫](https://hecter27.github.io/zoo-line/?v=5.0&inspect=uniform)　[開場畫面](https://hecter27.github.io/zoo-line/gallery/?v=5.0#v44)
 
 - 在「沿線散策」選「近看模型」和「乘務」。左右拖曳可讓柴犬轉身，上下拖曳可移動視線。雙指縮放或點加減鍵看細節，點倍率回到原來的角度與大小。
 - 主選單讓出更多空間給電車、沿海小鎮和海岸線。柴犬換上深藍制服、斜紋領帶和環海線翼輪胸章。帽冠收窄，兩耳各自在帽側擺動。
@@ -62,7 +79,7 @@
 
 ## V4.3　街上車輛與乘降動畫
 
-[四門轎車](https://hecter27.github.io/zoo-line/?v=4.7&inspect=sedan)　[跨界休旅車](https://hecter27.github.io/zoo-line/?v=4.7&inspect=cross)　[街車與騎士](https://hecter27.github.io/zoo-line/?v=4.7&inspect=roadster)　[九站月台畫面](https://hecter27.github.io/zoo-line/gallery/?v=4.7#stops43)
+[四門轎車](https://hecter27.github.io/zoo-line/?v=5.0&inspect=sedan)　[跨界休旅車](https://hecter27.github.io/zoo-line/?v=5.0&inspect=cross)　[街車與騎士](https://hecter27.github.io/zoo-line/?v=5.0&inspect=roadster)　[九站月台畫面](https://hecter27.github.io/zoo-line/gallery/?v=5.0#stops43)
 
 - 開新行程及「再開一局」會播放柴犬車掌的出發確認。每站停妥後，先回放進站過程，再跟著不同的動物乘客上下車。從汐見到燈野，九站各有自己的拍攝位置、移動方向與乘客組合。
 - 只有右下角的按鈕能跳過動畫。按「跳過回放」會直接看到開門和乘降。按「跳過」才結束當段動畫，門口若仍有乘客，關門程序會等他們通過。
@@ -71,7 +88,7 @@
 
 ## V4.2　近看模型
 
-[楓樹](https://hecter27.github.io/zoo-line/?v=4.7&inspect=maple)　[杜坂花圃](https://hecter27.github.io/zoo-line/?v=4.7&inspect=azaleas)　[跨界休旅車](https://hecter27.github.io/zoo-line/?v=4.7&inspect=cross)　[街車](https://hecter27.github.io/zoo-line/?v=4.7&inspect=roadster)　[集電弓](https://hecter27.github.io/zoo-line/?v=4.7&inspect=roof)　[夜間對向車](https://hecter27.github.io/zoo-line/?v=4.7&inspect=local&light=night)
+[楓樹](https://hecter27.github.io/zoo-line/?v=5.0&inspect=maple)　[杜坂花圃](https://hecter27.github.io/zoo-line/?v=5.0&inspect=azaleas)　[跨界休旅車](https://hecter27.github.io/zoo-line/?v=5.0&inspect=cross)　[街車](https://hecter27.github.io/zoo-line/?v=5.0&inspect=roadster)　[集電弓](https://hecter27.github.io/zoo-line/?v=5.0&inspect=roof)　[夜間對向車](https://hecter27.github.io/zoo-line/?v=5.0&inspect=local&light=night)
 
 在主選單選「沿線散策」，再按上方的「近看模型」。底部有 6 個分類、28 個視角，點名稱可開啟清單，左右箭頭切換上一個或下一個。拖曳可轉頭，雙指或加減鍵可縮放，右上角切換白天、黃昏和夜晚。「回到車站」會回到原來的散策地點，「返回」則回主選單。近看時會固定展示車輛的位置，方便檢視細節，不會推進班次或覆蓋存檔。
 
@@ -82,7 +99,7 @@
 
 ## V4.1　沿線散策、站前商店與公車
 
-[霧港站前](https://hecter27.github.io/zoo-line/?v=4.7&tour=3)　[燈野灯台](https://hecter27.github.io/zoo-line/?v=4.7&tour=10&view=3)　[湯ノ花公車站](https://hecter27.github.io/zoo-line/?v=4.7&tour=8&view=4)　[本版遊戲截圖](https://hecter27.github.io/zoo-line/gallery/#v41)
+[霧港站前](https://hecter27.github.io/zoo-line/?v=5.0&tour=3)　[燈野灯台](https://hecter27.github.io/zoo-line/?v=5.0&tour=10&view=3)　[湯ノ花公車站](https://hecter27.github.io/zoo-line/?v=5.0&tour=8&view=4)　[本版遊戲截圖](https://hecter27.github.io/zoo-line/gallery/#v41)
 
 在主選單點「沿線散策」，再點下方站名選站。每站可切換站前商店、街口、共享車、沿線風景和公車站。拖曳可轉頭，雙指或滑鼠滾輪可縮放，點倍率回正，右上角可換白天、黃昏和夜晚。散策期間不計分，返回選單會還原原來的時段，保留既有的續駛存檔。
 
@@ -191,9 +208,9 @@
 
 ## 專案
 
-以 `python3 -m http.server 8000` 在此目錄啟動靜態網站，開啟 `http://localhost:8000/`。請保留 index.html 與 assets、audio、src、vendor 的相對位置。音訊需要透過 HTTP 或 HTTPS 載入。使用 PA 功能時才會請求麥克風權限。
+以 `python3 -m http.server 8000` 在此目錄啟動靜態網站，開啟 `http://localhost:8000/`。請保留 index.html、studio.html、voice-script.tsv 與 assets、audio、src、vendor 的相對位置。音訊需要透過 HTTP 或 HTTPS 載入。僅在使用 PA 或點選開始錄音時請求麥克風權限。錄音需要 HTTPS 或 localhost。
 
-V3.4 車掌的四句口令使用 Open JTalk 與 [tohoku-f01-neutral](https://github.com/icn-lab/htsvoice-tohoku-f01) 合成，調整語速、音高、前後留白和音量後轉為 MP3。語音模型 © 2015 Intelligent Communication Network (Ito-Nose) Laboratory, Tohoku University，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。駕駛發車口令沿用原遊戲錄音。車輛繼電器聲由 Sound 合成。
+舊版音檔保留供相容性與授權查考。V3.4 車掌的四句口令使用 Open JTalk 與 [tohoku-f01-neutral](https://github.com/icn-lab/htsvoice-tohoku-f01) 合成，調整語速、音高、前後留白和音量後轉為 MP3。語音模型 © 2015 Intelligent Communication Network (Ito-Nose) Laboratory, Tohoku University，依 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。駕駛發車口令沿用原遊戲錄音。車輛繼電器聲由 Sound 合成。
 
 沿用原作標示的 Open JTalk 女聲 tohoku-f01（CC BY 4.0）、VOICEVOX 玄野武宏及部分 PixelMannen 動物模型（CC BY 4.0）。本版調整模型比例、外觀、動作及聲音混合。新增列車與環境聲由 Sound 合成。Three.js r128 的授權見 [vendor/LICENSE](vendor/LICENSE)。
 

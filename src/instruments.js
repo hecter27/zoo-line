@@ -48,6 +48,7 @@ function setTOD(m){ TOD=m; paintSky(WX==='rain'&&m!=='night'?'rain':m);
 let TOD='day';
 function drawCab(){ if(FIN.on)return; const g=hx; g.textBaseline='alphabetic'; g.setTransform(DPR,0,0,DPR,0,0); g.clearRect(0,0,W,H); const lg=L();
   if(state==='intro') return;
+  if(STORY.subtitle)return;
   if(OPEN.on){OPEN.caption(g);return;}
   if(camMode==='platform'){CINEMA.caption(g);return;}
   drawDesk(g); drawStopGauge(g); drawPops(g); SHIFT.guidance(g);

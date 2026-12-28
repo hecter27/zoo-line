@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b2028">
+<title>日語錄音室 ｜ ZOO LINE V5.0</title>
+<link rel="stylesheet" href="src/studio.css?v=5.0">
+<script defer src="src/script50.js?v=5.0"></script>
+<script defer src="src/recordings.js?v=5.0"></script>
+<script defer src="src/studio.js?v=5.0"></script>
+</head>
+<body>
+<header><a href="./?v=5.0">←　回到遊戲</a><strong>ZOO LINE　<span>V5.0</span></strong></header>
+<main>
+<section class="heading"><div><small>KANKAI LINE　／　音声収録</small><h1>日語錄音室</h1></div><a download href="voice-script.tsv">下載雙語台本 ↓</a></section>
+<p>錄下自己的日語台詞，或匯入經授權的真人錄音。儲存後，遊戲會在對應的畫面播放。未錄製的台詞以字幕呈現。</p>
+<section class="panel">
+<div class="top"><select aria-label="選擇章節" id="group"></select><span id="count"></span></div>
+<div class="controls"><button id="prev" aria-label="上一句">←</button><select aria-label="選擇台詞" id="line"></select><button id="next" aria-label="下一句">→</button></div>
+<div class="card">
+<img id="still" alt="">
+<article>
+<div class="top"><b id="actor"></b><time id="length"></time></div>
+<h2 id="jp" lang="ja"></h2>
+<div id="tw"></div>
+</article>
+</div>
+<div class="actions">
+<button id="record">●　開始錄音</button><button id="choose">選取音檔</button>
+<input type="file" accept="audio/*,.m4a,.wav,.mp3,.webm" hidden id="file">
+<button id="save" disabled>儲存這句</button><button disabled id="remove">刪除錄音</button>
+</div>
+<p role="status" id="status"></p>
+<audio id="listen" controls hidden></audio>
+</section>
+<details>
+<summary>備份與匯入錄音　<span id="saved"></span></summary>
+<p>錄音只存在這台裝置的瀏覽器中，清除網站資料會一併刪除。可匯出錄音包，在另一台裝置匯入。建議使用 WAV、MP3 或 M4A。每句上限 2 MB，錄音包上限 64 MB。</p>
+<div class="actions"><button id="backup">匯出錄音包</button><button id="restore">匯入錄音包</button>
+<input type="file" hidden accept=".json,application/json" id="pack"></div>
+</details>
+<footer>只在點選「開始錄音」後要求麥克風權限。錄音不會上傳。<br>環海線　かんかいせん　／　燈野　とうの　／　青嵐　せいらん</footer>
+</main></body>
+</html>

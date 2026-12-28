@@ -13,11 +13,12 @@ glc.addEventListener('webglcontextlost',e=>{
 glc.addEventListener('webglcontextrestored',()=>{
   document.getElementById('glPause')?.remove(); lostGL=false;last=0;acc=0;
   renderer.setPixelRatio(resolution);lastSlice=-1e6;resize(true);
-  if(ac&&!document.hidden&&!SHIFT.paused)ac.resume().catch(()=>{});
+  if(ac&&!document.hidden&&!SHIFT.paused&&!STORY.paused)ac.resume().catch(()=>{});
 });
 let accF=0; let last=0, acc=0; const STEP=1/60, camPos=new THREE.Vector3(), look=new THREE.Vector3();
 function frame(now){ requestAnimationFrame(frame);
   if(document.hidden||lostGL){last=0;return;}
+  if(STORY.frozen){STORY.tick(now);last=0;return;}
   if(state==='intro'){if(WALK.active)WALK.render(now);last=0;return;}
   if(SHIFT.paused||state==='over'||state==='done'){SHIFT.controls();last=0;return;}
   if(!dueToDraw(now,last))return;
@@ -27,6 +28,7 @@ function frame(now){ requestAnimationFrame(frame);
   if(elapsed<.5)tuneResolution(elapsed);
   while(acc>=STEP){ acc-=STEP; if(state==='run') step(STEP); else if(state==='boarding') boarding(STEP); airModel(STEP); }
   if(state==='stopped') resultT+=dt; pops.forEach(q=>q.t+=dt); pops=pops.filter(q=>q.t<2.6);
+  STORY.updatePA(dt);
   if(annT>0) annT-=dt; if(hornT>0) hornT-=dt; bump*=0.86;
   doorTiming(dt);updatePools(pos); updateOncoming(dt); updateXings(dt); sound();
   const shake=(Math.random()-0.5)*0.006*Math.min(1,v/12), sway=Math.sin(now*0.0011)*0.018*Math.min(1,v/14)+Math.sin(now*0.0027)*0.008*Math.min(1,v/14);
@@ -70,6 +72,6 @@ function frame(now){ requestAnimationFrame(frame);
 updatePools(0); drawPeople(0);
 const menu=document.getElementById('intro');
 menu.querySelector('.go').firstChild.nodeValue='運転開始 ';
-SHIFT.setup();WALK.setup();
+SHIFT.setup();WALK.setup();STORY.setup();
 menu.classList.remove('loading');
 requestAnimationFrame(frame);

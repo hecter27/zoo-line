@@ -141,13 +141,17 @@ const CREW=(()=>{
         return [.104*Math.sin(u),.12+.005*k-.009*Math.cos(u),.141*Math.cos(u)];
       }),.0028);
     }
+    for(const s of sides)a.oval(brass,.101*s,.121,.039,.01,.016,.016);
+    wheel(a,0,.16,.159,.018);
+    return garment(a,'serviceCap');
+  }
+  function whiskers(){
+    const a=bodyTools();
     for(const s of sides){
-      a.oval(brass,.101*s,.121,.039,.01,.016,.016);
       for(let j=0;j<4;j++)a.pipe(j%2?0xe6c8a6:0x996443,sample(7,f=>[
         s*(.048+(.086+j*.004)*f),-.062+j*.004+.009*f+(-.041+j*.013)*f*f,.211-j*.002-.036*f*f]),.00052,4);
     }
-    wheel(a,0,.16,.159,.018);
-    return garment(a,'serviceCap');
+    return garment(a,'whiskers');
   }
   function stationBand(){
     const a=bodyTools();
@@ -196,7 +200,7 @@ const CREW=(()=>{
     for(const s of [1,-1])arm(limb(s*.161,.854),s);
     const head=K.head=new THREE.Group();head.position.set(0,1.078,.018);
     const skull=WILD.head('shiba',true);skull.scale.set(.184,.184,.181);
-    head.add(skull,cap());
+    head.add(skull,cap(),whiskers());
   }
   // Only the conductor needs deformable sleeves. Leave the shared
   // templates immutable for the driver portrait and station master.

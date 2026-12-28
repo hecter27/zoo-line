@@ -13,14 +13,17 @@ const CINEMA=(()=>{
     {gate:7, cast:[12,9,2], from:[-1.51,5.61,1.82], to:[ .26,5.92,1.64],lens:41,accent:'#c2b0fa'}, // 月見台
     {gate:8, cast:[0,13,16],from:[ 1.14,5.67,1.23],to:[ 3.5,5.62,1.83],lens:41,accent:'#ffc97d'}  // 燈野
   ];
-  const shot=k=>shots[k];
+  // Keep the first boarder consistent with the memories and the farewell.
+  const guests=[null,4,11,1,5,null,null,7,null,null];
+  const scenes=shots.map((s,k)=>guests[k]==null?s:{...s,cast:[s.cast[0],guests[k],s.cast[2]]});
+  const shot=k=>STORY.active?scenes[k]:shots[k];
   const marker=k=>{
     const g=shots[k].gate;
     return STATIONS[k].s-Math.floor(g/4)*CAR_PITCH-DOOR_F[g%4]*CAR_L;
   };
   function canopy(){
     if(OPEN.on)return OPEN.rear();
-    if(FIN.on)return pos-2;
+    if(FIN.on)return STORY.active?OPEN.rear():pos-2;
     return state==='stopped'&&camMode==='platform'&&cineT>=REPLAY?marker(leg+1):null;
   }
   const button=document.getElementById('skipScene');
@@ -35,6 +38,7 @@ const CINEMA=(()=>{
     button.textContent=next==='replay'?txt('跳過回放','リプレイをスキップ'):txt('跳過','スキップ');
   }
   function finish(){
+    STORY.stopScene();
     camMode='cab';replayS=null;camera.fov=camFov0;camera.updateProjectionMatrix();
     resultT=Math.max(resultT,2.7);
   }
@@ -67,9 +71,11 @@ const CINEMA=(()=>{
     // Wait for the final passenger to clear the paired doors. Never use
     // the camera clock to decide when a train is safe to depart.
     settled=EXCHANGE.complete()?settled+dt:0;
-    if(settled>.72)finish();
+    const talking=STORY.station(stopClock);
+    if(settled>.72&&!talking)finish();
   }
   function caption(g){
+    STORY.drawPA(g,LY.yTop+8);
     const k=leg+1,q=shot(k),x=LY.left+11,y=H-LY.bottom-61;
     const st=STATIONS[k],wide=LY.right-LY.left>545;
     const phase=cineT<REPLAY?txt('進站回放','入線リプレイ'):

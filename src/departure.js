@@ -14,18 +14,34 @@ const OPEN=(()=>{
   }
   function start(){
     CAB.center(true);if(!guard)makeGuard();
-    on=true;t=step=0;clock=platform=false;guard.visible=true;camMode='platform';
+    on=true;t=-STORY.greeting;step=0;clock=platform=false;guard.visible=true;camMode='platform';
     camFov0=W<H?58:48;cineT=99;replayS=null;
     camera.fov=camFov0;camera.updateProjectionMatrix();update(0);
   }
   function end(){
     if(!on)return;
-    on=false;guard.visible=false;
+    on=false;guard.visible=false;STORY.clear();
     const cr=ownSet[CAR_N-1].userData.crew;cr.m.position.z=cr.z0;
     window.DBG_CAM=null;camMode='cab';camera.fov=camFov0;camera.updateProjectionMatrix();
   }
   function update(dt){
     if(!on)return;t+=dt;
+    STORY.guard(dt,t);
+    if(t<0){
+      // The new driver's eye line on the platform before the dispatch checks.
+      const s=rear()-2.18,u=t+STORY.greeting;
+      const nod=pulse(u,2.1,2.45,2.56,3.04),gesture=pulse(u,4.35,5.32,6.58,7.98),leave=ease(t,-1.12,0);
+      P(s,-3.04,PLAT_Y,guard.position);guard.rotation.y=rotY(s)+pi+.67*(1-leave);
+      LP.pose(guard,'stand',0);
+      const q=guard.userData.lp;
+      q.head.rotation.x=.18*nod+.023*Math.sin(u*3.1)-.095*gesture;
+      q.head.rotation.y=.19*gesture-.18*(1-leave)+.055*Math.sin(u*2);
+      sleeve.rotation.set(-.06-gesture*.83,.12,-.065-gesture*.52,'YXZ');
+      right.bend(-.14-gesture*.86);left.bend(-.16);
+      right.index.rotation.x=-1.62;right.index.scale.y=.46;
+      P(s+(W<H?1.85:1.38)+leave*2.6,-3.99-.15*Math.cos(u*.48)-leave*.8,PLAT_Y+1.46,eye);
+      P(s,-3.04,PLAT_Y+1.17,aim);window.DBG_CAM={p:eye,t:aim};return;
+    }
     const k=bseq.latched==null?-10:boardT-bseq.latched;
     const dr=ownSet[CAR_N-1].userData.crew;
     dr.m.position.z=dr.z0+.77*(1-ease(k,4.79,5.27));
