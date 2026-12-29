@@ -105,11 +105,24 @@ const WILD=(()=>{
       float paneX=1.-smoothstep(.271,.375,abs(reflectAt.x));
       float paneY=1.-smoothstep(.081,.153,abs(reflectAt.y-.086*reflectAt.x));
       float divider=smoothstep(.006,.034,abs(reflectAt.x-.09));
-      glimmer=irisArea*(.19*paneX*paneY*divider+1.16*(1.-smoothstep(.062,.192,key))+.17*exp(-6.*key*key)
+      float waterline=rim*(1.-smoothstep(.007,.065,lower))*(1.-smoothstep(.37,.72,abs(uvEye.x+.15)));
+      glimmer=waterline*.115+irisArea*(.19*paneX*paneY*divider+1.16*(1.-smoothstep(.062,.192,key))+.17*exp(-6.*key*key)
         +.69*(1.-smoothstep(.018,.081,length(reflectAt-vec2(.461,.112))))
         +.082*exp(-88.*pow(abs(r-.76),2.))*smoothstep(.08,.53,p.y));
     }`;
   const cache=new Map(),sunlight={value:1};
+  // Both index buffers refer to the same fur, eyelids, irises and ears.
+  // Switching a distant passenger never changes its face or pose.
+  const distancePairs=new WeakMap();
+  function detail(eye,distance2){
+    if(!Q_LOW||!eye)return;
+    const pair=distancePairs.get(eye.geometry);
+    if(!pair)return;
+    const near=eye.geometry===pair.near;
+    const r=clamp(H*camera.projectionMatrix.elements[5]*.009,8,19);
+    const threshold=near?r+1.7:r;
+    eye.geometry=distance2>threshold*threshold?pair.far:pair.near;
+  }
   const material=new THREE.MeshStandardMaterial({map:SURFACES.coats,roughness:.93,morphTargets:true,vertexColors:true,side:THREE.DoubleSide,envMapIntensity:.16});
   material.onBeforeCompile=s=>{
     s.uniforms.naturalLight=sunlight;s.uniforms.nap={value:nap};
@@ -148,6 +161,11 @@ const WILD=(()=>{
       vec3 Veye=normalize(vViewPosition);
       float skySpec=pow(max(dot(normal,normalize(Veye+vec3(-.34,.83,.26))),0.),28.);
       gl_FragColor.rgb+=vec3(.109,.118,.134)*skySpec*velvet*naturalLight;
+      // Warm light through the edge of short fur, cooler light caught
+      // on the lower eyelid. Fade individual strands before they shimmer.
+      float lay=smoothstep(.696,.862,fibres)*(.35+.65*smoothstep(.65,.86,down));
+      float rimSide=.57-.43*normal.x;
+      gl_FragColor.rgb+=vec3(1.,.76,.5)*naturalLight*closeUp*furEdge*rimSide*(.05+lay*.22);
       gl_FragColor.rgb+=glimmer*vec3(.93,.981,1.)*(.36+.74*naturalLight);
       #include <tonemapping_fragment>
     `);
@@ -243,8 +261,20 @@ const WILD=(()=>{
       ears.push(x,y,z);
       coat.push(c.r,c.g,c.b);mask.push(a,gloss);target.push(x,blinkY,z-.06*Math.abs(y-blinkY));
     }
+    const distant=Q_LOW&&!hero?[]:null;
     function grid(nx,ny,fn){
       const off=P.length/3;
+      if(distant){
+        // Preserve end rings, UV seams and the centre line of the muzzle.
+        const step=nx>30?3:2;
+        for(let y=0;y<ny;y+=step)for(let x=0;x<nx;){
+          const a=off+y*(nx+1)+x,b=a+Math.min(ny-y,step)*(nx+1);
+          const centre=Math.floor(nx/2);
+          const w=Math.min(x<centre?centre-x:nx-x,step);
+          x+=w;
+          distant.push(a,b,b+w,a,b+w,a+w);
+        }
+      }
       for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
         fn(i/nx,j/ny);
         if(j&&i){const n=off+j*(nx+1)+i;I.push(n-nx-2,n-1,n,n-nx-2,n,n-nx-1);}
@@ -496,6 +526,13 @@ const WILD=(()=>{
       });
       g.morphAttributes.position.push(open);
     }
+    if(distant){
+      const far=new THREE.BufferGeometry();
+      for(const [attr,buffer] of Object.entries(g.attributes))far.setAttribute(attr,buffer);
+      far.morphAttributes.position=g.morphAttributes.position;
+      far.setIndex(distant);g.computeBoundingSphere();far.boundingSphere=g.boundingSphere;
+      const pair={near:g,far};distancePairs.set(g,pair);distancePairs.set(far,pair);
+    }
     const m=new THREE.Mesh(g,tile>=24?visitors:tile>=18?residents:tile>=12?extra:tile>=6?large:material);m.castShadow=true;m.receiveShadow=true;m.name='liveFace';
     return m;
   }
@@ -518,5 +555,5 @@ const WILD=(()=>{
     m[2]=.38+.28*Math.sin(t*1.88)+.26*(walking?1:0);
     m[3]=Math.sin(2.96*t)*(.26+.74*Math.pow(Math.max(0,Math.sin(.81*t)),8));
   }
-  return {head,data,sunlight,nap,express};
+  return {head,data,sunlight,nap,express,detail};
 })();

@@ -48,6 +48,19 @@ const WAY=(()=>{
     float shade=1.-.26*(1.-smoothstep(.075,.46,pole));
     float brush=sin(lineS*.14)+.63*sin(lineS*.428+2.)+.32*sin(lineS*.643);
     shade*=1.-.21*smoothstep(.6,1.38,brush);
+    // Project the 12 m crossbeams and their diagonal bracing onto the
+    // track. Fade before the stripe spacing drops below a screen pixel.
+    if(-along>${SEA_A}. && -along<${SEA_B}. && distanceToEye<96.){
+      float z=-along;
+      float centre=24.*sin(z/320.)+9.*sin(z/131.+1.3);
+      float offset=surfaceWorld.x-centre;
+      float edge=1.-smoothstep(4.8,5.4,abs(offset-2.));
+      float crossTie=abs(mod(z-${SEA_A}.+5.,12.)-6.);
+      float brace=abs(mod(z-${SEA_A}.+5.-(offset+2.9)*1.22449,12.)-6.);
+      float blur=.115+distanceToEye*.008;
+      float mask=min(smoothstep(.08,.19+blur,crossTie),smoothstep(.04,.11+blur,brace));
+      shade*=1.-.43*edge*skyLevel*(1.-mask)*(1.-smoothstep(32.,96.,distanceToEye));
+    }
     float grain=diffuseColor.r;
     shade*=.52+.48*smoothstep(4.7,10.7,abs(along+bridgeAt+.94));
 
@@ -188,7 +201,20 @@ const WAY=(()=>{
     shade*=.68+.32*smoothstep(.0,.46,surfaceWorld.y);
     shade*=.56+.44*smoothstep(.0,.03,abs(surfaceWorld.y-1.308));
   `);
-  return {update(){
+  // Beyond the first 30 metres a tie is only a few pixels high.
+  // Retain the crown and the front lip with continuous ballast shading.
+  let extend;
+  if(Q_LOW){
+    const farCount=SLP_N-DETAIL_TIES,span=RAIL_N-detailedRailCount;
+    const farTies=IM(profile([[-1.17,.064,.76],[1.17,.064,.76]],.245,true),
+      sleeper.material,farCount*3,false,true);
+    const farRails=IM(profile([[-.035,.021,.49],[-.035,.174,1.32],[.035,.174,1.32],[.035,.021,.49]],RAIL_L+.046),
+      railBody.material,span*6,false,true);
+    const ties=rollingRows([farTies],farCount,3,tieRow(farTies,[0],.36));
+    const rails=rollingRows([farRails],span,6,railRow(farRails,null));
+    extend=(a,b)=>{ties(a+DETAIL_TIES);rails(b+detailedRailCount);};
+  }
+  return {extend,update(){
     bridgeAt.value=L().bridge;
     wet.value=WX==='rain'?1:0;
     day.value=inTunnel()?.05:TOD==='night'?.09:TOD==='dusk'?.74:wet.value?.61:1;

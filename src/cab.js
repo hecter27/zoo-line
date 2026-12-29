@@ -34,21 +34,28 @@ const CAB=(()=>{
     };
     function chip(x,y,w,angle){
       g.save();g.translate(x,y);g.rotate(angle);g.fillStyle='#080806a8';g.fillRect(0,0,w+1,1.4);
-      g.fillStyle=rand()>.36?'#ded5bdc7':'#9c7049cb';g.fillRect(.25,.65,w,.85+rand()*.93);g.restore();
+      g.fillStyle=rand()>.36?'#cfcbbb9b':'#9c70499c';g.fillRect(.25,.65,w,.85+rand()*.93);g.restore();
     }
     for(const k of CTRL.items){
       let a=k.r+5, strong=['horn','ack','door','cruise'].includes(k.k);
       stain(k.x+3,k.y+2,a*1.71,strong?.28:.14);
-      for(let j=0;j<(strong?82:31);j++){
+      // A fingertip sweeps the lower arc more often than the top.
+      g.lineCap='round';
+      for(let i=0;i<22;i++){
+        const t=.25+rand()*1.87;
+        g.strokeStyle=i%2?'#ffe8c64a':'#0f11184a';g.lineWidth=.35+rand()*.7;
+        g.beginPath();g.arc(k.x,k.y,a-1+rand()*(strong?5:3),t,t+rand()*.9);g.stroke();
+      }
+      for(let j=0;j<(strong?51:20);j++){
         let t=rand()*6.28,d=a-3.2+rand()**3*9;
         chip(k.x+d*Math.cos(t),k.y+d*Math.sin(t),.2+rand()*3,t+1.52);
       }
     }
-    for(let j=0;j<490;j++){
+    for(let j=0;j<240;j++){
       const px=left+rand()*(l.x-left-9),py=rand()>.44?top+ph-3-rand()**5*7:top+5+rand()**4*5;
       chip(px,py,rand()*4,rand()*.36-.18);
     }
-    for(let j=0;j<125;j++){
+    for(let j=0;j<71;j++){
       const px=rand()>.5?l.x-8-rand()**3*27:left+5+rand()**3*20,py=top+rand()*ph;
       chip(px,py,rand()*5,rand()*.55+1.2);
     }
@@ -402,11 +409,21 @@ const CAB=(()=>{
     renderer.setClearColor(0,1);
   }
   const axis=new THREE.Vector3(0,1,0),shaft=new THREE.Vector3();
+  let settleUntil=0,lastNotch=null;
   function render(now){
     if(!enabled())return;
-    const first=!stamp,dim=TOD==='night'||inTunnel(),signature=[leg,notch,doorOpen,CTRL.cruise,CTRL.mic,CTRL.high,CTRL.wiper,!!hornT,dim,atsTrip,SHIFT.fault,atsWarned].join(',');
-    if(first||Math.abs(y)<1.17&&(signature!==stamp||now-lastTexture>=(Q_LOW?65:28))){
-      stamp=signature;lastTexture=now;
+    const first=!stamp,dim=TOD==='night'||inTunnel();
+    // The dashboard is a large texture. When the train is still, invalidate
+    // only on a visible change. The watch, wiper and glass animate separately.
+    if(lastNotch!==notch){lastNotch=notch;settleUntil=now+340;}
+    const signature=[leg,notch,doorOpen,CTRL.cruise,CTRL.mic,CTRL.high,CTRL.wiper,!!hornT,dim,
+      atsTrip,SHIFT.fault,atsWarned,state,CTRL.ackT>0,doorsSecured(),bseq.clear,
+      state==='boarding'&&bseq.clear&&departureClear(leg),effLim(pos),TOD,
+      CTRL.items.reduce((bits,q)=>bits*2+(CTRL.press[q.k]>0),0)].join(',');
+    const idle=!v&&now>=settleUntil;
+    const key=idle?signature+':'+[Math.floor(t),Math.round(pos*100),mr.toFixed(1),bc.toFixed(1)].join(','):signature;
+    if(first||Math.abs(y)<1.17&&(key!==stamp||!idle&&now-lastTexture>=(Q_LOW?65:28))){
+      stamp=key;lastTexture=now;
       pen.setTransform(screen.width/W,0,0,screen.height/(H-offsetY),0,-offsetY*screen.height/(H-offsetY));
       writeDeskTexture(pen);tex.needsUpdate=true;
     }
@@ -423,7 +440,9 @@ const CAB=(()=>{
     shaft.copy(grip.position).multiplyScalar(.854/.77-1);
     rod.position.copy(grip.position).addScaledVector(shaft,.5);
     rod.scale.y=shaft.length();rod.quaternion.setFromUnitVectors(axis,shaft.normalize());
-    const passing=1-.22*Math.pow(Math.max(0,Math.cos((pos-13)*Math.PI/25)),18);
+    // Align the sweep on the cab fittings with the crossbars on the bridge.
+    const truss=inSea(pos)?1-(WX==='rain'?.13:.38)*Math.pow(.5+.5*Math.cos((pos-SEA_A-1)*Math.PI/6),12):1;
+    const passing=truss*(1-.22*Math.pow(Math.max(0,Math.cos((pos-13)*Math.PI/25)),18));
     mainL.intensity=dim?.31:TOD==='dusk'?.74:1.28*passing;
     mainL.color.setHex(TOD==='dusk'?0xffbc7a:dim?0x8eaec9:0xfff6e9);
     fill.intensity=dim?.6:1.11;

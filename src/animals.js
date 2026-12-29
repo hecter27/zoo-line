@@ -50,6 +50,14 @@ COMMUTERS.flex=flexible;
 const suiting=MAT.clone();suiting.map=COMMUTERS.textile;
 suiting.onBeforeCompile=shader=>{
   MAT.onBeforeCompile(shader);
+  // The bottom atlas row identifies solid parts and shirt fabrics. These
+  // triangles have constant UVs. WebKit can sample black at zero footprint.
+  // Keep the lookup outside divergent branches for the jacket's mip levels.
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+    vec4 undyed=diffuseColor;
+    #include <map_fragment>
+    if(vUv.y<.16)diffuseColor=undyed;
+  `);
   shader.fragmentShader=shader.fragmentShader.replace('diffuseColor.rgb*=clamp(.99+',`
     float d=length(vViewPosition);
     vec2 yarn=furP.xy+vec2(.32,.27)*furP.z;
@@ -939,8 +947,10 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
         LP.pose(a.o,w.moving===false?'stand':'walk',a.g%1);
       }
       else { a.o.position.copy(w.waitAt); a.o.rotation.y=w.face+Math.PI; LP.pose(a.o,'stand',0); }
+      const d2=a.o.position.distanceToSquared(c);
+      WILD.detail(a.o.userData.lp.eyes,d2);
       if(!a.body)return;
-      const q=a.o.userData.lp,far=WX!=='rain'&&a.o.position.distanceToSquared(c)>(Q_LOW?52*52:95*95);
+      const q=a.o.userData.lp,far=WX!=='rain'&&d2>(Q_LOW?41*41:95*95);
       if(far!==a.far){
         a.far=far;
         for(const part of a.body)part.visible=!far;
@@ -972,6 +982,7 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
       }
       a.o.position.copy(V);a.o.rotation.y=Y+Math.PI+.074*Math.sin(now*.0013+a.g*5);
       a.o.scale.setScalar(Math.min(.188,(seat.roof-seat.y-.014)/a.crown));
+      WILD.detail(a.o,a.o.position.distanceToSquared(camera.position));
       a.o.visible=true;WILD.express(a.expression,now,false);
     }
   }

@@ -80,19 +80,48 @@ function prepareBatches(){
     m.instanceMatrix=attribute(16);
     if(colors)m.instanceColor=attribute(3);
     m.count=0;
-    routeBatches.push({m,data,colors,range,first:-1});
+    // Only the heavier repeated props benefit from horizontal culling.
+    // Use a sphere about the instance origin to cover off-centre geometry.
+    let bounds=0;
+    if(Q_LOW&&m.parent===scene&&m.geometry.attributes.position.count>=64){
+      if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();
+      const sphere=m.geometry.boundingSphere;
+      bounds=sphere.radius+sphere.center.length();
+    }
+    routeBatches.push({m,data,colors,range,first:-1,bounds});
   });
 }
 let lastSlice=-1e6,lastBehind=0,lastReverse=false;
-const gazeSlice=new THREE.Vector3();
+const gazeSlice=new THREE.Vector3(),lastView=new THREE.Vector3(),where=new THREE.Vector3();
+let previousLens=0;
+// The railway is sorted along Z. Trim the ends of each run without
+// reordering the instances or separating a transform from its colour.
+function outsideStreet(data,i,r,eye,dir,tan,margin){
+  const k=i*16,dx=data[k+12]-eye.x,dz=data[k+14]-eye.z;
+  const ahead=dx*dir.x+dz*dir.z;
+  const cross=Math.abs(dx*dir.z-dz*dir.x);
+  if(ahead>0&&cross<ahead*tan+margin)return false;
+  const radius=r*Math.sqrt(Math.max(
+    data[k]**2+data[k+1]**2+data[k+2]**2,
+    data[k+4]**2+data[k+5]**2+data[k+6]**2,
+    data[k+8]**2+data[k+9]**2+data[k+10]**2));
+  return ahead< -radius-margin||cross>ahead*tan+(radius+margin)*(1+tan);
+}
 function selectBatches(){
   const s=-camera.position.z;
   // Keep a short margin behind a forward-facing phone. Bring back the
   // rear streets before the mirror comes into view, even at a standstill.
   const behind=!Q_LOW?175:camMode!=='cab'||window.DBG_CAM||Math.abs(CAB.yaw)>.13?110:34;
   // Platform replays look down the train, away from the line ahead.
-  const reverse=Q_LOW&&camMode==='platform'&&camera.getWorldDirection(gazeSlice).z>.89;
-  if(Math.abs(lastSlice-s)<24&&lastBehind===behind&&lastReverse===reverse)return;
+  if(Q_LOW)camera.getWorldDirection(gazeSlice);
+  const reverse=Q_LOW&&camMode==='platform'&&gazeSlice.z>.89;
+  const lens=camera.projectionMatrix.elements[0];
+  const trim=Q_LOW&&(camMode==='platform'||behind===34)&&Math.abs(gazeSlice.y)<.45;
+  const margin=trim?6:24;
+  if(Math.abs(lastSlice-s)<margin&&lastBehind===behind&&lastReverse===reverse&&
+     previousLens===lens&&(!Q_LOW||where.distanceToSquared(camera.position)<margin*margin&&lastView.dot(gazeSlice)>.995))return;
+  previousLens=lens;lastView.copy(gazeSlice);where.copy(camera.position);
+  const tan=1.23/lens+.19;
   lastReverse=reverse;
   lastSlice=s;lastBehind=behind;
   for(const batch of routeBatches){
@@ -109,7 +138,11 @@ function selectBatches(){
       if(-data[last*16+14]<s+33)rear=last+1;
       last++;
     }
-    batch.rearCount=rear-first;
+    if(trim&&batch.bounds){
+      while(first<last&&outsideStreet(data,first,batch.bounds,where,lastView,tan,margin))first++;
+      while(last>first&&outsideStreet(data,last-1,batch.bounds,where,lastView,tan,margin))last--;
+    }
+    batch.rearCount=Math.max(0,Math.min(rear,last)-first);
     const n=last-first;
     m.visible=n>0;
     if(batch.first===first&&m.count===n)continue;
@@ -137,18 +170,24 @@ function updateWorld(){
   WAY.update();GROVE.update();RAIL.update();LINE_LIGHT.update();shadows();selectBatches();
 }
 let fpsStart=0,frames=0,slow=0,fast=0,thermal=0;
+let frameCost=1/30,settling=0;
 function tuneResolution(dt){
-  if(!Q_LOW)return;
-  slow=dt>.042?slow+1:Math.max(0,slow-1);
-  fast=dt<.036?fast+1:0;
-  if(slow<10&&fast<270)return;
-  thermal=slow>=10?Math.min(5,thermal+1):Math.max(0,thermal-1);
+  if(!Q_LOW||dt<=0||dt>=.5)return;
+  // Compare against the 30 Hz budget over several presents. Alternating
+  // short and long compositor ticks shouldn't cause resolution thrashing.
+  frameCost+=.12*(Math.min(dt,.083)-frameCost);
+  if(settling>0){settling-=dt;return;}
+  slow=frameCost>.040?slow+1:Math.max(0,slow-2);
+  fast=frameCost<.0355?fast+dt:Math.max(0,fast-3*dt);
+  if(slow<9&&fast<7)return;
+  const reduce=slow>=9;
+  thermal=reduce?Math.min(5,thermal+1):Math.max(0,thermal-1);
   // When fragment scaling alone is insufficient, shed tiny track hardware.
   clip.visible=!LIGHT&&thermal<2;
   jointBolt.visible=!LIGHT&&thermal<2;
   tiePlate.visible=thermal<4;
-  const next=clamp(resolution+(slow>=10?-.16:.08),Math.min(.82,maxRatio),maxRatio);
-  slow=fast=0;
+  const next=clamp(resolution+(reduce?-.16:.08),Math.min(.82,maxRatio),maxRatio);
+  slow=fast=0;settling=reduce?.65:1.6;
   if(Math.abs(resolution-next)>.01){resolution=next;renderer.setPixelRatio(next);}
 }
 const stats=search.get('stats')==='1'?document.createElement('output'):null;

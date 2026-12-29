@@ -30,7 +30,7 @@ function frame(now){ requestAnimationFrame(frame);
   if(state==='stopped') resultT+=dt; pops.forEach(q=>q.t+=dt); pops=pops.filter(q=>q.t<2.6);
   STORY.updatePA(dt);
   if(annT>0) annT-=dt; if(hornT>0) hornT-=dt; bump*=0.86;
-  doorTiming(dt);updatePools(pos); updateOncoming(dt); updateXings(dt); sound();
+  doorTiming(dt);updateOncoming(dt); updateXings(dt); sound();
   const shake=(Math.random()-0.5)*0.006*Math.min(1,v/12), sway=Math.sin(now*0.0011)*0.018*Math.min(1,v/14)+Math.sin(now*0.0027)*0.008*Math.min(1,v/14);
   accF+=( (state==='run'?accel(v):0) - accF)*Math.min(1,dt*2.5);
   P(pos,-0.42+sway,3.05+bump*0.02*Math.min(1,v/10)+shake,camPos); P(pos+45,-0.42,2.15-accF*0.32,look);
@@ -67,6 +67,10 @@ function frame(now){ requestAnimationFrame(frame);
     renderer.render(ebScene,ebCam);renderer.toneMappingExposure=ex;
     drawEBHud();return;
   }
+  // Anchor the permanent way to the actual shot. The guard can be
+  // almost 160 metres behind the cab, and replays face the arriving train.
+  const trackAt=camMode==='platform'?-camera.position.z-(cineT<REPLAY&&!OPEN.on?135:13):pos;
+  updatePools(trackAt);
   updateWorld(); sky.position.copy(camera.position); sunSpr.position.copy(camera.position).addScaledVector(sunDir,Q_LOW?415:770);
   sun.position.copy(camPos).addScaledVector(sunDir,280); P(pos+40,0,0,sun.target.position); sun.target.updateMatrixWorld(); updateLight(now); NIGHT_FX.update(); RAIN.update(dt);
   ATM.tick(dt); VISTA.tick(dt);

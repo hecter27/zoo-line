@@ -123,14 +123,16 @@ const ballast=IM(new THREE.BoxGeometry(9.2,0.34,BAL_L+0.3),lam(0xffffff),BAL_N,f
 const shoulder=IM(new THREE.BoxGeometry(1.5,0.08,BAL_L+0.3),lam(0xd8d0c4),BAL_N*2,false,true);
 advanceSeed(2700);
 const SLP_N=Q_LOW?258:360, SLP_D=0.62;
-const sleeper=IM(new THREE.BoxGeometry(2.4,0.16,0.24),lam(0xffffff),SLP_N*TRACKS.length,false,true);
-const CLIP_N=Q_LOW?35:78, clip=IM(new THREE.TorusGeometry(0.035,0.011,3,5,Math.PI*1.3),lam(0x2a2826),CLIP_N*4*TRACKS.length,false,false);
+const DETAIL_TIES=Q_LOW?56:SLP_N;
+const DETAIL_RAILS=Q_LOW?15:76;
+const sleeper=IM(new THREE.BoxGeometry(2.4,0.16,0.24),lam(0xffffff),DETAIL_TIES*TRACKS.length,false,true);
+const CLIP_N=Q_LOW?24:78, clip=IM(new THREE.TorusGeometry(0.035,0.011,3,5,Math.PI*1.3),lam(0x2a2826),CLIP_N*4*TRACKS.length,false,false);
 const RAIL_N=Q_LOW?76:86, RAIL_L=4;
 const railProf=(()=>{ const sh=new THREE.Shape(), P2=[[-0.0725,0],[0.0725,0],[0.0725,0.012],[0.02,0.026],[0.0085,0.04],[0.0085,0.13],[0.03,0.14],[0.0325,0.15],[0.0325,0.174],[-0.0325,0.174],[-0.0325,0.15],[-0.03,0.14],[-0.0085,0.13],[-0.0085,0.04],[-0.02,0.026],[-0.0725,0.012]];
   sh.moveTo(P2[0][0],P2[0][1]); P2.slice(1).forEach(q=>sh.lineTo(q[0],q[1])); sh.closePath(); const G=new THREE.ExtrudeGeometry(sh,{depth:RAIL_L+0.04,bevelEnabled:false}); G.translate(0,0,-(RAIL_L+0.04)/2); return G; })();
 const railBody=IM(Q_LOW?new THREE.BoxGeometry(.061,.174,RAIL_L+.045).translate(0,.087,0):railProf,phong(0x6a5444,0x333333,20),RAIL_N*2*TRACKS.length,true,true);
 const railHead=IM(new THREE.BoxGeometry(0.058,0.006,RAIL_L+0.04),phong(0xd8dbe0,0xffffff,120),RAIL_N*2*TRACKS.length,false,false);
-const PLATE_N=Q_LOW?106:SLP_N;
+const PLATE_N=Q_LOW?56:SLP_N;
 const tiePlate=IM(new THREE.BoxGeometry(0.276,0.019,0.195),lam(0x3a3632),PLATE_N*2*TRACKS.length,false,true);
 const JNT_N=Q_LOW?4:8, jointBar=IM(new THREE.BoxGeometry(0.02,0.08,0.62),lam(0x4a4440),JNT_N*4*TRACKS.length,false,false), jointBolt=IM(new THREE.CylinderGeometry(0.014,0.014,0.06,6),lam(0x3a3632),JNT_N*4*TRACKS.length*2,false,false);
 const trough=IM(new THREE.BoxGeometry(0.46,0.26,5.05),lam(0x9a968c),BAL_N*2,true,true);
@@ -149,7 +151,7 @@ const beam=IM(new THREE.BoxGeometry(1,0.62,0.18),lam(0x6c7278,{alphaMap:trussTex
 const regArm=IM(new THREE.BoxGeometry(0.05,0.05,1.3),lam(0x3a3e42),POLE_N*TRACKS.length,false,false);
 const insul=IM(new THREE.CylinderGeometry(0.04,0.04,0.28,8),lam(0x3a3e42),POLE_N*TRACKS.length,false,false);
 const WIRE_SEG=86;
-const wireGeo=new THREE.BufferGeometry(), wirePos=new Float32Array(WIRE_SEG*6*TRACKS.length*3+WIRE_SEG*6*4);
+const wireGeo=new THREE.BufferGeometry(), wirePos=new Float32Array(WIRE_SEG*6*TRACKS.length*3);
 wireGeo.setAttribute('position',new THREE.BufferAttribute(wirePos,3).setUsage(THREE.DynamicDrawUsage));
 const wires=new THREE.LineSegments(wireGeo,new THREE.LineBasicMaterial({color:C(0x20252a)})); wires.frustumCulled=false; scene.add(wires);
 advanceSeed(10500);
@@ -177,6 +179,96 @@ function spanAlong(im,index,s,lat,y,length,sy=1){
   dummy.scale.set(1,sy,Math.sqrt(dx*dx+dz*dz)/length);
   dummy.updateMatrix();im.setMatrixAt(index,dummy.matrix);
 }
+// Each row has a permanent slot, including rows before the zero marker.
+// Update the part entering the window, not all three tracks on every shift.
+// A full refill is needed only on a seek, a cut or a jump to another station.
+function rollingRows(objects,size,perRow,write){
+  for(const m of objects){
+    m.userData.dynamic=true;
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  }
+  return rollingBuffer(objects.map(m=>m.instanceMatrix),size,16*perRow,
+    (row,slot)=>write(row,slot*perRow));
+}
+function rollingBuffer(attributes,size,stride,write){
+  let origin=NaN;
+  return start=>{
+    if(origin===start)return;
+    const distance=start-origin,amount=Math.min(size,Math.abs(distance))||size;
+    const first=distance>0?start+size-amount:start;
+    const slot=((first%size)+size)%size;
+    for(let i=0;i<amount;i++)write(first+i,(slot+i)%size);
+    for(const attr of attributes){
+      const range=attr.updateRange;
+      // WebGL1 exposes only a single dirty interval. Keep pending changes
+      // if the previous frame was hidden (mirror, emergency, low power).
+      const wrap=slot+amount>size,offset=wrap?0:slot*stride;
+      const end=wrap?attr.array.length:offset+amount*stride;
+      if(range.count>=0){
+        const stop=Math.max(end,range.offset+range.count);
+        range.offset=Math.min(offset,range.offset);range.count=stop-range.offset;
+      }else{range.offset=offset;range.count=end-offset;}
+      attr.needsUpdate=true;
+    }
+    origin=start;
+  };
+}
+// All parts on a sleeper share one tangent. Avoid recalculating the route
+// slope, nearest station and rotation for each fastener.
+function tieRow(m,offsets,y){
+  return (row,index)=>{
+    const s=row*SLP_D,x=tx(s),k=slope(s),co=1/Math.sqrt(1+k*k),sn=-k*co;
+    const a=m.instanceMatrix.array;
+    let i=16*index;
+    for(const t of TRACKS)for(const dx of offsets){
+      const lat=t+dx,flip=m===clip?Math.sign(dx)*(Math.abs(dx)>.7175?1:-1):1;
+      a[i]=co*flip;a[i+1]=0;a[i+2]=-sn*flip;a[i+3]=0;
+      a[i+4]=0;a[i+5]=1;a[i+6]=0;a[i+7]=0;
+      a[i+8]=sn*flip;a[i+9]=0;a[i+10]=co*flip;a[i+11]=0;
+      a[i+12]=x+lat*co;a[i+13]=y;a[i+14]=-s-lat*sn;a[i+15]=1;
+      i+=16;
+    }
+  };
+}
+const rollTies=rollingRows([sleeper],DETAIL_TIES,3,tieRow(sleeper,[0],.36));
+const rollPlates=rollingRows([tiePlate],PLATE_N,6,tieRow(tiePlate,[-.7175,.7175],.449));
+const rollClips=rollingRows([clip],CLIP_N,12,tieRow(clip,[-.8175,-.6175,.6175,.8175],.46));
+function railRow(body,head){
+  return (row,index)=>{
+    const s=row*RAIL_L+RAIL_L/2;
+    for(const t of TRACKS)for(const d of [-.7175,.7175]){
+      spanAlong(body,index,s,t+d,.445,RAIL_L);
+      if(head){dummy.matrix.elements[13]=.623;head.setMatrixAt(index,dummy.matrix);}
+      index++;
+    }
+  };
+}
+const detailedRailCount=Q_LOW?DETAIL_RAILS:RAIL_N;
+railBody.count=railHead.count=detailedRailCount*6;
+const rollRails=rollingRows([railBody,railHead],detailedRailCount,6,railRow(railBody,railHead));
+// Contact wire, messenger and dropper stay in the same 5 m slot.
+const wireStride=TRACKS.length*18;
+const rollWires=rollingBuffer([wireGeo.attributes.position],WIRE_SEG,wireStride,(row,slot)=>{
+  const start=row*5;
+  let out=slot*wireStride;
+  for(const t of TRACKS){
+    // The dropper meets both straight spans at their actual midpoint.
+    const first=out;
+    for(let j=0;j<2;j++){
+      const s=start+5*j;
+      const p=P(s,t+.18*Math.sin(s/POLE_D*Math.PI),0);
+      const sag=.38*Math.sin((((s-13)%POLE_D)+POLE_D)%POLE_D*Math.PI);
+      const i=first+3*j;
+      wirePos[i]=wirePos[i+6]=p.x;wirePos[i+2]=wirePos[i+8]=p.z;
+      wirePos[i+1]=5.35;wirePos[i+7]=6.55-sag;
+    }
+    for(let line=0;line<2;line++)for(let i=0;i<3;i++){
+      const a=first+line*6+i;
+      wirePos[first+12+line*3+i]=(wirePos[a]+wirePos[a+3])*.5;
+    }
+    out+=18;
+  }
+});
 function updatePools(pos){
   const bB=Math.floor((pos-25)/BAL_L);
   if(pooled('b',bB)){ for(let i=0;i<BAL_N;i++){ const s=(bB+i)*BAL_L, hid=inStation(s)||nearXing(s)||inRiver(s)?0.001:1;
@@ -187,20 +279,15 @@ function updatePools(pos){
       spanAlong(gravel,i,s,8.45,.06,BAL_L,Math.min(rv,st2));
       spanAlong(trough,i*2,s,-3.15,.13,BAL_L,hid);spanAlong(trough,i*2+1,s,15.75,.13,BAL_L,hid); }
     [ballast,ballast3,gravel,shoulder,trough].forEach(m=>m.instanceMatrix.needsUpdate=true); }
-  const sB=Math.floor((pos-12)/(SLP_D*4))*4;
-  if(pooled('s',sB)){ let k=0; for(let i=0;i<SLP_N;i++){ const s=(sB+i)*SLP_D;
-      TRACKS.forEach((t,j)=>{ place(sleeper,j*SLP_N+i,s,t,0.36); for(const d of [-0.7175,0.7175]){ if(i<PLATE_N)place(tiePlate,(j*PLATE_N+i)*2+(d>0?1:0),s,t+d,0.449);
-        if(i<CLIP_N) for(const e of [-1,1]) placeL(clip,k++,s,t+d+e*0.1,0.46,e>0?0:Math.PI,0,0,0,1,1,1,0,0); } }); }
-    sleeper.instanceMatrix.needsUpdate=true; clip.instanceMatrix.needsUpdate=true; tiePlate.instanceMatrix.needsUpdate=true; }
-  const rB=Math.floor((pos-12)/RAIL_L);
-  if(pooled('r',rB)){ let k=0; for(let i=0;i<RAIL_N;i++){ const s=(rB+i)*RAIL_L+RAIL_L/2;
-      for(const t of TRACKS)for(const d of [-.7175,.7175]){
-        spanAlong(railBody,k,s,t+d,.445,RAIL_L);
-        dummy.matrix.elements[13]=.623;railHead.setMatrixAt(k++,dummy.matrix);
-      }
-    }
-    railBody.instanceMatrix.needsUpdate=true; railHead.instanceMatrix.needsUpdate=true;
-    const j0=Math.floor((pos-10)/25); let q=0, b2=0; for(let i=0;i<JNT_N;i++){ const s=(j0+i)*25; for(const t of TRACKS) for(const d of [-0.7175,0.7175]) for(const e of [-1,1]){ place(jointBar,q++,s,t+d+e*0.03,0.5);
+  const sB=Math.floor((pos-(Q_LOW?4:12))/SLP_D);
+  rollTies(sB);rollPlates(sB);
+  if(clip.visible)rollClips(sB);
+  const rB=Math.floor((pos-(Q_LOW?6:12))/RAIL_L);
+  rollRails(rB);
+  if(Q_LOW)WAY.extend(sB,rB);
+  const j0=Math.floor((pos-10)/25);
+  if(pooled('j',j0)){
+    let q=0, b2=0; for(let i=0;i<JNT_N;i++){ const s=(j0+i)*25; for(const t of TRACKS) for(const d of [-0.7175,0.7175]) for(const e of [-1,1]){ place(jointBar,q++,s,t+d+e*0.03,0.5);
       for(const dz of [-0.18,0.18]) placeL(jointBolt,b2++,s,t+d+e*0.045,0,0,0,0.5,dz,1,1,1,0,Math.PI/2); } }
     jointBar.instanceMatrix.needsUpdate=true; jointBolt.instanceMatrix.needsUpdate=true; }
   const fB=Math.floor((pos-25)/FEN_L);
@@ -213,15 +300,7 @@ function updatePools(pos){
       place(post,i*2,s,L,3.8,1,rv,1); place(post,i*2+1,s,R,3.8,1,rv,1); place(beam,i,s,(L+R)/2,7.3,(R-L)*rv,1,1);
       TRACKS.forEach((t,j)=>{ place(regArm,i*TRACKS.length+j,s,t,6.9,1,0.001,1); place(insul,i*TRACKS.length+j,s,t,7.0); }); }
     [post,beam,regArm,insul].forEach(m=>m.instanceMatrix.needsUpdate=true); }
-  const wB=Math.floor((pos-10)/5);
-  if(pooled('w',wB)){ let o=0; const a=new THREE.Vector3(), b=new THREE.Vector3();
-    const sag=(x,v)=>v*Math.sin((((x-13)%POLE_D)+POLE_D)%POLE_D/POLE_D*Math.PI), zz=x=>0.18*Math.sin(x/POLE_D*Math.PI);
-    for(const t of TRACKS){
-      for(const [y,sg] of [[5.35,0],[6.55,0.38]]) for(let i=0;i<WIRE_SEG;i++){ const s0=(wB+i)*5, s1=s0+5;
-        P(s0,t+zz(s0),y-sag(s0,sg),a); P(s1,t+zz(s1),y-sag(s1,sg),b); wirePos.set([a.x,a.y,a.z,b.x,b.y,b.z],o); o+=6; }
-      for(let i=0;i<WIRE_SEG;i++){ const s0=(wB+i)*5+2.5;
-        P(s0,t+zz(s0),5.35,a); P(s0,t+zz(s0),6.55-sag(s0,0.38),b); wirePos.set([a.x,a.y,a.z,b.x,b.y,b.z],o); o+=6; } }
-    wireGeo.attributes.position.needsUpdate=true; wireGeo.setDrawRange(0,o/3); }
+  rollWires(Math.floor((pos-10)/5));
   // The bus-stop and observation-wheel cameras look back down the street.
   const roB=Math.floor((pos-(camMode==='walk'?ROAD_N*ROAD_L*.44:40))/ROAD_L);
   if(pooled('ro',roB)){ for(let i=0;i<ROAD_N;i++){ const s=(roB+i)*ROAD_L;

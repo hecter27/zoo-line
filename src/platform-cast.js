@@ -71,9 +71,9 @@ const PLATFORM_CAST=(()=>{
       // Match the 12-view atlas to projected character size. Keep real
       // joints on the boarding pair, and when the player zooms in.
       const focus=camMode==='platform'&&!OPEN.on&&!FIN.on;
-      const budget=Q_LOW?(focus?17:12)-Math.min(5,thermal):maxActors;
+      const budget=Q_LOW?(focus?14:9)-Math.min(4,thermal):maxActors;
       const focal=H/(2*Math.tan(camera.fov*Math.PI/360));
-      const reach=Q_LOW?clamp(focal*1.55/40,15,42):78;
+      const reach=Q_LOW?clamp(focal*1.55/(focus?44:50),14,36):78;
       const near=[];
       for(const p of group){
         if(!selectable(p)||!phoneView.person(p))continue;
@@ -127,7 +127,15 @@ const PLATFORM_CAST=(()=>{
           a.o.visible=true;
           const q=a.o.userData.lp;
           q.seated=sitting;
-          q.look=p.mode==='queue'?.13*Math.sin(p.ph*1.37):0;
+          // A short glance at the arriving cab, then back to the door.
+          const longitudinal=p.z-c.z,side=p.x-c.x;
+          const d2=longitudinal*longitudinal+side*side;
+          WILD.detail(q.eyes,d2);
+          const glance=state==='run'&&!moving&&d2<195?
+            .29*Math.sin(Math.atan2(-side,-longitudinal)-ry)*(1-d2/195):0;
+          const wait=p.mode==='queue'||sitting;
+          const gaze=glance+(wait?.115*Math.sin(p.ph*5.4+performance.now()*.00116):0);
+          q.look=(q.look||0)+(gaze-(q.look||0))*Math.min(dt*5.7,1);
           a.o.position.set(x,y,z);a.o.rotation.y=ry;
           a.g+=d/Math.max(.28,a.height*.76);
           LP.pose(a.o,moving?'walk':'stand',a.g%1);

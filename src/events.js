@@ -3,30 +3,41 @@ if(!Q_LOW){ sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{
   const bb=new THREE.Box3(); scene.traverse(o=>{ if(!o.isMesh||o.castShadow) return; const m=Array.isArray(o.material)?o.material[0]:o.material;
     if(!m||m.isMeshBasicMaterial||m.isSpriteMaterial||m.transparent||m.blending===THREE.AdditiveBlending) return; const g=o.geometry; if(!g.boundingBox) g.computeBoundingBox();
     bb.copy(g.boundingBox); const h=bb.max.y-bb.min.y; if(h>0.4) o.castShadow=true; }); }
-// warnings you can see — a glowing band on the rails, a halo round the signal, a countdown banner
-(()=>{ const bandT=(()=>{ const cv=document.createElement('canvas'); cv.width=64; cv.height=256; const g=cv.getContext('2d'); const gr=g.createLinearGradient(0,0,0,256);
-    gr.addColorStop(0,'rgba(255,255,255,0)'); gr.addColorStop(0.42,'rgba(255,255,255,0.9)'); gr.addColorStop(0.5,'rgba(255,255,255,1)'); gr.addColorStop(0.58,'rgba(255,255,255,0.9)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,64,256); return new THREE.CanvasTexture(cv); })();
-  const band=new THREE.Mesh(new THREE.PlaneGeometry(6,16),new THREE.MeshBasicMaterial({map:bandT,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false}));
-  band.rotation.x=-Math.PI/2; band.visible=false; scene.add(band);
-  const curT=(()=>{ const cv=document.createElement('canvas'); cv.width=64; cv.height=128; const g=cv.getContext('2d'); const gr=g.createLinearGradient(0,128,0,0); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.35,'rgba(255,255,255,0.55)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,64,128); return new THREE.CanvasTexture(cv); })();
-  const wall=new THREE.Mesh(new THREE.PlaneGeometry(6,4.5),new THREE.MeshBasicMaterial({map:curT,transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,fog:false}));
-  wall.visible=false; scene.add(wall);
+// A pair of approach marks inside this line's clearance envelope.
+(()=>{
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+  const ctx=canvas.getContext('2d');
+  ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#fff';
+  ctx.shadowColor='#fff';ctx.shadowBlur=8;
+  ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(15,24);ctx.lineTo(241,24);ctx.stroke();
+  for(const x of [32,224])for(let i=0;i<3;i++){
+    const y=50+65*i;ctx.lineWidth=11;ctx.globalAlpha=1-i*.26;
+    ctx.beginPath();ctx.moveTo(x-18,y+39);ctx.lineTo(x,y);ctx.lineTo(x+18,y+39);ctx.stroke();
+  }
+  const band=new THREE.Mesh(new THREE.PlaneGeometry(2.65,3.4),new THREE.MeshBasicMaterial({
+    map:new THREE.CanvasTexture(canvas),transparent:true,depthWrite:false,toneMapped:false,fog:false
+  }));
+  band.visible=false;scene.add(band);
   const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false})); halo.visible=false; scene.add(halo);
   const COL={85:0xff8a20,55:0xffd23a,45:0xffd23a,0:0xff3a2a};
   // the next restriction ahead of the train
   window.nextRestr=()=>{ const lg=L(), out=[];
-    if(pos<lg.limFrom) out.push({s:lg.limFrom,kmh:LIM_KMH,name:'制限速度',sub:LIM_KMH+' km/h'});
-    if((EV.kind==='Y'||EV.kind==='R')&&EV.sig&&pos<EV.sig.s) out.push({s:EV.sig.s,kmh:EV.sig.aspect==='R'?0:55,name:EV.sig.aspect==='R'?'閉塞 停止':'閉塞 注意',sub:EV.sig.aspect==='R'?'停止':'55 km/h',sig:EV.sig});
+    if(pos<lg.limFrom&&effLim(pos)>=LIM_KMH&&effLim(lg.limFrom+.01)===LIM_KMH) out.push({s:lg.limFrom,kmh:LIM_KMH,name:'制限速度',sub:LIM_KMH+' km/h'});
+    if((EV.kind==='Y'||EV.kind==='R')&&EV.sig&&pos<EV.sig.s) out.push({s:EV.sig.s,kmh:EV.sig.aspect==='R'?0:55,name:EV.sig.aspect==='R'?txt('閉塞號誌','閉塞信号'):txt('注意號誌','注意信号'),sub:EV.sig.aspect==='R'?txt('停車','停止'):'55 km/h',sig:EV.sig});
     if(EV.kind==='JOKO'&&pos<JK.a) out.push({s:JK.a,kmh:45,name:'徐行',sub:'45 km/h'});
     if(leg===2&&pos<SEA_A) out.push({s:SEA_A,kmh:60,name:'強風規制',sub:'60 km/h'});
     if(EV.kind==='OBST'&&OB.car.visible&&EV.st!=='clear'&&pos<OB.x) out.push({s:OB.x-8,kmh:0,name:'踏切支障',sub:'停止'});
     out.sort((a,b)=>a.s-b.s); const n=out[0]; return n&&n.s-pos<800?n:null; };
   const up=updateLight; updateLight=function(now){ up(now); const n=nextRestr(), t=now/1000;
-    if(!n){ band.visible=wall.visible=halo.visible=false; return; }
-    const col=new THREE.Color(COL[n.kmh]??0xffd23a), pulse=0.6+0.4*Math.sin(t*4);
-    P(n.s,0,0.64,band.position); band.rotation.set(-Math.PI/2,0,rotY(n.s)); band.position.x+=Math.cos(rotY(n.s))*0; band.material.color.copy(col).multiplyScalar(0.7+0.5*pulse); band.visible=true;
-    P(n.s,2.0,0,band.position); band.position.y=0.64;
-    P(n.s,2.0,2.8,wall.position); wall.rotation.set(0,rotY(n.s),0); wall.material.color.copy(col); wall.material.opacity=0.12+0.15*pulse; wall.visible=true;
+    if(!n||state!=='run'||camMode!=='cab'||window.DBG_CAM){band.visible=halo.visible=false;return;}
+    const col=band.material.color.setHex(COL[n.kmh]??0xffd23a);
+    const d=n.s-pos;
+    band.visible=d>0&&d<145;
+    if(band.visible){
+      P(n.s-1.4,0,Y_RT+.052,band.position);
+      band.rotation.set(-Math.PI/2,rotY(n.s-1.4),0,'YXZ');
+      band.material.opacity=(.88+.11*Math.sin(t*4))*smooth((145-d)/45);
+    }
     if(n.sig){ P(n.sig.s,-2.55,4.0,halo.position); halo.material.color.copy(col); const sc=5.5+Math.sin(t*5)*1.5; halo.scale.set(sc,sc,1); halo.visible=true; } else halo.visible=false; };
   window.hintReady=true; })();
 // ═══ the sea crossing between Kiriminato and Hoshikawa ═══
@@ -54,10 +65,48 @@ const SEA=(()=>{ const band=(x,z)=>{ const sv=-z, lat=x-tx(sv); return lat>-4.4&
   const A=new THREE.Vector3(), B=new THREE.Vector3(), UP=new THREE.Vector3(0,1,0), Q=new THREE.Quaternion();
   const bar=(s1,l1,y1,s2,l2,y2,t)=>{ P(s1,l1,y1,A); P(s2,l2,y2,B); const d=B.clone().sub(A), len=d.length(); Q.setFromUnitVectors(UP,d.normalize()); const m=new THREE.Matrix4().compose(A.clone().add(B).multiplyScalar(0.5),Q,new THREE.Vector3(t,len,t)); mem.push(m); };
   const PL=12, H=6.6, LS=[-2.9,6.9];
+  // Paint one enamelled gusset. Both faces of every upright share the
+  // plate, so the rivet pattern and flaked paint cost one draw per pass.
+  const plate=document.createElement('canvas');plate.width=128;plate.height=256;
+  const ink=plate.getContext('2d');
+  const enamel=ink.createLinearGradient(0,0,128,255);
+  for(const [x,c] of [[0,'#83b7bf'],[.46,'#527e88'],[1,'#355462']])enamel.addColorStop(x,c);
+  ink.fillStyle=enamel;ink.fillRect(0,0,128,256);
+  ink.strokeStyle='#203d46';ink.lineWidth=4;ink.strokeRect(2,2,124,252);
+  ink.fillStyle='#192e35';ink.fillRect(36,7,56,242);
+  for(let y=10;y<220;y+=57){
+    ink.fillStyle='#ffcb58';ink.beginPath();ink.moveTo(37,y+23);ink.lineTo(91,y);
+    ink.lineTo(91,y+26);ink.lineTo(37,y+49);ink.fill();
+  }
+  for(let y=19;y<256;y+=44)for(const x of [19,109]){
+    ink.fillStyle='#81361e69';ink.fillRect(x-4,y,7,13+(y%18));
+    for(const [d,c] of [[3,'#19343f'],[0,'#99b8b9'],[-2,'#56858b']]){
+      ink.fillStyle=c;ink.beginPath();ink.arc(x,y+d,d<0?6:8,0,Math.PI*2);ink.fill();
+    }
+  }
+  for(let i=1;i<=720;i++){
+    ink.fillStyle=i%3?'#0c272e32':'#e3c59338';
+    ink.fillRect(i*53.8%128,i*i*11.6%256,1+i%3,2);
+  }
+  const paint=new THREE.CanvasTexture(plate);paint.encoding=THREE.sRGBEncoding;
+  const fittings=new THREE.InstancedMesh(unit,new THREE.MeshLambertMaterial({map:paint}),2*Math.ceil(L/PL));
+  const matrix=new THREE.Matrix4(),scale=new THREE.Vector3(.405,.83,.387);
+  fittings.userData.range=Q_LOW?125:240;fittings.receiveShadow=true;G.add(fittings);
   for(let s0=SEA_A; s0<SEA_B; s0+=PL){ const s1=Math.min(SEA_B,s0+PL), k=Math.round((s0-SEA_A)/PL);
     for(const l of LS){ bar(s0,l,0.62,s0,l,0.62+H,0.32); bar(s0,l,0.62+H,s1,l,0.62+H,0.4); bar(s0,l,0.5,s1,l,0.5,0.55); if(k%2) bar(s0,l,0.62,s1,l,0.62+H,0.26); else bar(s0,l,0.62+H,s1,l,0.62,0.26); }
+    for(let j=0;j<2;j++){
+      const l=LS[j];
+      P(s0,l,1.34,A);
+      matrix.compose(A,Q.setFromAxisAngle(UP,rotY(s0)),scale);fittings.setMatrixAt(k*2+j,matrix);
+      // Continuous safety handrail, stanchions and toe board.
+      for(const y of [1.16,1.67])bar(s0,l,y,s1,l,y,.064);
+      for(let s=s0+3;s<s1;s+=3)bar(s,l,.72,s,l,1.675,.066);
+      bar(s0,l,.81,s1,l,.81,.127);
+    }
     bar(s0,LS[0],0.62+H,s0,LS[1],0.62+H,0.28); bar(s0,LS[0],0.62+H,s1,LS[1],0.62+H,0.16); }
-  const truss=new THREE.InstancedMesh(unit,GRN,mem.length); mem.forEach((m,i)=>truss.setMatrixAt(i,m)); truss.castShadow=true; truss.receiveShadow=true; G.add(truss);
+  for(const l of LS)bar(SEA_B,l,.62,SEA_B,l,.62+H,.32);
+  bar(SEA_B,LS[0],.62+H,SEA_B,LS[1],.62+H,.28);
+  const truss=new THREE.InstancedMesh(unit,GRN,mem.length); mem.forEach((m,i)=>truss.setMatrixAt(i,m)); truss.userData.range=Q_LOW?242:520;truss.castShadow=true; truss.receiveShadow=true; G.add(truss);
   const gird=[]; const gb=(s1,l1,y1,s2,l2,y2,t)=>{ bar(s1,l1,y1,s2,l2,y2,t); gird.push(mem.pop()); };
   for(let s0=SEA_A; s0<SEA_B; s0+=30){ const s1=Math.min(SEA_B,s0+30); for(const l of [11.0,14.6]){ gb(s0,l,0.3,s1,l,0.3,1.1); gb(s0,l,1.25,s1,l,1.25,0.08); } }
   const gm=new THREE.InstancedMesh(unit,std('#5a8a6a',0.5,0.4),gird.length); gird.forEach((m,i)=>gm.setMatrixAt(i,m)); gm.castShadow=true; G.add(gm);

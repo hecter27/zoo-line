@@ -69,7 +69,13 @@ const ATM=(()=>{
         float ripple=texture2D(detailMap,p.yx*vec2(1.8,2.1)+.052*n-vec2(tide*.014,tide*.023)).r;
         float rim=1.-smoothstep(70.,360.,length(vViewPosition));
         float sparkle=smoothstep(.65,.82,.55*n.x+.45*ripple);
-        float spec=.052+.15*n.y+.064*ripple+.65*sparkle;
+        // Longer swell below the wind ripples. Ribbons of reflected
+        // sky break into fine glints at the crests.
+        float swell=sin(.27*coastXY.y+.061*coastXY.x+2.2*n.y+tide*1.07);
+        float crest=smoothstep(.62,.89,ripple*.63+.37*n.y+.115*swell);
+        float spec=.024+.09*n.y+.05*ripple+.44*sparkle+.34*crest;
+        float spread=sin(.036*coastXY.x-.054*coastXY.y+.4*swell+tide*.24);
+        gl_FragColor.rgb*=1.+(.095*spread+.053*swell)*rim;
         gl_FragColor.rgb+=glint*spec*rim;
         #include <tonemapping_fragment>
       `);

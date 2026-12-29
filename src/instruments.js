@@ -84,6 +84,25 @@ function drawStopGauge(g){
     g.fillStyle=i?'#91a5ad':'#fff';g.fillRect(u-1,y+(i?37:24),i?1:2,i?9:22);
     ink(g,m,u,y+54,10,m<0?'#ff9980':i?'#cee1e1':'#9af3c4');
   }
+  // Same deceleration curve as the simulation, including adhesion in rain.
+  // A hollow diamond is the projected stop. The solid pointer is the cab.
+  if(v>.15&&notch<0&&SHIFT.showPrediction()){
+    // The simulation updates speed before position. Correct the half
+    // tick of travel that a continuous integral includes at the start.
+    const runout=Math.max(0,stoppingDistance(-notch)-v*STEP*.5);
+    const rest=r-runout,end=at(rest);
+    const px=clamp(end,cur,x+w-2),py=y+31;
+    const color=Math.abs(rest)<=band?'#8fffc7':rest < -band?'#ff9076':'#8bdaf1';
+    g.strokeStyle=color;g.lineWidth=1.5;g.beginPath();
+    g.moveTo(cur,py);g.lineTo(px-4,py);g.stroke();
+    if(end>x+w-2){
+      g.fillStyle=color;g.beginPath();g.moveTo(px-6,py-4);g.lineTo(px,py);
+      g.lineTo(px-6,py+4);g.closePath();g.fill();
+    }else if(px-cur>7){
+      g.fillStyle='#07222b';g.beginPath();g.moveTo(px,py-4.6);g.lineTo(px+4.6,py);
+      g.lineTo(px,py+4.6);g.lineTo(px-4.6,py);g.closePath();g.fill();g.stroke();
+    }
+  }
   g.fillStyle=tone;g.fillRect(x,y+44,cur-x,2);
   g.beginPath();g.moveTo(cur,y+43);g.lineTo(cur-6,y+26);g.lineTo(cur+6,y+26);g.closePath();g.fill();
   g.restore();

@@ -300,6 +300,11 @@ function writeDeskTexture(g){
   annunciator(g,dim);
   const kmh=v*3.6,limit=effLim(pos),over=kmh>limit+.5;
   g.strokeStyle='#fa775c';g.lineWidth=s.r*.049;g.beginPath();g.arc(s.x,s.y,s.r*.968,dialAngle(limit/120),dialAngle(1));g.stroke();
+  // A luminous index on the speed ring marks the active limit.
+  g.save();g.translate(s.x,s.y);g.rotate(dialAngle(limit/120));
+  g.fillStyle=over?'#ff7250':'#ffda90';
+  g.beginPath();g.moveTo(.82*s.r,0);g.lineTo(.982*s.r,-3.2);
+  g.lineTo(.982*s.r,3.2);g.closePath();g.fill();g.restore();
   sweep(g,s,kmh/120,'#ff8a58');
   enamel(g,s.x-s.r*.41,s.y+s.r*.22,s.r*.82,s.r*.38,4,'#030e12','#354248');
   ink(g,Math.round(kmh),s.x,s.y+s.r*.416,s.r*.31,over?'#ff805c':'#aeffe1');
@@ -357,11 +362,23 @@ function drawDesk(g){
   const warn=state==='run'?nextRestr():null;
   if(warn||over||atsTrip){
     const d=warn?Math.max(0,Math.round(warn.s-pos)):0;
-    const restriction=warn?(warn.name.endsWith(warn.sub)?warn.name:warn.name+'   '+warn.sub):'';
-    const text=atsTrip?'ATS 作動　非常ブレーキ':over?'速度超過　減速してください':restriction+'    ／    '+d+' m';
-    const bw=Math.min(W-56,275), by=y+(short?71:1), hot=over||atsTrip||warn?.kmh===0;
-    enamel(g,(W-bw)/2,by,bw,31,6,hot?'#7e2119f5':'#19242bf2',hot?'#ffa187':'#ffcb72');
-    ink(g,text,W/2,by+16,13,hot?'#fff':'#ffda8c');
+    const bw=Math.min(W-56,short?241:263), by=y+(short?71:1), hot=over||atsTrip||warn?.kmh===0;
+    const bx=(W-bw)/2,rim=hot?'#ffac94':'#ffcd78';
+    enamel(g,bx,by,bw,31,6,hot?'#76201cf5':'#10212af5',rim);
+    if(over||atsTrip){
+      ink(g,atsTrip?'ATS 作動　非常ブレーキ':'速度超過　減速してください',W/2,by+16,13,'#fff','center',700,bw-16);
+    }else{
+      const x=bx+9;
+      ink(g,warn.name,x,by+14,12,rim,'left',700,74);
+      ink(g,warn.sub,W/2,by+14,14,'#fff','center',700,68);
+      ink(g,d+' m',bx+bw-10,by+14,14,rim,'right',700,64);
+      // Distance still to run to the restriction. Each division is 100 m.
+      const step=(bw-16)/8;
+      for(let j=0;j<8;j++){
+        g.fillStyle='#7c989d66';g.fillRect(x+j*step,by+25,step-3,2);
+        g.fillStyle=rim;g.fillRect(x+j*step,by+25,(step-3)*clamp((warn.s-pos)/100-j,0,1),2);
+      }
+    }
   }
   if(!STORY.drawPA(g,y+(short?106:39))&&annT>0){
     const by=y+(short?106:39);
