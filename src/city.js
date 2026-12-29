@@ -400,7 +400,10 @@ for(const j of Object.values(JIM)){
 PM_LOW=false; traffic.forEach((c,i)=>{ c.jt=JCAR_T(i); c.ji=JIM[c.jt].i++; const cl=JCAR_COL[c.jt]; tmpC.setHex(cl[Math.floor(rnd()*cl.length)]).convertSRGBToLinear(); c.paint=tmpC.clone();JIM[c.jt].m.setColorAt(c.ji,tmpC); });
 function placeCar(c,i,origin){
   const J=JIM[c.jt],yw=c.dir>0?0:Math.PI;
-  const body=Math.abs(c.s-origin)<(Q_LOW?62:112)?J.m:J.far;
+  // Scale the changeover with the lens and keep a small hysteresis band.
+  const range=Q_LOW?clamp(H*camera.projectionMatrix.elements[5]*.046,35,72)+(c.detailed?4:0):112;
+  c.detailed=Math.abs(c.s-origin)<range;
+  const body=c.detailed?J.m:J.far;
   c.ji=body.count++;body.setColorAt(c.ji,c.paint);
   placeL(body,c.ji,c.s,c.lat,.06,yw,0,0,0);
   placeL(J.g,J.g.count++,c.s,c.lat,.06,yw,0,0,0);
@@ -492,38 +495,27 @@ function updateTraffic(dt,pos){ const now=streetTime=(streetTime+dt)%4000;
 // ═══════════════════════════════════════════════════════════════
 // STATIONS
 // ═══════════════════════════════════════════════════════════════
-function nameBoardTex(i,side){ const st=STATIONS[i], prev=STATIONS[i+side], next=STATIONS[i-side];
-  const scale=Q_LOW?.75:1;
-  return ctex(1024*scale,384*scale,(g,w,h)=>{ g.scale(scale,scale);w=1024;h=384; g.fillStyle='#fbfbf8'; g.fillRect(0,0,w,h); g.fillStyle=LINE.color; g.fillRect(0,0,w,18);
-    g.fillStyle='#fff'; g.strokeStyle=LINE.color; g.lineWidth=10; g.beginPath(); g.arc(150,150,62,0,6.28); g.fill(); g.stroke();
-    g.fillStyle=LINE.color; g.textAlign='center'; g.font='bold 40px Courier New'; g.fillText(LINE.code,150,140);
-    g.font='bold 50px Courier New'; g.fillText(String(i+1).padStart(2,'0'),150,192);
-    g.fillStyle='#1a1d20'; g.font='bold 148px '+FONT_JP; g.fillText(st.name,560,190);
-    g.fillStyle='#4a5058'; g.font='600 44px Helvetica,Arial,sans-serif'; g.fillText(st.rom,560,250);
-    g.fillStyle='#2b3035'; g.fillRect(0,282,w,102); g.fillStyle=LINE.color; g.fillRect(0,282,w,8);
-    if(prev){ g.textAlign='left'; g.font='bold 40px '+FONT_JP; g.fillStyle='#fff'; g.fillText('◀ '+prev.name,34,350,189); g.font='26px Helvetica'; g.fillStyle='#aab4bc'; g.fillText(prev.rom,236,350,245); }
-    if(next){ g.textAlign='right'; g.font='bold 40px '+FONT_JP; g.fillStyle='#fff'; g.fillText(next.name+' ▶',w-34,350,189); g.font='26px Helvetica'; g.fillStyle='#aab4bc'; g.fillText(next.rom,w-236,350,245); } }); }
-function hangTex(i,num){ const st=STATIONS[i]; return ctex(512,160,(g,w,h)=>{ g.fillStyle='#1d2a36'; g.fillRect(0,0,w,h); g.fillStyle=LINE.color; g.fillRect(0,h-10,w,10);
-  g.fillStyle='#fff'; g.textAlign='center'; g.font='bold 74px '+FONT_JP; g.fillText(st.name,w/2+22,92);
-  g.fillStyle='#b9c6d0'; g.font='600 28px Helvetica'; g.fillText(st.rom.toUpperCase(),w/2+22,134);
-  g.fillStyle='#f2c21a'; g.fillRect(18,34,62,62); g.fillStyle='#111'; g.font='bold 50px Helvetica'; g.fillText(num,49,84); }); }
 function plainTex(txt,bg,fg,fs,w,h){ return ctex(w||128,h||128,(g,W2,H2)=>{ g.fillStyle=bg; g.fillRect(0,0,W2,H2); g.lineWidth=6; g.strokeStyle='#222'; g.strokeRect(3,3,W2-6,H2-6);
   g.fillStyle=fg; g.textAlign='center'; g.textBaseline='middle'; g.font='bold '+(fs||64)+'px '+FONT_JP; g.fillText(txt,W2/2,H2/2+4); }); }
 let dialMinute=-1;
 function stationClock(g,seconds){
   dialMinute=Math.floor(seconds/60);
+  g.setTransform(2,0,0,2,0,0);
   g.fillStyle='#fafaf6';g.fillRect(0,0,128,128);g.save();g.translate(64,64);
   g.beginPath();g.arc(0,0,60,0,6.29);g.lineWidth=6;g.strokeStyle='#212827';g.stroke();
   g.fillStyle='#192725';
   for(let i=0;i<60;i++){
     g.save();g.rotate(i*Math.PI/30);if(i%5)g.fillRect(-.7,-55,1.4,3);else g.fillRect(-2,-55,4,9);g.restore();
   }
-  for(const [unit,len,w] of [[43200,31,6],[3600,44,3.5]]){
+  g.font='bold 11px sans-serif';g.textAlign='center';g.textBaseline='middle';
+  for(const [v,x,y] of [['12',0,-37],['3',37,0],['6',0,37],['9',-37,0]])g.fillText(v,x,y);
+  g.font='bold 6px sans-serif';g.fillStyle='#466e64';g.fillText('HH',0,-17);g.fillStyle='#192725';
+  for(const [unit,len,w] of [[43200,29,5],[3600,44,3.5]]){
     g.save();g.rotate(seconds*2*Math.PI/unit);g.fillRect(-w*.5,-len,w,len+6);g.restore();
   }
   g.beginPath();g.arc(0,0,4,0,6.29);g.fillStyle='#ae4233';g.fill();g.restore();
 }
-const clockTex=ctex(128,128,g=>stationClock(g,LEGS[0].dep));
+const clockTex=ctex(256,256,g=>stationClock(g,LEGS[0].dep));
 function setStationClock(seconds){
   if(dialMinute===Math.floor(seconds/60))return;
   stationClock(clockTex.image.getContext('2d'),seconds);clockTex.needsUpdate=true;
@@ -702,13 +694,17 @@ const SIGNAL_HEAD=(()=>{
         0x14191b,0,y+.005,.24,-Math.PI/2);
       for(const a of [-1,1])piece(new THREE.CylinderGeometry(.012,.012,.022,6),0xa2a399,.207*a,y,.125,Math.PI/2);
     }
+    if(levels.length===2)piece(new THREE.BoxGeometry(.512,.211,.091),0x202a32,0,-.644,.108);
+    else piece(new THREE.BoxGeometry(.493,.323,.102),0x253039,0,-.9,.094);
     return bakeGroup(root);
   }
   const start=shell([.22,-.22]),block=shell([.37,0,-.37]);
   const plate=tmat(plainTex('出 発','#f8f8ed','#111820',65,256,96));
   return (root,two)=>{
     root.add(new THREE.Mesh(two?start:block,steel));
-    if(two)plane(.48,.18,plate,0,-.644,.148,0,root);
+    if(two){
+      plane(.48,.18,plate,0,-.644,.156,0,root);
+    }
     return (two?[.22,-.22]:[.37,0,-.37]).map(y=>{
       const m=new THREE.Mesh(lens,new THREE.MeshBasicMaterial({map:optics,color:C(0x281f1f),toneMapped:false}));
       m.position.set(0,y,.152);root.add(m);return m;
@@ -747,7 +743,9 @@ const PLATFORM_INFO=(()=>{
       g.fillStyle='#0b1216';g.fillRect(0,76,512,52);
       g.fillStyle=end||phase==='close'?'#ff8362':phase==='ready'?'#77ef9c':'#ffc16d';
       g.font='bold 28px '+FONT_JP;
-      const label=end?'ご乗車になれません':phase==='close'?'ドアが閉まります':phase==='near'?'まもなく 電車がまいります':phase==='open'?'乗降中　足もとにご注意ください':phase==='ready'?'発車します':phase==='lock'?'戸閉確認中':'次は　'+STATIONS[k-side].name+'　です';
+      const message={close:'ドアが閉まります',near:'まもなく 電車がまいります',open:'乗降中　足もとにご注意ください',
+        ready:'発車します',out:'発車しました',lock:'戸閉確認中',halt:'停車中',opening:'ドアが開きます',closing:'ドアが閉まります'};
+      const label=end?'ご乗車になれません':message[phase]||'次は　'+STATIONS[k-side].name+'　です';
       g.fillText(label,12,113,488);
       g.fillStyle='#0005';for(let y=77;y<128;y+=3)g.fillRect(0,y,512,1);
       texture.needsUpdate=true;
@@ -758,15 +756,17 @@ const PLATFORM_INFO=(()=>{
   }
   let last=-1,old='';
   function refresh(){
-    const k=state==='intro'||state==='boarding'||state==='run'&&pos<STATIONS[leg].s+34?leg:leg+1;
+    const leaving=state==='run'&&pos<STATIONS[leg].s+34;
+    const k=state==='intro'||state==='boarding'||leaving?leg:leg+1;
     const ready=departureClear(k);
-    const phase=state==='intro'?'idle':ready?'ready':state==='run'||state==='stopped'&&!doorsGo?'near':
+    const phase=state==='intro'?'idle':leaving&&pos>STATIONS[leg].s+1?'out':ready?'ready':
+      state==='run'?(L().stopS-pos<380?'near':'idle'):state==='stopped'&&!doorsGo?'halt':
       state==='boarding'&&bseq.chime&&!doorsSecured()?'close':doorsSecured()?'lock':
-      hdOpen>.995&&ownOpen>.995?'open':'moving';
+      hdOpen>.995&&ownOpen>.995?'open':doorOpen?'opening':'closing';
     if(k===last&&old===phase)return;
     if(last>=0&&k!==last)boards[last]('idle');
     old=phase;last=k;boards[k](phase);
-    const status={idle:'待機',ready:'出発可',close:'閉扉予告',near:'進入',lock:'戸閉',open:'乗降中',moving:doorOpen?'開扉中':'閉扉中'}[phase];
+    const status={idle:'待機',ready:'出発可',close:'閉扉予告',near:'進入',lock:'戸閉',open:'乗降中',out:'発車済',halt:'停車中',opening:'開扉中',closing:'閉扉中'}[phase];
     monitors.forEach(({map},i)=>{
       const g=map.image.getContext('2d'),col=ready||phase==='lock'?'#6affbf':phase==='near'?'#b3c9d6':phase==='close'?'#ff8153':'#ffe082';
       g.fillStyle='#07181d';g.fillRect(0,0,256,160);g.fillStyle=col;
@@ -784,12 +784,9 @@ const PLATFORM_INFO=(()=>{
   }
   return {board,monitors,refresh};
 })();
-const exitT=ctex(512,128,(g,w,h)=>{ g.fillStyle='#f2c21a'; g.fillRect(0,0,w,h); g.fillStyle='#111'; g.font='bold 64px Helvetica'; g.fillText('↑',22,92); g.font='bold 54px '+FONT_JP; g.fillText('出口',92,76);
-      g.font='bold 26px Helvetica'; g.fillText('Exit',96,112); g.fillStyle='#1f6fb4'; g.fillRect(250,20,100,88); g.fillStyle='#fff'; g.font='bold 30px '+FONT_JP; g.fillText('東口',262,76); g.fillStyle='#111'; g.font='bold 26px '+FONT_JP; g.fillText('バス・タクシー',362,76,138); });
-const xferT=ctex(512,128,(g,w,h)=>{ g.fillStyle='#1f8a4a'; g.fillRect(0,0,w,h); g.fillStyle='#fff'; g.font='bold 50px '+FONT_JP; g.fillText('のりかえ',24,74); g.font='bold 24px Helvetica'; g.fillText('Transfer',28,108);
-      g.fillStyle='#fff'; g.fillRect(250,22,84,84); g.fillStyle='#1f9a78'; g.font='bold 44px Helvetica'; g.textAlign='center'; g.fillText(LINE.code,292,80); g.fillStyle='#fff'; g.font='bold 28px '+FONT_JP; g.fillText('環海線 →',430,76); });
+const homePlate=tmat(plainTex('場 内','#f8f8ed','#111820',48,160,100));
 const stationPieces=[];
-STATIONS.forEach((st,i)=>{ const start=scene.children.length;const DY=PLAT_Y-1.12;
+STATIONS.forEach((st,i)=>{ const start=scene.children.length,signage=SIGNS.begin(i);const DY=PLAT_Y-1.12;
   const style=PATINA.deck(i),zS=-(st.s+PLAT_FWD), zE=-(st.s-PLAT_BACK), zc=(zS+zE)/2, L=zE-zS;
   [[-1,'1'],[1,'2']].forEach(([side,num])=>{
     const edge=side<0?-1.72:5.72, wdt=side<0?6.4:5.4, cx=edge+side*wdt/2;
@@ -801,19 +798,8 @@ STATIONS.forEach((st,i)=>{ const start=scene.children.length;const DY=PLAT_Y-1.1
     const roofL=L*0.74, rz=zc-L*0.05, rcx=cx+side*0.1;
     box(wdt-0.4,0.14,roofL,M.roof,rcx,4.42+DY,rz,true,false); box(wdt-0.6,0.04,roofL,style.ceiling,rcx,4.33+DY,rz);
     box(0.08,0.42,roofL,lam(TERMINALS[i][0]),edge+side*0.25,4.3+DY,rz,true,false);
-    let n=0; for(let z=rz-roofL/2+4; NO_PILLARS?false:z<rz+roofL/2; z+=10,n++){ box(0.26,3.2,0.26,M.steel,cx+side*1.3,PLAT_Y+1.6,z,true,false);
-      if(n%2===0){ const ad=tmat(adTex[(n/2+i)%adTex.length],{emissive:C(0x505050)}); ad.emissiveMap=ad.map;
-        box(0.06,1.3,0.66,ad,cx+side*1.3-side*0.16,PLAT_Y+1.5,z); } }
     for(let z=rz-roofL/2+3; z<rz+roofL/2; z+=5) box(0.12,0.04,2.0,M.light,edge+side*1.6,4.30+DY,z);
-    const ht=tmat(hangTex(i,num));
-    for(const k of [0.16,0.5,0.84]){ const z=rz-roofL/2+roofL*k; plane(2.8,0.875,ht,edge+side*1.9,3.55+DY,z+0.01,0); plane(2.8,0.875,ht,edge+side*1.9,3.55+DY,z-0.01,Math.PI);
-      box(2.84,0.9,0.015,M.dark,edge+side*1.9,3.55+DY,z); box(0.03,0.62,0.03,M.steel,edge+side*1.9,4.0+DY,z); }
-    const czz=rz+roofL*0.1, clk=new THREE.Mesh(new THREE.CircleGeometry(0.34,24),tmat(clockTex,{side:THREE.DoubleSide}));
-    clk.position.set(edge+side*2.6,3.7+DY,czz); scene.add(clk); box(0.03,0.5,0.03,M.steel,edge+side*2.6,4.1+DY,czz);
-    const nb=tmat(nameBoardTex(i,side));
-    for(const zz of [-(st.s-30), -(st.s-92)]){ const bx=edge+side*(wdt-.36);
-      plane(3.2,1.2,nb,bx,PLAT_Y+1.85,zz,side<0?Math.PI/2:-Math.PI/2);
-      box(0.08,1.9,0.08,M.steel,bx+side*0.05,PLAT_Y+0.95,zz-1.45,true); box(0.08,1.9,0.08,M.steel,bx+side*0.05,PLAT_Y+0.95,zz+1.45,true); }
+    signage.platform(side,edge,wdt);
     for(let z=zS+25; z<zE-8; z+=24){ const seat=PATINA.age[i]>.6?M.dark:M.bench; box(0.5,0.08,2.2,seat,edge+side*3.4,PLAT_Y+0.46,z,true); box(0.08,0.4,2.2,seat,edge+side*3.66,PLAT_Y+0.72,z,true);
       box(0.5,0.46,0.08,M.steel,edge+side*3.4,PLAT_Y+0.23,z-1.0,true); box(0.5,0.46,0.08,M.steel,edge+side*3.4,PLAT_Y+0.23,z+1.0,true);
       box(0.4,0.8,0.4,lam(0x4a5a64),edge+side*3.4,PLAT_Y+0.4,z+2.4,true); }
@@ -827,12 +813,6 @@ STATIONS.forEach((st,i)=>{ const start=scene.children.length;const DY=PLAT_Y-1.1
     plane(L,1.176,fenceLining[+(i>=5&&i<=7)],edge+side*(wdt-.037),PLAT_Y+.596,zc,-side*Math.PI/2);
     box(0.5,2.8,4.2,lam(0x6d747a),edge+side*(wdt-0.9),PLAT_Y+1.4,rz+roofL*0.35,true,true);
     box(0.46,0.5,4.1,lam(0x2a2e33),edge+side*(wdt-0.68),PLAT_Y+2.3,rz+roofL*0.35);
-    // departure indicator (発車標): LED rows, double-sided
-    const dep=PLATFORM_INFO.board(i,side);
-    const depM=lam(0x000000,{emissiveMap:dep,emissive:C(0xffffff)});
-    for(const k of [0.32,0.68]){ const z=rz-roofL/2+roofL*k;
-      box(2.7,0.72,0.14,M.dark,edge+side*2.4,3.62+DY,z,true,false); plane(2.6,0.65,depM,edge+side*2.4,3.62+DY,z+0.075,0); plane(2.6,0.65,depM,edge+side*2.4,3.62+DY,z-0.075,Math.PI);
-      box(0.04,0.55,0.04,M.steel,edge+side*1.6,4.12+DY,z); box(0.04,0.55,0.04,M.steel,edge+side*3.2,4.12+DY,z); }
     // steel roof beams under the canopy
     for(let z=rz-roofL/2+2; z<rz+roofL/2; z+=5) box(wdt-0.8,0.16,0.14,lam(0x4a5058),rcx,4.26+DY,z,false,false);
     box(0.14,0.22,roofL,lam(0x4a5058),cx+side*1.3,4.24+DY,rz,false,false);
@@ -841,23 +821,6 @@ STATIONS.forEach((st,i)=>{ const start=scene.children.length;const DY=PLAT_Y-1.1
       if(Math.abs(dz-39)<6.3||Math.abs(dz-103)<6.3||Math.abs(dz-92)<2.7)continue;
       const ad=tmat(adTex[(Math.round((z-zS-10)/14)+i)%adTex.length]); ad.emissive=C(0x2a2a2a); ad.emissiveMap=ad.map;
       box(0.05,1.1,1.7,lam(0x2a2e33),edge+side*(wdt-0.06),PLAT_Y+1.25,z,false,false); plane(1.55,0.95,ad,edge+side*(wdt-0.1),PLAT_Y+1.25,z,side<0?Math.PI/2:-Math.PI/2); }
-    // blue direction boards over the platform edge
-    const toList=side<0?STATIONS.slice(i+1):STATIONS.slice(0,i).reverse();
-    const dirT=ctex(512,128,(g,w,h)=>{ g.fillStyle='#1d4a96'; g.fillRect(0,0,w,h); g.fillStyle='#fff'; g.fillRect(12,12,84,104); g.fillStyle='#1d4a96';
-      g.font='bold 90px Helvetica'; g.textAlign='center'; g.fillText(side<0?'1':'2',54,100); g.fillStyle='#fff'; g.textAlign='left';
-      g.font='bold 42px '+FONT_JP; g.fillText(toList.length?toList[0].name+(toList.length>1?'・'+toList[toList.length-1].name:'')+' 方面':'当駅止まり',114,62,372);
-      g.font='22px Helvetica'; g.fillText(toList.length?'for '+toList[toList.length-1].rom:'Terminal',116,100); g.fillStyle='#e8402a'; g.fillRect(w-14,0,14,h); });
-    const dirM=tmat(dirT);
-    for(const k of [0.24,0.6]){ const z=rz-roofL/2+roofL*k; plane(3.2,0.8,dirM,edge+side*0.95,3.66+DY,z+0.012,0); plane(3.2,0.8,dirM,edge+side*0.95,3.66+DY,z-0.012,Math.PI);
-      box(3.24,0.84,0.02,M.dark,edge+side*0.95,3.66+DY,z); box(0.03,0.5,0.03,M.steel,edge+side*0.95,4.1+DY,z); }
-    // yellow exit and green transfer signs hanging over the platform
-    [[0.36,exitT],[0.52,xferT],[0.78,exitT]].forEach(([k,t])=>{ const z=rz-roofL/2+roofL*k, m=tmat(t); plane(2.9,0.72,m,edge+side*2.9,3.7+DY,z+0.012,0); plane(2.9,0.72,m,edge+side*2.9,3.7+DY,z-0.012,Math.PI);
-      box(2.94,0.76,0.02,M.dark,edge+side*2.9,3.7+DY,z); box(0.03,0.45,0.03,M.steel,edge+side*2.9,4.15+DY,z); });
-    for(let z=rz-roofL/2+2.5; z<rz+roofL/2; z+=5) box(0.12,0.04,2.0,M.light,edge+side*3.4,4.30+DY,z);
-    // car numbers on the pillars; emergency-stop button signs
-    let pn=0; for(let z=rz-roofL/2+4; NO_PILLARS?false:z<rz+roofL/2; z+=10,pn++){ const fc=side<0?Math.PI/2:-Math.PI/2, px=cx+side*1.3-side*0.136;
-      plane(0.24,0.26,tmat(numTex(1+pn)),px,PLAT_Y+2.3,z,fc);
-      if(pn%3===1){ plane(0.5,0.3,tmat(stopBtnTex),px,PLAT_Y+2.75,z,fc); box(0.08,0.14,0.14,lam(0xd8201a,{emissive:C(0x300000)}),px-side*0.03,PLAT_Y+1.45,z,false,false); } }
     // the inner warning line, extra purlins, speakers and cameras under the canopy
     box(0.05,0.012,L,lam(0xe0bf2c),edge+side*1.03,PLAT_Y+0.004,zc,false,true);
     for(const dx of [0.8,2.0,3.2,4.4]) if(dx<wdt-0.6) box(0.06,0.1,roofL,lam(0x4a5058),edge+side*dx,4.22+DY,rz,false,false);
@@ -865,28 +828,37 @@ STATIONS.forEach((st,i)=>{ const start=scene.children.length;const DY=PLAT_Y-1.1
     if(side<0){ // ITV monitors for the driver, the "rear of train" sign, and the starting signal
       const mz=-(st.s+14); box(0.1,3.2,0.1,M.steel,edge+side*0.7,PLAT_Y+1.6,mz,true,false);
       for(const dy of [0,0.52]){ box(0.64,0.46,0.3,M.dark,edge+side*0.7,PLAT_Y+2.9+dy,mz,true,false); plane(0.54,0.36,PLATFORM_INFO.monitors[dy?0:1],edge+side*0.7,PLAT_Y+2.9+dy,mz+0.16,0); }
-      const rearMark=-(st.s-TRAIN_LEN); plane(1.6,0.42,tmat(plainTex(CAR_N+'両編成 最後部','#ffffff','#1a1a1a',40,512,128)),edge+side*1.5,3.4+DY,rearMark+0.01,0); box(0.03,0.6,0.03,M.steel,edge+side*1.5,3.9+DY,rearMark);
       const sz=-(st.s+34); box(0.14,4.4,0.14,M.steel,-2.6,2.2,sz,true,false); const hd=new THREE.Group(); hd.position.set(-2.6,4.35,sz); scene.add(hd);
       const [lgn,lr]=SIGNAL_HEAD(hd,true);
       const gw=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0xff3020),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false})); gw.scale.set(1.3,1.3,1); hd.add(gw);
       START_SIG.push({k:i,lr,lg:lgn,gw}); }
   });
   buildTerminal(i,st);
-  plane(0.62,0.62,tmat(plainTex(String(CAR_N),'#fff','#111',70)),-2.3,PLAT_Y+1.55,-st.s+0.01,0); box(0.06,1.3,0.06,M.steel,-2.3,PLAT_Y+0.65,-st.s,true);
+  signage.finish();
   if(i>0){
-    [300,200,100].forEach(d=>{ const s=st.s-d; P(s,-2.55,1.9,_v); plane(0.8,0.5,tmat(plainTex(String(d),'#f4f4f0','#111',56,160,100)),_v.x,_v.y,_v.z,rotY(s));
-      P(s,-2.55,0.9,_v); box(0.06,1.8,0.06,M.steel,_v.x,_v.y,_v.z,true); });
     const s=st.s-430; P(s,-2.45,0,_v); box(0.14,4.6,0.14,M.steel,_v.x,2.3,_v.z,true);
     const head=new THREE.Group();head.position.set(_v.x,4.4,_v.z);head.rotation.y=rotY(s);scene.add(head);
     const lamps=SIGNAL_HEAD(head,false);
+    plane(.46,.30,homePlate,0,-.9,.15,0,head);
     lamps[0].material.color.copy(C(0x5dffa8));
     const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0x66ffaa),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false}));
     gl.scale.set(1.8,1.8,1); gl.position.set(0,.37,.24); head.add(gl);
   }
   stationPieces.push(scene.children.slice(start));
 });
-LEGS.forEach(l=>{ [[l.limFrom-260,String(LIM_KMH),'#f2c21a','#111'],[l.limFrom,String(LIM_KMH),'#fff','#111'],[l.limTo,'解','#fff','#c8202a']].forEach(([s,t,bg,fg])=>{
-  P(s,-2.6,2.2,_v); plane(0.62,0.62,tmat(plainTex(t,bg,fg,t.length>1?58:70)),_v.x,_v.y,_v.z,rotY(s)); P(s,-2.6,1.0,_v); box(0.07,2.0,0.07,M.steel,_v.x,_v.y,_v.z,true); }); });
+// The three speed-board faces and all of their steelwork are shared across
+// sections. The route's sliding window takes care of hiding distant signs.
+{
+  const supports=IM(new THREE.BoxGeometry(),lam(0xffffff),6*LEGS.length,true,false);
+  const faces=[[String(LIM_KMH),'#f2c21a','#111'],[String(LIM_KMH),'#fff','#111'],['解','#fff','#c8202a']]
+    .map(([t,bg,fg])=>IM(new THREE.PlaneGeometry(.62,.62),tmat(plainTex(t,bg,fg,t.length>1?58:70)),LEGS.length,false,false));
+  LEGS.forEach((l,i)=>[l.limFrom-260,l.limFrom,l.limTo].forEach((s,j)=>{
+    const n=6*i+2*j;
+    place(supports,n,s,-2.6,2.2,.65,.65,.083);supports.setColorAt(n,M.dark.color);
+    place(supports,n+1,s,-2.6,1,.07,2,.07);supports.setColorAt(n+1,M.steel.color);
+    placeL(faces[j],i,s,-2.6,2.2,0,0,0,.044);
+  }));
+}
 // street vending machines and convenience stores
 const vendPos=[]; for(const [r,sd] of [[0,-1],[1,1]]){ let s=-50; while(s<ROUTE_END){ s+=40+rnd()*70; if(Math.abs(s-RIVER_S)<50) continue; const n=1+Math.floor(rnd()*3);
   for(let k=0;k<n;k++) vendPos.push({s:s+k*0.95,lat:ROADS[r]+sd*5.95,sd,c:k}); } }

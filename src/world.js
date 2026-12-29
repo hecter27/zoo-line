@@ -165,8 +165,25 @@ function updateWorld(){
     camera.projectionMatrix.elements[9]=LY.port?-.19:-.347;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   }
-  stationRoots.forEach((g,k)=>{const d=STATIONS[k].s+camera.position.z;g.visible=d>-150&&d<(Q_LOW?515:830);
-    if(g.visible)g.userData.fixtures.visible=d<PLAT_BACK+(Q_LOW?115:236);});
+  const forward=Q_LOW&&camMode==='cab'&&!window.DBG_CAM&&Math.abs(CAB.yaw)<.13;
+  stationRoots.forEach((g,k)=>{
+    const d=STATIONS[k].s+camera.position.z;
+    g.visible=d>(forward?-48:-150)&&d<(Q_LOW?515:830);
+    if(!g.visible)return;
+    g.userData.fixtures.visible=d<PLAT_BACK+(Q_LOW?115:236);
+    SIGNS.update(k,d,forward);
+    for(const {mesh,edges} of g.userData.sections){
+      let n=edges.length;
+      if(forward){
+        let lo=0;
+        while(lo<n){
+          const mid=(lo+n)>>>1;
+          if(edges[mid]<camera.position.z+8)lo=mid+1;else n=mid;
+        }
+      }
+      mesh.count=n;
+    }
+  });
   WAY.update();GROVE.update();RAIL.update();LINE_LIGHT.update();shadows();selectBatches();
 }
 let fpsStart=0,frames=0,slow=0,fast=0,thermal=0;
@@ -202,6 +219,25 @@ function samplePerformance(now){
 }
 // Opaque station hardware shares a unit box. Move fixed parts under a single
 // station root so distant stations can be skipped before traversing thousands of parts.
+// Static hardware only. Sort by the forward edge, including the full
+// projected depth of diagonal braces. This lets the mobile cab drop passed
+// furniture with a count change, without uploading vertex data each frame.
+function orderFixtures(mesh){
+  const data=mesh.instanceMatrix.array,colors=mesh.instanceColor?.array;
+  const ends=new Float32Array(mesh.count);
+  for(let i=0;i<ends.length;i++){
+    const j=i*16;
+    ends[i]=data[j+14]-.5*(Math.abs(data[j+2])+Math.abs(data[j+6])+Math.abs(data[j+10]));
+  }
+  const order=Array.from(ends.keys()).sort((a,b)=>ends[a]-ends[b]);
+  const transform=data.slice(),paint=colors?.slice();
+  order.forEach((n,i)=>{
+    for(let k=0;k<16;k++)data[i*16+k]=transform[n*16+k];
+    if(colors)for(let k=0;k<3;k++)colors[i*3+k]=paint[n*3+k];
+  });
+  return {mesh,edges:Float32Array.from(order,i=>ends[i])};
+}
+const stationSteel=lam(0xffffff);
 const stationRoots=stationPieces.map((list,i)=>{
   const group=new THREE.Group(),batches=new Map();
   scene.add(group);
@@ -213,7 +249,10 @@ const stationRoots=stationPieces.map((list,i)=>{
     }
     // Repeated luminaires, signs and beams were built with separate material
     // objects. Share only equivalent opaque finishes, keeping live maps distinct.
-    const key=[geo,mat.isMeshLambertMaterial&&!mat.userData.dynamic?
+    const solid=geo==='BoxGeometry'&&mat.isMeshLambertMaterial&&!mat.userData.dynamic&&
+      !mat.map&&!mat.emissiveMap&&!mat.emissive.getHex()&&!mat.vertexColors&&mat.side===THREE.FrontSide&&
+      mat.opacity===1&&!mat.alphaTest&&mat.fog&&mat.toneMapped&&mat.onBeforeCompile===stationSteel.onBeforeCompile;
+    const key=solid?'solid':[geo,mat.isMeshLambertMaterial&&!mat.userData.dynamic?
       [mat.color.getHexString(),mat.emissive.getHexString(),mat.emissiveIntensity,
        mat.map?.id,mat.emissiveMap?.id,mat.side,mat.alphaTest,mat.vertexColors,mat.fog,mat.toneMapped,
        mat.customProgramCacheKey()].join('/'):mat.uuid].join('|');
@@ -221,14 +260,15 @@ const stationRoots=stationPieces.map((list,i)=>{
     batches.get(key).push(m);
   }
   const block=new THREE.BoxGeometry(),panel=new THREE.PlaneGeometry();
-  for(const pieces of batches.values()){
-    if(pieces.length<3){group.add(...pieces);continue;}
+  for(const [key,pieces] of batches){
+    if(pieces.length<2){group.add(...pieces);continue;}
     const plane=pieces[0].geometry.type==='PlaneGeometry';
-    const im=new THREE.InstancedMesh(plane?panel:block,pieces[0].material,pieces.length);
+    const im=new THREE.InstancedMesh(plane?panel:block,key==='solid'?stationSteel:pieces[0].material,pieces.length);
     im.userData.dynamic=true;
     pieces.forEach((m,i)=>{
       const d=m.geometry.parameters;
       m.scale.multiply(new THREE.Vector3(d.width,d.height,plane?1:d.depth));m.updateMatrix();
+      if(key==='solid')im.setColorAt(i,m.material.color);
       im.setMatrixAt(i,m.matrix);im.castShadow||=m.castShadow;im.receiveShadow||=m.receiveShadow;
       scene.remove(m);m.geometry.dispose();
     });
@@ -244,7 +284,12 @@ const stationRoots=stationPieces.map((list,i)=>{
   }
   group.userData.fixtures=fixtures;group.add(fixtures);
   list.length=0;group.updateMatrixWorld(true);
-  group.traverse(o=>{if(o.isMesh)o.matrixAutoUpdate=false;});
+  const sections=group.userData.sections=[];
+  group.traverse(o=>{
+    if(o.isMesh)o.matrixAutoUpdate=false;
+    if(Q_LOW&&o.isInstancedMesh&&o.count>20&&o.geometry.type==='BoxGeometry'&&o.geometry.parameters.depth===1)
+      sections.push(orderFixtures(o));
+  });
   return group;
 });
 const floorShade=ctex(128,128,g=>{

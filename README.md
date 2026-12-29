@@ -1,8 +1,26 @@
-# ZOO LINE V5.3 ｜ 環海線動物列車
+# ZOO LINE V5.4 ｜ 環海線動物列車
 
-[開始駕駛](https://hecter27.github.io/zoo-line/?v=5.3)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=5.3)　[省電模式](https://hecter27.github.io/zoo-line/?v=5.3&q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?v=5.3&stats=1)
+[開始駕駛](https://hecter27.github.io/zoo-line/?v=5.4)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=5.4)　[省電模式](https://hecter27.github.io/zoo-line/?v=5.4&q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?v=5.4&stats=1)
 
-環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V5.3。可切換繁體中文和日文介面。
+環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V5.4。可切換繁體中文和日文介面。
+
+## V5.4　月台吊牌與雙面時鐘
+
+[懸吊站名牌](https://hecter27.github.io/zoo-line/?v=5.4&lang=zh-Hant&inspect=signs)　[白濱出口正面](https://hecter27.github.io/zoo-line/?v=5.4&lang=zh-Hant&inspect=wayout)　[白濱出口背面](https://hecter27.github.io/zoo-line/?v=5.4&lang=zh-Hant&inspect=wayback)　[夜間發車看板](https://hecter27.github.io/zoo-line/?v=5.4&lang=zh-Hant&inspect=display&light=night)　[10 張遊戲實景](https://hecter27.github.io/zoo-line/gallery/?v=5.4#v54)
+
+- **車站**　全線 10 站都有立體站名牌、月台方向牌、出口、對面月台指引與發車資訊。吊牌有雙面框、側蓋、接縫和金屬吊桿，舊站採暖色金屬。出口牌厚 17 公分，電子看板厚約 27 公分。從兩側看，箭頭指向同一地點。
+- **行車資訊**　發車看板區分即將進站、已停車、開門、上下車、關門與發車。雙面時鐘可從月台兩端讀時。調整橫梁和燈籠附近的吊牌位置，並抬高原本被月台門擋住的 100 公尺標。
+- **手機**　相同材質的月台鋼件合併繪製。向前駕駛時略過車後的細節，轉頭前就恢復後視鏡需要的物件。近看保留完整汽車模型與橋梁扣件，遠處的車身與輪胎改用較少三角形。手機只在顯示卡上保留最近兩站的靜態看板圖。
+
+### 手機畫面繪圖量比較
+
+在 Chromium 的 844 × 390 觸控視窗固定相同的路段、車速與視角，讀取 WebGL 的單幀統計。共取 7 個接近車站或進站的位置和 2 個沿線位置。下表是每個畫面的平均值，無法據此推算 iPhone 實機幀率。
+
+| 測量項目 | V5.3 | V5.4 | 減少 |
+| --- | ---: | ---: | ---: |
+| 9 個位置的全畫面繪圖呼叫 | 306.4 | 280.9 | 8.3% |
+| 9 個位置的全畫面三角形數 | 333,906 | 301,255 | 9.8% |
+| 7 個車站位置的站體繪圖呼叫 | 58.6 | 27.7 | 52.7% |
 
 ## V5.3　進站停車與海上鋼橋
 

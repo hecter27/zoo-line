@@ -32,8 +32,24 @@ const INSPECT=(()=>{
     look(30.3,-1.76,3.84,34,-2.6,4.16,32);
   });
   item(0,'terminal',txt('燈野站到站看板','燈野駅の到着案内'),({look})=>{
-    const s=STATIONS[STATIONS.length-1].s+PLAT_FWD-(PLAT_BACK+PLAT_FWD)*(.45-.18*.74);
+    const s=-SIGNS.at(STATIONS.length-1,.297);
     look(s-4,-3.82,3.59,s,-4.12,PLAT_Y+2.45,31);
+  });
+  function sign(id,title,st,k,x,y,offset,w,h,angle){
+    item(0,id,title,({look})=>{
+      const s=-SIGNS.at(st,k);
+      look(s-offset,x,PLAT_Y+y,s,w,PLAT_Y+h,angle);
+    });
+  }
+  sign('signs',txt('汐見站・懸吊站名牌','汐見駅・吊り下げ駅名標'),1,.16,-1.69,1.82,2.37,-3.70,2.5,41);
+  sign('platform',txt('湯之花站・月台方向牌','湯ノ花駅・のりば案内'),7,.58,-6.36,1.89,2.44,-3.68,2.51,38);
+  sign('wayout',txt('白濱站・海岸出口','白浜駅・海岸への出口'),4,.78,-2.19,1.67,2.56,-4.48,2.5,38);
+  sign('wayback',txt('白濱站・出口牌背面','白浜駅・反対側から見た出口案内'),4,.78,-1.89,1.88,-1.99,-4.48,2.48,36);
+  sign('display',txt('霧港站・發車資訊','霧港駅・発車標'),2,.297,-2.05,1.92,2.8,-4.12,2.5,37);
+  sign('timepiece',txt('星川站・雙面時鐘','星川駅・両面時計'),3,.633,-2.93,2.11,1.56,-3.94,2.53,39);
+  item(0,'stationname',txt('稻穗站・站名與鄰站','稲穂駅・両隣の駅'),({look})=>{
+    const s=STATIONS[5].s-30;
+    look(s-2.14,-4.25,3.19,s,-7.72,3.53,40);
   });
   item(0,'rainroad',txt('雨天的青嵐通','雨の青嵐通り'),({look})=>{
     look(194,-19.22,.715,200,-18.42,.39,43);

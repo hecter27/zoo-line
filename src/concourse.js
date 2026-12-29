@@ -107,13 +107,13 @@
     for(let z=rz-roof/2+4;z<rz+roof/2;z+=10){
       const d=wdt-.835;
       panel(d,.125,z,.48,.25,.415,black);
-      panel(d,1.42,z,.233,2.721,.215,timber?0x603725:old?0x744338:0x879598);
+      panel(d,1.558,z,.233,3.001,.215,timber?0x603725:old?0x744338:0x879598);
       panel(d-.118,1.476,z,.021,2.293,.179,timber?0x91603a:old?0x976551:0xadb4af);
-      panel(d+.142,1.37,z+.15,.085,2.742,.085,steel);
+      panel(d+.142,1.53,z+.15,.085,3.062,.085,steel);
       panel(d,1.17,z,.25,.182,.24,accent);
-      panel(d,2.533,z,.49,.152,.343,black);
-      panel(wdt/2,2.54,z,wdt-.52,.115,.185,steel);
-      panel(d-.757,2.238,z,1.67,.092,.118,steel,0,-.446*side);
+      panel(d,2.991,z,.49,.152,.343,black);
+      panel(wdt/2,3.012,z,wdt-.52,.115,.185,steel);
+      panel(d-.757,2.682,z,1.67,.092,.118,steel,0,-.446*side);
       for(const a of [-1,1])panel(d-.135,.15,z+.111*a,.084,.266,.03,0xe1b346);
     }
     for(let z=z0+25;z<z0+span-8;z+=24){

@@ -2,7 +2,6 @@
 // REFINED MODELS (figures & cars) — namespaced so they cannot clash with the scene helpers
 // ═══════════════════════════════════════════════════════════════
 let PM_LOW=false;
-const NO_PILLARS=true;
 const PM=(()=>{
 // Refined figures and cars for 環海線 運轉士 — preview builders.
 // Everything is procedural: lathe-turned torsos, tapered limbs with round joints,

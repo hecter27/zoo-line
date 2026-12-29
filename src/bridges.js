@@ -166,6 +166,16 @@
       #include <tonemapping_fragment>
     `);
   };
-  batch(metal,steel,Q_LOW?268:416);
+  if(Q_LOW){
+    // Keep continuous handrails, pipes, girders and the wet road in the far
+    // view. Small fixings and pier bands resolve only at shorter distances.
+    const frame=[],fittings=[];
+    for(const part of metal){
+      const [,,,,,,w,h,d]=part;
+      (Math.max(w,h,d)<2.8&&Math.min(w,h,d)<.18?fittings:frame).push(part);
+    }
+    batch(frame,steel,268);
+    batch(fittings,steel,105);
+  }else batch(metal,steel,416);
   batch(stripes,lam(0xffffff),184);
 })();

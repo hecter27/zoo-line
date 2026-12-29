@@ -16,8 +16,23 @@ function bodyTools(filterSmall=false){
       if(!i||j===0&&!loop)return;
       const b=j?n-1:n+m-1;
       indices.push(b-m,b,n,n,n-m,b-m);
-      if(distant&&!tiny)distant.push(b-m,b,n,n,n-m,b-m);
     }));
+    if(!distant||tiny)return;
+    // The far model references the same vertices and normals. Keep end
+    // caps, changes in ride height and wheel-arch edges locked to the body.
+    const hull=Q_LOW&&m===25&&rows.length>42;
+    const step=Q_LOW&&loop&&m>=10&&m%2===0?(m===30?3:2):1;
+    for(let i=1,prev=0;i<rows.length;i++){
+      if(hull&&i%2&&i<rows.length-1&&
+         Math.abs(rows[i+1][0][1]-rows[i-1][0][1])<.145&&
+         Math.abs(rows[i+1][8][1]-rows[i-1][8][1])<.065)continue;
+      const a=offset+prev*m,b=offset+i*m;
+      for(let j=0;j<(loop?m:m-1);j+=step){
+        const n=(j+step)%m;
+        distant.push(a+j,b+j,b+n,b+n,a+n,a+j);
+      }
+      prev=i;
+    }
   }
   function block(c,x,y,z,w,h,d){
     const rim=y=>[[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2]];
