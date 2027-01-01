@@ -158,6 +158,14 @@ function paintDesk(){
     ink(g,q.lab,x,y+r+10,port?9:Math.min(10,ph*.069),'#ebeeeb');
   }
   CAB.patina(g);
+  // Hairline cleaning marks on the acrylic, cached with the dial plate.
+  for(const {x,y,r} of port?[spd]:[spd,bc]){
+    for(let k=0;k<23;k++){
+      const angle=3.18+(k*1.38)%2.45;
+      g.strokeStyle=k%3?'#d3d6c428':'#05111164';g.lineWidth=.39;
+      g.beginPath();g.arc(x+.04*r,y+.08*r,r*(.67+.195*Math.sin(13*k)),angle,angle+.052+.018*(k%5));g.stroke();
+    }
+  }
   const {x,w,h}=l,ty=l.y,ax=x+w*.32;
   enamel(g,x-3,ty-6,w+6,h+11,8,finish(g,ty,h,'#526065','#263138','#171e23'),'#929c99');
   enamel(g,x,ty-3,w,h+5,6,'#111a20','#06090c');
@@ -205,7 +213,7 @@ function liveTims(g,q){
   g.fillStyle='#1c4750';g.fillRect(0,0,240,22);
   ink(g,'環海線',8,11,12,'#ddfff1','left');
   ink(g,'1742M',54,11,12,'#d9e4eb','left');
-  ink(g,fmtClock(lg.dep+t,true),231,11,15,'#fff','right');
+  ink(g,fmtClock(serviceTime(),true),231,11,15,'#fff','right');
   enamel(g,8,27,29,27,5,'#103733','#7cf6cc');
   ink(g,'HH',22.5,34,8,'#84eec8');ink(g,String(idx+1).padStart(2,'0'),22.5,45.5,13,'#fbffef');
   ink(g,st.name,45,41,21,'#fff','left',700,84);
@@ -229,9 +237,9 @@ function liveTims(g,q){
     ink(g,txt('下一站','次駅'),231,74,11,'#a3bec8','right');
     ink(g,lg.to.name,231,90,16,'#fff','right',700,85);
   }else{
-    ink(g,'残り距離',9,73,11,'#a0b6c2','left');ink(g,'到着予定',231,73,11,'#a0b6c2','right');
+    ink(g,'残り距離',9,73,11,'#a0b6c2','left');ink(g,atStop?txt('實際抵達','到着時刻'):'目標時刻',231,73,11,'#a0b6c2','right');
     ink(g,(r<20?r.toFixed(1):Math.round(r))+' m',8,90,20,r<0?'#ff886e':'#fff','left');
-    ink(g,fmtClock(lg.arr,true),231,90,18,'#dff6ff','right');
+    ink(g,fmtClock(atStop?serviceTime():lg.arr+departureDelay,true),231,90,18,'#dff6ff','right');
   }
   if(port){
     const start=Math.min(leg,6);
@@ -284,19 +292,29 @@ function annunciator(g,dim){
 function dialGlass(g,q,dim){
   const {x,y,r}=q;
   g.save();g.beginPath();g.arc(x,y,r*.969,0,Math.PI*2);g.clip();
-  const sky=g.createLinearGradient(x-.4*r,y-r,x+.3*r,y+.47*r);
+  const offset=clamp(CAB.yaw,-1,1)*r*.6;
+  const sky=g.createLinearGradient(x-.4*r+offset,y-r,x+.3*r+offset,y+.47*r);
   sky.addColorStop(0,dim?'#78c2e015':'#bdeaff44');
   sky.addColorStop(.43,'#c8dddc0c');sky.addColorStop(.45,'#ffffff14');sky.addColorStop(.49,'#c9f4ea00');
   sky.addColorStop(.89,'#01121c02');sky.addColorStop(1,'#17304111');
   g.fillStyle=sky;g.fillRect(x-r,y-r,r*2,r*2);
+  // Window mullion reflections move with the driver's point of view.
+  g.save();g.translate(x+offset,y);g.rotate(-.39);
+  g.fillStyle=dim?'#99cce514':'#daeff529';
+  g.fillRect(-.66*r,-.89*r,.51*r,.255*r);g.fillRect(-.11*r,-.89*r,.64*r,.255*r);
+  g.restore();
   g.strokeStyle='#eeeeda5e';g.lineWidth=.77;g.beginPath();g.arc(x,y,.951*r,3.71,4.79);g.stroke();
   g.restore();
 }
-function writeDeskTexture(g){
+function writeDeskTexture(g,adaptation=Number(inTunnel()||TOD==='night')){
   const {left,right,yDash,port,spd:s,bc:b,tims:m,lever:l}=LY;
   g.save();g.drawImage(panelCanvas,0,0,W,H);
   const dim=TOD==='night'||inTunnel();
-  if(dim||TOD==='dusk'){g.fillStyle=dim?'#02122660':'#cf581013';g.fillRect(0,yDash,W,H-yDash);}
+  if(adaptation||TOD==='dusk'){
+    g.save();
+    if(TOD==='dusk'){g.globalAlpha=1-adaptation;g.fillStyle='#cf581013';g.fillRect(0,yDash,W,H-yDash);}
+    g.globalAlpha=adaptation;g.fillStyle='#02122660';g.fillRect(0,yDash,W,H-yDash);g.restore();
+  }
   annunciator(g,dim);
   const kmh=v*3.6,limit=effLim(pos),over=kmh>limit+.5;
   g.strokeStyle='#fa775c';g.lineWidth=s.r*.049;g.beginPath();g.arc(s.x,s.y,s.r*.968,dialAngle(limit/120),dialAngle(1));g.stroke();

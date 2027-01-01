@@ -278,14 +278,15 @@ const GROVE=(()=>{
   }
   const nearby=[],view=new THREE.Frustum(),clipMatrix=new THREE.Matrix4();
   const gaze=V(0,0,0),lastGaze=V(0,0,0),sphere=new THREE.Sphere();
-  let angle=0,aspect=0,loadTier=-1;
+  let angle=0,aspect=0,loadTier=-1,wasForward=false;
   function update(){
     wind.value=(performance.now()*.001)%1000;
     const p=camera.position,s=-p.z;
     const tier=Q_LOW&&camMode==='cab'?Math.floor(thermal*.5):0;
     camera.getWorldDirection(gaze);
-    if(loadTier===tier&&Math.abs(s-lastS)<1.45&&Math.abs(lastX-p.x)<1.45&&lastGaze.dot(gaze)>.998&&angle===camera.fov&&camera.aspect===aspect&&Math.abs(lastY-p.y)<.76)return;
-    loadTier=tier;lastGaze.copy(gaze);angle=camera.fov;lastY=p.y;aspect=camera.aspect;
+    const forward=Q_LOW&&camMode==='cab'&&!window.DBG_CAM&&Math.abs(CAB.yaw)<.15;
+    if(forward===wasForward&&loadTier===tier&&Math.abs(s-lastS)<1.45&&Math.abs(lastX-p.x)<1.45&&lastGaze.dot(gaze)>.998&&angle===camera.fov&&camera.aspect===aspect&&Math.abs(lastY-p.y)<.76)return;
+    wasForward=forward;loadTier=tier;lastGaze.copy(gaze);angle=camera.fov;lastY=p.y;aspect=camera.aspect;
     view.setFromProjectionMatrix(clipMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     lastS=s;lastX=p.x;nearby.length=0;
     for(const row of batches)for(const m of row)m.count=0;
@@ -297,18 +298,20 @@ const GROVE=(()=>{
       const range=small?(q.h<.54?46:Q_LOW?95:139):span;
       if(d>range*range)continue;
       sphere.center.copy(q.p);sphere.center.y+=q.h*.55;
-      sphere.radius=q.h*.94+2.45+Math.sqrt(d)*.094;
+      // Margin includes crown spread, wind and the maximum distance
+      // travelled before the next visibility refresh.
+      sphere.radius=forward?q.h*.82+1.8+Math.sqrt(d)*.069:q.h*.94+2.45+Math.sqrt(d)*.094;
       const onScreen=view.intersectsSphere(sphere);
       // Retain only small branches behind the side mirrors.
-      if(!onScreen&&(camMode!=='cab'||d>4200||small||s<q.s))continue;
+      if(!onScreen&&(forward||camMode!=='cab'||d>4200||small||s<q.s))continue;
       q.d=onScreen?d:d+9000;nearby.push(q);
     }
     nearby.sort((a,b)=>a.d-b.d);
     let big=0,low=0;stats.fill(0);
     for(const q of nearby){
       const k=q.k,small=k>=5,d=q.d,row=batches[k];
-      const driving=Q_LOW&&camMode==='cab'&&Math.abs(CAB.yaw)<.16;
-      const near=small?(Q_LOW?12:18):(Q_LOW?(driving?19:27)-tier*3:41);
+      const driving=forward;
+      const near=small?(Q_LOW?12:18):(Q_LOW?(driving?16:27)-tier*3:41);
       const mid=small?(Q_LOW?25:42):(Q_LOW?52:82);
       let level=d<near*near&&(small?low++<(Q_LOW?14-tier*4:26):big++<(Q_LOW?4-tier:9))?0:d<mid*mid?1:2;
       if(row[level].count===row[level].instanceMatrix.count)level=2;

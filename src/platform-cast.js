@@ -30,12 +30,11 @@ const PLATFORM_CAST=(()=>{
   // A passenger owns their costume, not a slot in the animated model pool.
   // Keep joint animation for the nearest visible passengers. Every other
   // passenger uses a view of the very same model, in one instanced draw.
-  function create(){
-    assign();
-    const capacity=Math.max(...crowdsAt.map(group=>group.length));
-    const file=Q_LOW?'passengers-mobile':'passengers';
-    const map=new THREE.TextureLoader().load('assets/detail/'+file+'.webp?v=4.7');
-    map.encoding=THREE.sRGBEncoding;
+  const file=Q_LOW?'passengers-mobile':'passengers';
+  const map=new THREE.TextureLoader().load('assets/detail/'+file+'.webp?v=4.7');
+  map.encoding=THREE.sRGBEncoding;
+  RAIL.windows(map);
+  function batch(capacity){
     const geometry=new THREE.PlaneGeometry(1.5,2).translate(0,.94,0);
     const tile=new THREE.InstancedBufferAttribute(new Float32Array(capacity*2),2);
     tile.setUsage(THREE.DynamicDrawUsage);geometry.setAttribute('tile',tile);
@@ -49,6 +48,25 @@ const PLATFORM_CAST=(()=>{
     const cards=IM(geometry,cloth,capacity,false,false);
     cards.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     cards.userData.dynamic=true;cards.frustumCulled=false;cards.count=0;cards.visible=false;
+    function face(i,costume,angle){
+      const frame=Math.round(angle*views/(2*Math.PI));
+      const cell=costume*views+((frame%views)+views)%views;
+      tile.setXY(i,cell%columns*96,2048-(1+Math.floor(cell/columns))*128);
+    }
+    function flush(used){
+      cards.visible=!!used&&!!map.image;cards.count=used;
+      if(used){
+        const light=TOD==='night'?.29:TOD==='dusk'?.74:WX==='rain'?.61:1;
+        cloth.color.setRGB(light,TOD==='dusk'?light*.87:light,TOD==='dusk'?light*.73:light);
+        tile.updateRange.count=used*2;tile.needsUpdate=true;
+        cards.instanceMatrix.updateRange.count=used*16;cards.instanceMatrix.needsUpdate=true;
+      }
+    }
+    return {cards,face,flush};
+  }
+  function create(){
+    assign();
+    const {cards,face,flush}=batch(Math.max(...crowdsAt.map(group=>group.length)));
     const transform=new THREE.Object3D(),lastEye=new THREE.Vector3();
     const bodies=[],active=[],maxActors=Q_LOW?26:44;
     function make(id){
@@ -94,7 +112,8 @@ const PLATFORM_CAST=(()=>{
       for(const p of near){
         if(p.__zoo)continue;
         const a=bodies[p.costume].free.pop()||make(p.costume);
-        a.ref=p;p.__zoo=a;a.g=p.ph%1;
+        a.ref=p;p.__zoo=a;a.g=p.ph%1;a.heading=p.face+Math.PI;
+        const q=a.o.userData.lp;q.look=q.sill=0;q.pace=1;
         a.o.scale.setScalar(p.stature);active.push(a);
       }
     }
@@ -130,21 +149,28 @@ const PLATFORM_CAST=(()=>{
           // A short glance at the arriving cab, then back to the door.
           const longitudinal=p.z-c.z,side=p.x-c.x;
           const d2=longitudinal*longitudinal+side*side;
-          WILD.detail(q.eyes,d2);
+          LP.fabricDetail(q,d2);
+          // Feet stay on the reserved path. Turn the shoulders over a short
+          // arc and let the gaze lead the turn instead of snapping at a gate.
+          const delta=ry-a.heading;
+          const turn=Math.atan2(Math.sin(delta),Math.cos(delta));
+          a.heading+=clamp(turn,-5.9*dt,5.9*dt);
+          const crossing=p.mode==='board'||p.mode==='alight';
+          const sill=crossing?smooth(1-Math.abs(p.x+1.67)/.66):0;
+          q.sill=sill;
+          q.pace=1-.21*sill-.22*Math.min(1,Math.abs(turn));
           const glance=state==='run'&&!moving&&d2<195?
             .29*Math.sin(Math.atan2(-side,-longitudinal)-ry)*(1-d2/195):0;
           const wait=p.mode==='queue'||sitting;
-          const gaze=glance+(wait?.115*Math.sin(p.ph*5.4+performance.now()*.00116):0);
+          const gaze=glance+clamp(turn*.38,-.38,.38)+(wait?.115*Math.sin(p.ph*5.4+performance.now()*.00116):0);
           q.look=(q.look||0)+(gaze-(q.look||0))*Math.min(dt*5.7,1);
-          a.o.position.set(x,y,z);a.o.rotation.y=ry;
-          a.g+=d/Math.max(.28,a.height*.76);
+          a.o.position.set(x,y,z);a.o.rotation.y=a.heading;
+          a.g+=Math.min(d,.26)/Math.max(.28,a.height*.76*q.pace);
           LP.pose(a.o,moving?'walk':'stand',a.g%1);
           continue;
         }
         const view=Math.atan2(c.x-x,c.z-z);
-        const angle=Math.round((ry-view)*views/(2*Math.PI));
-        const cell=p.costume*views+((angle%views)+views)%views;
-        tile.setXY(used,cell%columns*96,2048-(1+Math.floor(cell/columns))*128);
+        face(used,p.costume,ry-view);
         const shift=body.middle*p.stature;
         transform.position.set(x+Math.sin(ry)*shift,y,z+Math.cos(ry)*shift);
         transform.rotation.y=view;transform.scale.setScalar(p.stature);
@@ -154,13 +180,7 @@ const PLATFORM_CAST=(()=>{
         }transform.updateMatrix();
         cards.setMatrixAt(used++,transform.matrix);
       }
-      cards.visible=!!used&&!!map.image;cards.count=used;
-      if(used){
-        const light=TOD==='night'?.29:TOD==='dusk'?.74:WX==='rain'?.61:1;
-        cloth.color.setRGB(light,TOD==='dusk'?light*.87:light,TOD==='dusk'?light*.73:light);
-        tile.updateRange.count=used*2;tile.needsUpdate=true;
-        cards.instanceMatrix.updateRange.count=used*16;cards.instanceMatrix.needsUpdate=true;
-      }
+      flush(used);
     }
     function nearest(){
       let best=520,k=-1;
@@ -177,5 +197,5 @@ const PLATFORM_CAST=(()=>{
     }
     return {pose,clearBackdrop};
   }
-  return {staff,actor,views,columns,create};
+  return {staff,actor,views,columns,create,batch,map};
 })();

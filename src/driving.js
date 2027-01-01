@@ -18,6 +18,11 @@ let jerkCD=0, bank=20, atsTrip=false, atsTrips=0, ebUsed=false, jerks=0, lastN=0
 let perfN=0,pos=0,v=0,t=0,leg=0,state='intro',bellT=0,bellK=0,result=null,limitHit=0,total=0,bump=0,annT=0,annTxt='',approachSaid=false,hornT=0;
 let bc=0, mr=8.4, comp=false, doorOpen=true;
 function L(){ return LEGS[leg]; }
+// Clock offset is separate from elapsed running time t and the printed timetable.
+// Allow up to 20s recovery at a delayed stop, preserving a minimum 20s dwell.
+let departureDelay=0;
+function serviceTime(){return L().dep+departureDelay+t;}
+function nextDelay(){return Math.max(0,serviceTime()+20-(L().arr+DWELL));}
 // Departure is a sequence, as in a real cab: melody on the platform, the
 // door chime, doors close, the door lamp lights — only then can you take power.
 let boardT=0, bseq={}, resultT=0, atsWarned=false, atsAlarmT=0, pops=[], hornedFar=false;
@@ -70,9 +75,9 @@ function step(dt){
   if(bseq.nextStop&&t>=1.4){bseq.nextStop=false;playClip('dep'+leg,0.9,true);}
   const v0=v; v=Math.max(0,v+accel(v)*dt); updComfort(v0,dt); if(v===0&&notch>0&&!SHIFT.fault) v=0.01;
   const prev=pos; pos+=v*dt; hist.push([t,pos]); if(hist.length>1400) hist.splice(0,200); updateEvents(prev,dt);
-  if(Math.floor(pos/25)>Math.floor(prev/25)){ jointSeq(); bump=1; }
-  if(onBridge(pos) && Math.floor(pos/12.5)>Math.floor(prev/12.5) && Math.floor(pos/25)===Math.floor(prev/25)) jointSeq();
-  TURN.forEach(t0=>{ if(prev<t0&&pos>=t0){ turnoutSeq(); bump=1.4; } });
+  trackSound(prev,pos);
+  if(Math.floor(pos/25)>Math.floor(prev/25))bump=1;
+  TURN.forEach(t0=>{ if(prev<t0&&pos>=t0)bump=1.4; });
   const lg=L();
   const blocked=EV.sig?.aspect==='R'&&pos>EV.sig.s-650&&pos<EV.sig.s ||
     EV.kind==='OBST'&&OB.car.visible&&EV.st!=='clear'&&pos>OB.sp-700;
@@ -143,6 +148,8 @@ function step(dt){
     const dBank=all.reduce((a,q)=>a+q[2],0); bank+=dBank;
     result={err,late,limit:limitHit,score,bonus,pen,dBank,ride}; total+=score; state='stopped'; resultT=0; annT=0; callOut('停車，好！');
     thunk(0.22); hiss(0.14,1.3); tStop=t; pendingK=leg+1;
+    // Commit the whole arrival before replay, even if the tab closes before door opening.
+    STORY.recordStop(pendingK);SHIFT.arrived();
     { let i=hist.length-1; while(i>0&&hist[i][1]>lg.stopS-110) i--; rStart=Math.max(hist[i]?hist[i][0]:tStop-9,tStop-16); }
     pop(stopG?'停車  '+stopG:'停車',stopG==='PERFECT'?'#ffe060':stopG==='GREAT'?'#8fe0ff':'#dfe7ec',true);
     pop('持ち時間  '+(dBank>=0?'+':'')+dBank+' 秒',dBank>=0?'#8fe0a0':'#ff8a6a');

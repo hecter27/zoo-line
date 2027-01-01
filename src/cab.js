@@ -79,6 +79,16 @@ const CAB=(()=>{
         const x=22+Math.random()*210,y=36+Math.random()*48;
         g.fillStyle=j%3?'#eddfbb50':'#10141975';g.fillRect(x,y,.5+Math.random()*13,.65);
       }
+      // Polished stripes where fingers curl around the grip, darker seams at the ends.
+      for(const y of [23,49,75,101]){
+        const strip=g.createLinearGradient(0,y-12,0,y+12);
+        strip.addColorStop(0,'#090e1047');strip.addColorStop(.41,'#e9cf9135');strip.addColorStop(1,'#16171422');
+        g.fillStyle=strip;g.fillRect(0,y-12,w,24);
+        for(let x=0;x<w;x+=7){
+          g.fillStyle='#e4e2c72a';g.fillRect(x,y-8,.67,3);
+          g.fillStyle='#1314137a';g.fillRect(x+1,y-8,.7,3);
+        }
+      }
       for(const x of [8,13,235,240]){g.fillStyle='#dbc99c';g.fillRect(x,0,2,h);}
     },true);
     return new THREE.MeshPhongMaterial({map,shininess:56,specular:0x827865});
@@ -328,7 +338,15 @@ const CAB=(()=>{
     layers(casing,alloy);
     const scale=unit*.771;
     grip=new THREE.Group();shell.add(grip);
-    const bar=new THREE.Mesh(new THREE.CylinderGeometry(10*scale,10.6*scale,41*scale,20),gripMat);
+    const leather=new THREE.CylinderGeometry(10*scale,10.6*scale,41*scale,22,24);
+    const skin=leather.attributes.position;
+    for(let i=0;i<skin.count;i++){
+      const y=skin.getY(i)/scale;
+      const radius=1-.035*Math.cos((y-.25)*Math.PI/5.03)-.035*(1-(y/21)**2);
+      skin.setXYZ(i,skin.getX(i)*radius,skin.getY(i),skin.getZ(i)*radius);
+    }
+    leather.computeVertexNormals();
+    const bar=new THREE.Mesh(leather,gripMat);
     bar.rotation.z=Math.PI/2;grip.add(bar);
     for(const x of [-19,19]){
       const ring=new THREE.Mesh(new THREE.CylinderGeometry(10.3*scale,10.3*scale,2.3*scale,18),sheen);
@@ -410,9 +428,17 @@ const CAB=(()=>{
   }
   const axis=new THREE.Vector3(0,1,0),shaft=new THREE.Vector3();
   let settleUntil=0,lastNotch=null;
+  // Ambient exposure has separate dark and light adaptation times.
+  const tunnelTint=new THREE.Color(0x8eaec9);
+  let adaptation=0,lastLight=0;
   function render(now){
     if(!enabled())return;
     const first=!stamp,dim=TOD==='night'||inTunnel();
+    const depth=Math.min(pos-tunnelBounds[0],tunnelBounds[1]-pos);
+    const targetDark=TOD==='night'?1:smooth((depth+8)/19);
+    const delta=clamp((now-lastLight)*.001,0,.1);
+    adaptation=first||now-lastLight>650?targetDark:adaptation+(targetDark-adaptation)*(1-Math.exp(-delta*(targetDark>adaptation?4.4:2.25)));
+    lastLight=now;
     // The dashboard is a large texture. When the train is still, invalidate
     // only on a visible change. The watch, wiper and glass animate separately.
     if(lastNotch!==notch){lastNotch=notch;settleUntil=now+340;}
@@ -421,13 +447,13 @@ const CAB=(()=>{
       state==='boarding'&&bseq.clear&&departureClear(leg),effLim(pos),TOD,
       CTRL.items.reduce((bits,q)=>bits*2+(CTRL.press[q.k]>0),0)].join(',');
     const idle=!v&&now>=settleUntil;
-    const key=idle?signature+':'+[Math.floor(t),Math.round(pos*100),mr.toFixed(1),bc.toFixed(1)].join(','):signature;
+    const key=idle?signature+':'+[Math.floor(serviceTime()),Math.round(adaptation*12),Math.round(y*15),Math.round(pos*100),mr.toFixed(1),bc.toFixed(1)].join(','):signature;
     if(first||Math.abs(y)<1.17&&(key!==stamp||!idle&&now-lastTexture>=(Q_LOW?65:28))){
       stamp=key;lastTexture=now;
       pen.setTransform(screen.width/W,0,0,screen.height/(H-offsetY),0,-offsetY*screen.height/(H-offsetY));
-      writeDeskTexture(pen);tex.needsUpdate=true;
+      writeDeskTexture(pen,adaptation);tex.needsUpdate=true;
     }
-    const seconds=L().dep+t;
+    const seconds=serviceTime();
     for(let i=0;i<hands.length;i++)hands[i].rotation.z=-Math.PI*2*seconds/[43200,3600,60][i];
     wiper.rotation.z=-bladeAngle();
     RAIN.refract(now);
@@ -442,10 +468,10 @@ const CAB=(()=>{
     rod.scale.y=shaft.length();rod.quaternion.setFromUnitVectors(axis,shaft.normalize());
     // Align the sweep on the cab fittings with the crossbars on the bridge.
     const truss=inSea(pos)?1-(WX==='rain'?.13:.38)*Math.pow(.5+.5*Math.cos((pos-SEA_A-1)*Math.PI/6),12):1;
-    const passing=truss*(1-.22*Math.pow(Math.max(0,Math.cos((pos-13)*Math.PI/25)),18));
-    mainL.intensity=dim?.31:TOD==='dusk'?.74:1.28*passing;
-    mainL.color.setHex(TOD==='dusk'?0xffbc7a:dim?0x8eaec9:0xfff6e9);
-    fill.intensity=dim?.6:1.11;
+    const passing=(1-.12*Math.abs(pressureWave()))*truss*(1-.22*Math.pow(Math.max(0,Math.cos((pos-13)*Math.PI/25)),18));
+    mainL.intensity=(1-adaptation)*(TOD==='dusk'?.74:1.28*passing)+.31*adaptation;
+    mainL.color.setHex(TOD==='dusk'?0xffbc7a:0xfff6e9).lerp(tunnelTint,adaptation);
+    fill.intensity=1.11-.51*adaptation;
     const before={...renderer.info.render};renderer.clearDepth();renderer.render(interior,eye);
     if(renderer.info.autoReset)for(const k of ['calls','triangles','lines','points'])renderer.info.render[k]+=before[k];
   }

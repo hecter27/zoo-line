@@ -138,6 +138,9 @@ const WILD=(()=>{
       float fibres=texture2D(nap,comb*vec2(1.83,.98)).r;
       float down=texture2D(nap,comb*vec2(.84,.47)-vec2(.13,.36)).r;
       float sheen=smoothstep(.75,.958,fibres);
+      // Longer guard hairs catch light against the softer cheek undercoat.
+      float combed=smoothstep(.24,.7,abs(furCoord.x))*(1.-hairMask.y);
+      float strands=smoothstep(.77,.93,fibres)*smoothstep(.68,.84,tufts);
       float tuft=mix(down,fibres,.68);
 
       diffuseColor.rgb=mix(guardCoat,diffuseColor.rgb,hairMask.x);
@@ -166,6 +169,7 @@ const WILD=(()=>{
       float lay=smoothstep(.696,.862,fibres)*(.35+.65*smoothstep(.65,.86,down));
       float rimSide=.57-.43*normal.x;
       gl_FragColor.rgb+=vec3(1.,.76,.5)*naturalLight*closeUp*furEdge*rimSide*(.05+lay*.22);
+      gl_FragColor.rgb+=combed*closeUp*naturalLight*strands*(1.-irisArea)*vec3(.105,.091,.067)*(.28+furEdge);
       gl_FragColor.rgb+=glimmer*vec3(.93,.981,1.)*(.36+.74*naturalLight);
       #include <tonemapping_fragment>
     `);
@@ -546,10 +550,12 @@ const WILD=(()=>{
     if(!eye?.morphTargetInfluences)return;
     const m=eye.morphTargetInfluences,t=time*.001+q.t*9.7;
     const cycle=3.13+q.t*2.42,p=t%cycle;
-    const lid=1-smooth(Math.abs(p-.12)/.104);
+    // A quick closing stroke followed by a slower reopening.
+    const lid=p<.083?smooth(p/.083):1-smooth((p-.083)/.139);
     m[0]=Math.max(lid,q.t>.62?1-smooth(Math.abs(p-.421)/.086):0);
     if(m.length<2)return;
-    const look=.38*Math.tanh(4.2*Math.sin(t*1.11))+.20*Math.sin(t*.69)+.14*Math.tanh(11*Math.sin(t*2.7));
+    const glance=Math.tanh(13*Math.sin(t*1.71+.17*Math.sin(t*5.23)));
+    const look=.109*glance+.32*Math.tanh(4.2*Math.sin(t*1.11))+.20*Math.sin(t*.69)+.14*Math.tanh(11*Math.sin(t*2.7));
     m[1]=clamp(look+(q.look||0)*1.3,-1,1);
     if(m.length<4)return;
     m[2]=.38+.28*Math.sin(t*1.88)+.26*(walking?1:0);

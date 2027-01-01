@@ -351,7 +351,18 @@ const VISTA=(()=>{
       rgb.push(...col.toArray());
       if(j&&i){const p=j*(N+1)+i;idx.push(p-N-2,p-N-1,p,p-N-2,p,p-1);}
     }
-    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));geo.setIndex(idx);
+    geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+    if(Q_LOW){
+      // Store the ring in azimuth order. The extra turn lets a single
+      // draw span north without moving any vertex data as the cab turns.
+      const ring=new Uint16Array(idx.length*2);
+      for(let x=0;x<N;x++)for(let y=0;y<m;y++){
+        for(let k=0;k<6;k++)ring[(x*m+y)*6+k]=idx[(y*N+x)*6+k];
+      }
+      ring.set(ring.subarray(0,idx.length),idx.length);
+      geo.setIndex(new THREE.BufferAttribute(ring,1));
+      geo.userData.cells=N;geo.userData.stride=m*6;geo.setDrawRange(0,idx.length);
+    }else geo.setIndex(idx);
     const mat=new THREE.MeshBasicMaterial({map:n?SURFACES.grass_ground:SURFACES.gray_rocks,vertexColors:true,side:THREE.DoubleSide,fog:false,toneMapped:false});
     mat.onBeforeCompile=s=>{
       s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
@@ -364,6 +375,7 @@ const VISTA=(()=>{
     const ridge=add(new THREE.Mesh(geo,mat));ridge.frustumCulled=false;
     return ridge;
   }
+  const bearing=new THREE.Vector3();
   const ridges=[mountains(0,Q_LOW?414:774,1.13),mountains(1,Q_LOW?325:608,.618)];
   // A lower cumulus deck moves independently of the high cirrus layer.
   const deck=ctex(2048,256,(g,w,h)=>{
@@ -478,10 +490,23 @@ const VISTA=(()=>{
     cloud.visible=outside;flock.visible=outside&&!dark;
     cloud.position.copy(p);cloud.rotation.y=clock*(rain?.021:.0091)+s*.00017;
     cloud.material.color.copy(color);cloud.material.opacity=rain?.72:dark?.42:.84;
+    const trim=Q_LOW&&camMode==='cab'&&Math.abs(CAB.yaw)<.18&&!window.DBG_CAM;
+    if(trim)camera.getWorldDirection(bearing);
     for(let j=0;j<2;j++){
       const ridge=ridges[j];ridge.visible=outside;
       ridge.position.set(p.x*(j?.61:.866),0,p.z);
       ridge.rotation.y=(j?.00069:.00022)*s;
+      if(Q_LOW){
+        const geo=ridge.geometry,{cells,stride}=geo.userData;
+        let first=0,count=cells;
+        if(trim&&Math.abs(bearing.y)<.36){
+          const centre=Math.atan2(bearing.x,-bearing.z)+ridge.rotation.y;
+          const half=Math.atan(1/camera.projectionMatrix.elements[0])+.34;
+          first=(Math.floor((centre-half)*cells/tau)%cells+cells)%cells;
+          count=Math.min(cells,Math.ceil(2*half*cells/tau)+2);
+        }
+        geo.setDrawRange(first*stride,count*stride);
+      }
       ridge.material.color.copy(color);
       ridge.position.y=(rain?-13:0)+Math.sin(s*.00113)*3;
     }

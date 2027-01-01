@@ -759,8 +759,26 @@ const NAMES={capybara:'カピバラ',alpaca:'アルパカ',squirrel:'リス',mac
 const HEIGHT={capybara:1.54,alpaca:1.79,squirrel:1.36,macaque:1.57,meerkat:1.5,sheep:1.61,shibaDriver:1.58,shiba:.59,dog:.84,cat:.425,rabbit:.385,fox:.64,wolf:.99,deer:1.6,bear:1.46,panda:1.02,horse:1.95,lion:1.25,tiger:1.15,giraffe:4.75,zebra:1.74,elephant:3.05,hippo:1.47,rhino:1.66,croc:.51,penguin:.93,kangaroo:1.68,raptor:1.26,trex:3.15,trike:2.25,stego:2.9,brachio:5.3};
 const templates=new Map();
 // merge every part of one piece (the body, or one leg) into a single vertex-coloured mesh
+// Compact draw ranges share their vertex buffers with the near costume.
+// Buttons, stitches and finger tips disappear only when smaller than a pixel.
+const ranges=new WeakMap();
+function fabricDetail(q,d2){
+  WILD.detail(q.eyes,d2);
+  if(!Q_LOW||!q.trimParts)return;
+  const near=clamp(H*camera.projectionMatrix.elements[5]*.0105,6,16);
+  const edge=q.simplified?near:near+1.3,far=d2>edge*edge;
+  if(q.simplified===far)return;
+  q.simplified=far;
+  for(const m of q.trimParts){
+    const pair=ranges.get(m.geometry);m.geometry=far?pair.far:pair.near;
+  }
+}
 function bakeTo(parent){ const meshes=parent.children.filter(o=>o.isMesh); if(meshes.length<2) return; const pos=[],nor=[],cols=[],lids=[],uv=meshes.some(m=>m.geometry.attributes.cloth)?[]:null;
-  meshes.forEach(m=>{ m.updateMatrix(); let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone(); g.applyMatrix4(m.matrix); if(!g.attributes.normal) g.computeVertexNormals();
+  const trim=Q_LOW&&meshes.some(m=>m.userData.trim);
+  if(trim)meshes.sort((a,b)=>(a.userData.trim?1:0)-(b.userData.trim?1:0));
+  let count=-1;
+  meshes.forEach(m=>{ if(trim&&count<0&&m.userData.trim)count=pos.length/3;
+    m.updateMatrix(); let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone(); g.applyMatrix4(m.matrix); if(!g.attributes.normal) g.computeVertexNormals();
     const P=g.attributes.position, N=g.attributes.normal, C=g.attributes.color, mc=m.material.color||new THREE.Color(1,1,1);
     if(uv){
       const cloth=g.attributes.cloth;
@@ -779,6 +797,12 @@ function bakeTo(parent){ const meshes=parent.children.filter(o=>o.isMesh); if(me
     g.morphAttributes.position=[b,look];
   }
   if(uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  if(count>0&&!lids.length){
+    const far=new THREE.BufferGeometry();
+    for(const name in g.attributes)far.setAttribute(name,g.attributes[name]);
+    far.setDrawRange(0,count);g.computeBoundingSphere();far.boundingSphere=g.boundingSphere;
+    const pair={near:g,far};ranges.set(g,pair);ranges.set(far,pair);
+  }
   const o=new THREE.Mesh(g,uv?suiting:lids.length?flexible:MAT);o.castShadow=o.receiveShadow=true;parent.add(o);
 }
 function build(kind,opt={}){
@@ -823,6 +847,10 @@ function build(kind,opt={}){
   root.add(G); G.userData.biped=tpl.biped;
   const legs=tpl.limbs.map(l=>({...l,g:G.children[l.index]}));
   root.userData.lp={G,legs,k,kind,variant:opt.variant,eyes:G.getObjectByName('liveFace')||G.children.find(m=>m.isMesh&&m.morphTargetInfluences),head:G.children[tpl.head],base:G.position.y,t:Math.random(),front:bb.max.z*k,back:-bb.min.z*k};
+  if(Q_LOW&&citizen){
+    const parts=[];G.traverse(m=>{if(m.isMesh&&ranges.has(m.geometry))parts.push(m);});
+    root.userData.lp.trimParts=parts;
+  }
   return root;
 }
 function pose(root,mode,ph){
@@ -850,18 +878,18 @@ function pose(root,mode,ph){
     }else l.g.scale.y=Q.kind==='croc'?1.36:1;
     l.g.rotation.x=a;
   });
-  Q.G.position.y=Q.base+(bi&&mode==='sit'?-.34*Q.k:walk?Math.abs(Math.sin(u))*.019*Q.k:0);
+  Q.G.position.y=Q.base+.017*(Q.sill||0)+(bi&&mode==='sit'?-.34*Q.k:walk?Math.abs(Math.sin(u))*.019*Q.k:0);
   const breath=now*.0025+Q.t*9;
   Q.G.scale.y=Q.k*(1+.004*Math.sin(breath));
   Q.G.rotation.z=walk?.017*Math.sin(u):.004*Math.sin(breath*.6);
   if(Q.head){
     const scan=Math.sin(breath*.58)*.11+.062*Math.sin(breath*1.19)+.063*Math.tanh(Math.sin(breath*1.81)*4);
     Q.head.rotation.y=mode==='point'?.12:Q.kind==='elephant'?scan*.54:scan+(Q.look||0);
-    Q.head.rotation.x=mode==='point'?.04*Math.sin(u):walk?.035*Math.sin(2*u):.026*Math.sin(breath);
+    Q.head.rotation.x=mode==='point'?.04*Math.sin(u):walk?.035*Math.sin(2*u)+.11*(Q.sill||0):.026*Math.sin(breath);
     Q.head.rotation.z=walk?-.015*Math.sin(u):.023*Math.sin(.74*breath);
   }
 }
-return {build,pose,NAMES,SP,HEIGHT};
+return {build,pose,fabricDetail,NAMES,SP,HEIGHT};
 })();
 // ═══════════════════════════════════════════════════════════════
 // ANIMALS — every passer-by, passenger, rider and driver is a cute animal
@@ -878,7 +906,7 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
     const [kind,height]=citizen?COMMUTERS.looks[variant]:[pk(list),undefined];
     const k=scale*(.95+R()*.1);
     const o=list===SMALL?WILD.head(kind):LP.build(kind,{variant,height,scale:k});
-    o.visible=false;scene.add(o);return {o,kind,height:height||LP.HEIGHT[kind],rest:'stand',p:null,g:R()};
+    o.visible=false;scene.add(o);return {o,kind,size:k,height:height||LP.HEIGHT[kind],rest:'stand',p:null,g:R()};
   }
   const pool=(n,scale,list)=>Array.from({length:n},(_,i)=>make(scale,list,i));
   const platform=PLATFORM_CAST.create(), street=pool(Q_LOW?22:36,1,STREET), drv=pool(10,1,SMALL);
@@ -895,45 +923,53 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
       if(!a) return; a.ref=q.it; q.it.__zoo=a; }); }
   const V=new THREE.Vector3();
   function at(s,lat,y0,yaw,lx,ly,lz){ P(s,lat,y0,V); const Y=rotY(s)+yaw, c=Math.cos(Y), sn=Math.sin(Y); V.x+=c*lx+sn*lz; V.y+=ly; V.z+=-sn*lx+c*lz; return Y; }
-  // At 52 m a pedestrian occupies about 14 pixels on a 390 pt display.
-  // Keep its own head, coat colour and height, but batch the jacket and
-  // limbs together. Retain the animated arms for umbrellas in the rain.
-  const shirtColors=COMMUTERS.looks.map(v=>C(v[2]));
-  const midParts=new THREE.Group();
-  const addShape=(x,y,z,w,h,d,c)=>{
-    const piece=new THREE.Mesh(new THREE.SphereGeometry(1,7,5),lam(c));
-    piece.position.set(x,y,z);piece.scale.set(w,h,d);midParts.add(piece);
-  };
-  addShape(0,.964,0,.192,.334,.142,0xffffff);
-  addShape(0,1.248,0,.101,.122,.098,0x94643b);
-  for(const side of [-1,1]){
-    addShape(side*.191,.93,.018,.059,.26,.062,0xffffff);
-    addShape(side*.085,.411,0,.081,.414,.082,0x37404a);
-    addShape(side*.085,.044,.049,.066,.054,.119,0x292525);
+  // Distant walkers reuse the 12 angles of their own outfit. The shoulder
+  // and umbrella still need articulated geometry in wet weather.
+  const pedestrians=PLATFORM_CAST.batch(street.length),BD=new THREE.Object3D();
+  // Collapse subpixel detail on the denser quadrupeds. Only the triangle
+  // indices change, leaving fur, normals, articulated legs and face rigs intact.
+  const coarse=new Map();
+  if(Q_LOW)for(const a of street){
+    if(a.o.userData.lp.variant!==undefined)continue;
+    a.levels=[];
+    a.o.traverse(m=>{
+      if(!m.isMesh)return;
+      const g=m.geometry,p=g.attributes.position;
+      if(p.count<3000||g.morphAttributes.position||g.index)return;
+      if(!coarse.has(g)){
+        const voxels=new Map(),indices=[];
+        function vertex(i){
+          // Cluster in model space and keep one original vertex per cell.
+          const key=Math.round(p.getX(i)*26)+512*Math.round(p.getY(i)*26)+262144*Math.round(p.getZ(i)*26);
+          if(!voxels.has(key))voxels.set(key,i);
+          return voxels.get(key);
+        }
+        for(let i=0;i<p.count;i+=3){
+          const a=vertex(i),b=vertex(i+1),c=vertex(i+2);
+          if(a!==b&&a!==c&&b!==c)indices.push(a,b,c);
+        }
+        const far=new THREE.BufferGeometry();
+        for(const key in g.attributes)far.setAttribute(key,g.attributes[key]);
+        far.setIndex(indices);if(!g.boundingSphere)g.computeBoundingSphere();far.boundingSphere=g.boundingSphere;
+        coarse.set(g,far);
+      }
+      a.levels.push({m,near:g,far:coarse.get(g)});
+    });
   }
-  const BD=new THREE.Object3D(),streetMat=new THREE.MeshLambertMaterial({vertexColors:true});
-  streetMat.onBeforeCompile=s=>{
-    s.vertexShader=s.vertexShader.replace('#include <color_vertex>',`
-      #include <color_vertex>
-      vColor.xyz=mix(color.xyz,vColor.xyz,smoothstep(.97,1.,color.b));
-    `);
-  };
-  const middle=IM(bakeGroup(midParts),streetMat,street.length,false,true);
-  middle.userData.dynamic=true;middle.frustumCulled=false;
-  // r128 allocates instanceColor from the current visible count. Reserve
-  // the whole pool before an empty street or a rainy frame sets it to zero.
-  middle.setColorAt(0,C(0xffffff));middle.count=0;middle.visible=false;
-  for(const a of street){
-    const q=a.o.userData.lp;
-    if(q.variant!==undefined)a.body=q.G.children.filter(m=>m!==q.head);
-  }
+  let lastStreet=-Infinity;
   function poseStreet(dt){ const c=camera.position; tS-=dt;let simplified=0;
-    if(tS<=0){ tS=.32; const items=[]; walkers.forEach(w=>{ if(Math.abs(pos-w.s)>180||inSea(w.s)||THEME.killTraffic(w.s)||(w.crossing&&THEME.zoneAt(w.s))) return; P(w.s,w.lat,0,V); items.push({it:w,d:Math.hypot(V.x-c.x,V.z-c.z)}); });
+    // A replay, resume or jump between stations may wrap the entire street
+    // pool to new coordinates before the periodic assignment is due.
+    if(Math.abs(pos-lastStreet)>12)tS=0;
+    const range=Q_LOW?clamp(H*camera.projectionMatrix.elements[5]*.042,31,64):95;
+    if(tS<=0){ tS=.32;lastStreet=pos; const items=[]; walkers.forEach(w=>{ if(Math.abs(pos-w.s)>180||inSea(w.s)||THEME.killTraffic(w.s)||(w.crossing&&THEME.zoneAt(w.s))) return; P(w.s,w.lat,0,V); items.push({it:w,d:Math.hypot(V.x-c.x,V.z-c.z)}); });
       XINGS.forEach(x=>{ if(x.down>0.15) x.people.forEach(q=>{ items.push({it:q,d:Math.hypot(q.waitAt.x-c.x,q.waitAt.z-c.z)}); }); }); stable(street,items,130); }
-    street.forEach(a=>{ const w=a.ref; if(!w){ a.o.visible=false; return; } a.o.visible=true;
+    street.forEach(a=>{ const w=a.ref; if(!w||w.s!==undefined&&Math.abs(pos-w.s)>180){a.o.visible=false;return;} a.o.visible=true;
       a.o.userData.lp.hasUmbrella=WX==='rain';
       if(w.spd!==undefined){
-        P(w.s,w.lat,w.elevation??.16,V);a.o.position.copy(V);
+        P(w.s,w.lat,w.elevation??.16,V);
+        if(!phoneView.walker(V)){a.o.visible=false;return;}
+        a.o.position.copy(V);
         const heading=rotY(w.s)+(w.yaw??(w.dir>0?Math.PI:0));
         const turn=heading-a.o.rotation.y;
         if(a.last!==w||!w.crossing)a.o.rotation.y=heading;
@@ -944,31 +980,37 @@ const ZOO=(()=>{ const R=Math.random, pk=a=>a[Math.floor(R()*a.length)];
         actor.look=(actor.look||0)+(glance-(actor.look||0))*Math.min(1,dt*4);
         a.last=w;
         if(w.moving!==false)a.g+=w.spd*dt/Math.max(.45,a.height*.91);
-        LP.pose(a.o,w.moving===false?'stand':'walk',a.g%1);
       }
-      else { a.o.position.copy(w.waitAt); a.o.rotation.y=w.face+Math.PI; LP.pose(a.o,'stand',0); }
-      const d2=a.o.position.distanceToSquared(c);
-      WILD.detail(a.o.userData.lp.eyes,d2);
-      if(!a.body)return;
-      const q=a.o.userData.lp,far=WX!=='rain'&&d2>(Q_LOW?41*41:95*95);
-      if(far!==a.far){
-        a.far=far;
-        for(const part of a.body)part.visible=!far;
+      else { a.o.position.copy(w.waitAt); a.o.rotation.y=w.face+Math.PI; }
+      const d2=a.o.position.distanceToSquared(c),q=a.o.userData.lp;
+      const edge=range+(a.far?-1.9:1.9);
+      const far=d2>edge*edge;
+      if(a.far!==far&&a.levels)for(const part of a.levels)part.m.geometry=far?part.far:part.near;
+      a.far=far;
+      if(far&&q.variant!==undefined&&WX!=='rain'&&PLATFORM_CAST.map.image){
+        a.o.visible=false;
+        const p=a.o.position,yaw=Math.atan2(c.x-p.x,c.z-p.z);
+        pedestrians.face(simplified,q.variant,a.o.rotation.y-yaw);
+        BD.position.copy(p);BD.rotation.y=yaw;BD.scale.setScalar(a.size);
+        if(w.moving!==false&&w.spd)BD.position.y+=Math.abs(Math.sin(a.g*Math.PI*2))*.019;
+        BD.updateMatrix();pedestrians.cards.setMatrixAt(simplified++,BD.matrix);
+        return;
       }
-      if(far){
-        BD.position.copy(a.o.position);BD.rotation.copy(a.o.rotation);
-        BD.scale.setScalar(q.k);BD.updateMatrix();middle.setMatrixAt(simplified,BD.matrix);
-        middle.setColorAt(simplified++,shirtColors[q.variant]);
-      }
+      LP.fabricDetail(q,d2);
+      LP.pose(a.o,w.spd&&w.moving!==false?'walk':'stand',a.g%1);
     });
-    middle.visible=simplified>0;middle.count=simplified;
-    if(simplified){middle.instanceMatrix.needsUpdate=true;middle.instanceColor.needsUpdate=true;}
+    pedestrians.flush(simplified);
     COMMUTERS.rain(street);
   }
+  const driverCandidates=traffic.map(it=>({it,d:Infinity}));
+  let lastDriver=-Infinity,driverZ=0;
   function poseDrivers(){
     const range=Q_LOW?48:72;
-    stable(drv,traffic.map(c=>({it:c,d:MOTOR.visible(c,pos)?Math.abs(c.s-pos):1e9})),range);
     const now=performance.now();
+    if(!Q_LOW||now-lastDriver>177||Math.abs(pos-driverZ)>4||camMode!=='cab'){
+      for(const q of driverCandidates)q.d=MOTOR.visible(q.it,pos)?Math.abs(q.it.s-pos):Infinity;
+      stable(drv,driverCandidates,range);driverZ=pos;lastDriver=now;
+    }
     for(const a of drv){
       const c=a.ref;
       if(!c||!MOTOR.visible(c,pos)||Math.abs(c.s-pos)>range){a.o.visible=false;continue;}

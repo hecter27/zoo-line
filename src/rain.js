@@ -298,6 +298,9 @@ const RAIN=(()=>{
   // A single indexed mesh for the three panes. The lens samples a small
   // part of the world pass before the cab is drawn, without CPU readback.
   const limit=LIGHT?238:Q_LOW?468:798;
+  // Reuse the lens buffer for a small fan of fading wipe marks.
+  const tracks=[.322,.459,.464,.636,.781,.875,.972],segments=12;
+  const lensCapacity=limit+tracks.length*segments;
   // The opaque WebGL drawing buffer has no alpha channel. Both WebKit
   // and Chromium require an RGB destination for this framebuffer copy.
   const glassTex=new THREE.DataTexture(null,1,1,THREE.RGBFormat);
@@ -333,6 +336,11 @@ const RAIN=(()=>{
       uniform vec4 screen;
       uniform float light;
       void main(){
+        if(info.z<0.){
+          float haze=(1.-smoothstep(.04,1.,abs(p.y)))*(1.-p.x);
+          gl_FragColor=vec4(.57,.69,.76,info.x*haze*(.45+.55*light));
+          return;
+        }
         vec2 q=p;
         q.x+=sin(q.y*3.7+info.y*12.)*.061;
         q.x*=1.+.16*q.y;
@@ -360,11 +368,11 @@ const RAIN=(()=>{
     pivotX=px(blade.x,Z);pivotY=py(blade.y,Z);radius=unit*Z*blade.len;
     const g=new THREE.BufferGeometry(),indices=[];
     function attr(name,n){
-      const a=new THREE.BufferAttribute(new Float32Array(limit*4*n),n).setUsage(THREE.DynamicDrawUsage);
+      const a=new THREE.BufferAttribute(new Float32Array(lensCapacity*4*n),n).setUsage(THREE.DynamicDrawUsage);
       g.setAttribute(name,a);return a;
     }
     corner=attr('position',3);uvs=attr('uv',2);shape=attr('shape',3);
-    for(let i=0;i<limit*4;i+=4)indices.push(i,i+1,i+2,i,i+2,i+3);
+    for(let i=0;i<lensCapacity*4;i+=4)indices.push(i,i+1,i+2,i,i+2,i+3);
     g.setIndex(indices);pane=new THREE.Mesh(g,lens);
     pane.visible=false;pane.frustumCulled=false;pane.renderOrder=4;shell.add(pane);
     dry=true;
@@ -445,6 +453,21 @@ const RAIN=(()=>{
         corner.setXYZ(used,d.side?d.side*sideX:u,Y,d.side?u:-Z);
         uvs.setXY(used,x,y>0?1+length:-1);
         shape.setXYZ(used++,alpha,d.k,length+.001);
+      }
+    }
+    if(emit&&last!==now&&thermal<3){
+      const wake=Math.sign(last-now)*Math.min(.61,Math.abs(now-last)/Math.max(.016,dt)*.18);
+      const end=clamp(now+wake,-2.386,-.046);
+      for(const band of tracks){
+        const width=band>.94?.0026:.00115;
+        for(let j=0;j<segments;j++){
+          for(let k=0;k<4;k++){
+            const u=(j+(quad[2*k]+1)*.5)/segments,h=quad[2*k+1],a=now+(end-now)*u;
+            const r=radius*band+width*h;
+            corner.setXYZ(used,pivotX+Math.cos(a)*r,pivotY-Math.sin(a)*r,-Z);
+            uvs.setXY(used,u,h);shape.setXYZ(used++,band>.94?.22:.14,0,-1);
+          }
+        }
       }
     }
     pane.geometry.setDrawRange(0,used*1.5);pane.visible=used>0;

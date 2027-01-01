@@ -401,8 +401,10 @@ PM_LOW=false; traffic.forEach((c,i)=>{ c.jt=JCAR_T(i); c.ji=JIM[c.jt].i++; const
 function placeCar(c,i,origin){
   const J=JIM[c.jt],yw=c.dir>0?0:Math.PI;
   // Scale the changeover with the lens and keep a small hysteresis band.
-  const range=Q_LOW?clamp(H*camera.projectionMatrix.elements[5]*.046,35,72)+(c.detailed?4:0):112;
-  c.detailed=Math.abs(c.s-origin)<range;
+  const straight=Q_LOW&&camMode==='cab'&&Math.abs(CAB.yaw)<.13;
+  const range=Q_LOW?clamp(H*camera.projectionMatrix.elements[5]*(straight?.035:.046),straight?27:35,72)+(c.detailed?4:0):112;
+  const along=c.s-origin;
+  c.detailed=straight?along*along+(c.lat+.42)**2<range*range:Math.abs(along)<range;
   const body=c.detailed?J.m:J.far;
   c.ji=body.count++;body.setColorAt(c.ji,c.paint);
   placeL(body,c.ji,c.s,c.lat,.06,yw,0,0,0);

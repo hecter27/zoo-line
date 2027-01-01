@@ -33,8 +33,10 @@ function frame(now){ requestAnimationFrame(frame);
   doorTiming(dt);updateOncoming(dt); updateXings(dt); sound();
   const shake=(Math.random()-0.5)*0.006*Math.min(1,v/12), sway=Math.sin(now*0.0011)*0.018*Math.min(1,v/14)+Math.sin(now*0.0027)*0.008*Math.min(1,v/14);
   accF+=( (state==='run'?accel(v):0) - accF)*Math.min(1,dt*2.5);
-  P(pos,-0.42+sway,3.05+bump*0.02*Math.min(1,v/10)+shake,camPos); P(pos+45,-0.42,2.15-accF*0.32,look);
-  camera.position.copy(camPos); camera.lookAt(look); if(window.DBG_CAM){ camera.position.copy(DBG_CAM.p); camera.lookAt(DBG_CAM.t); } else camera.rotateZ((slope(pos+30)-slope(pos-10))*v*0.022+sway*0.25);
+  // Brief lateral pressure at the nose and tail, shared by window and sound.
+  const wave=pressureWave();
+  P(pos,-0.42+sway-.011*wave,3.05+bump*0.02*Math.min(1,v/10)+shake,camPos); P(pos+45,-0.42,2.15-accF*0.32,look);
+  camera.position.copy(camPos); camera.lookAt(look); if(window.DBG_CAM){ camera.position.copy(DBG_CAM.p); camera.lookAt(DBG_CAM.t); } else camera.rotateZ(.0019*wave+(slope(pos+30)-slope(pos-10))*v*0.022+sway*0.25);
   if(state==='stopped'&&camMode==='platform'&&!window.DBG_CAM&&!ebCine){
     if(cineT<1.65&&cineT+dt>=1.65)playClip('plat',.75);
     cineT+=dt; const lgc=L();

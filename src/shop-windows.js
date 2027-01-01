@@ -20,7 +20,7 @@ const STATION_SHOPS=(()=>{
     }
   }
   function windows(){
-    const panes=[],banners=[],lamp=[];
+    const panes=[],banners=[],lamp=[],goods=[];
     function build(b,i,piece,directory,posts,accent,trim){
       const n=tiles[i],rustic=n>0,frame=rustic?0x593925:0x3c4647,brass=rustic?0xa77645:0xb7bebe;
       const paint=rustic?0x754934:0xc6cdcf,coal=0x252a2a;
@@ -71,6 +71,39 @@ const STATION_SHOPS=(()=>{
       block(1.332,2.614,0,.022,.038,9.417,trim);
       // Nobori cloth, pole and weighted base stay behind the through path.
       const sd=i%2?1:-1,z=sd*3.96;
+      // A shallow display and an outdoor service counter leave both door leaves clear.
+      const rack=(...args)=>piece(b,...args,goods);
+      const palette=[accent,trim,0xcb9756,0x9d483d,0x54765b,0xf6e2ae];
+      const side=-sd;
+      for(const row of [0,1,2]){
+        const y=.592+.332*row;
+        rack(.28,y,side*2.93,.412,.045,1.66,frame);
+        rack(.491,y,side*2.93,.018,.024,1.65,brass);
+        for(let a=0;a<7;a++){
+          const z=side*(2.259+a*.222),h=.113+((a+row+i)%4)*.038;
+          rack(.31,y+.023+h*.5,z,.166,h,.175,palette[(a+i*2+row)%6]);
+          rack(.396,y+.022+h*.54,z,.009,.059,.136,0xfff0c7);
+          rack(.312,y+.029+h,z,.175,.016,.182,frame);
+        }
+      }
+      for(const z of [2.143,3.717])rack(.347,.819,side*z,.086,1.336,.062,frame);
+      rack(.872,.594,sd*2.63,.34,.847,1.64,paint);
+      rack(.872,1.05,sd*2.63,.528,.065,1.74,frame);
+      // Slatted front, brass edge strip and the shop's own enamel trade mark.
+      for(let j=0;j<17;j++)rack(1.052,.592,sd*(1.878+j*.094),.025,.755,.072,j%3===1?frame:paint);
+      for(const y of [.204,.986])rack(1.07,y,sd*2.63,.055,.069,1.651,frame);
+      rack(1.138,1.053,sd*2.63,.008,.012,1.73,brass);
+      directory.put(b,1.083,.627,sd*2.212,.336,.531,[836+i*73,1933,73,115]);
+      rack(.922,1.111,sd*3.19,.237,.055,.27,coal);
+      rack(.905,1.198,sd*3.19,.166,.146,.194,brass);
+      rack(1.002,1.22,sd*3.19,.055,.086,.154,frame);
+      rack(1.033,1.229,sd*3.19,.01,.047,.126,0x42867e);
+      rack(.873,1.102,sd*2.457,.311,.033,.436,brass);
+      rack(.843,1.159,sd*2.455,.237,.094,.252,trim);
+      rack(.847,1.213,sd*2.455,.249,.016,.263,0xf9edc2);
+      rack(.847,1.221,sd*2.455,.253,.01,.057,accent);
+      rack(.968,1.159,sd*2.455,.012,.109,.057,accent);
+      rack(.842,1.229,sd*2.455,.065,.012,.078,0xf7dd9b);
       block(.587,.261,z,.426,.188,.428,coal);
       piece(b,.587,1.327,z,.023,2.273,.023,brass,posts);
       block(.866,2.451,z,.638,.039,.042,brass);
@@ -114,9 +147,37 @@ const STATION_SHOPS=(()=>{
         const rect=[836+73*i,1664,73,265];
         for(const d of [-1,1])material.put(b,x,y,z+d*.012,.484,1.731,rect,d===1?0:Math.PI);
       }
+      batch(goods,new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?48:89);
       batch(lamp,new THREE.BoxGeometry(),new THREE.MeshBasicMaterial({color:0xffffff}),Q_LOW?73:112);
     }
     return {build,finish};
   }
-  return {lettering,windows};
+  // Reuse two local actors at the active forecourt. They never enter the street lane.
+  let pair=null;
+  function update(){
+    const shops=ADDRESSES.facilities;
+    let shop;
+    for(const b of shops)if(Math.abs(b.s+camera.position.z)<39){shop=b;break;}
+    if(!shop||Q_LOW&&!phoneView.shop(shop)){
+      if(pair)for(const o of pair)o.visible=false;
+      return;
+    }
+    if(!pair){
+      pair=[14,11].map(id=>{const o=PLATFORM_CAST.actor(id);scene.add(o);return o;});
+    }
+    const i=shops.indexOf(shop),sd=i%2?1:-1,angle=rotY(shop.s),now=performance.now()*.001;
+    for(let k=0;k<2;k++){
+      const o=pair[k],q=o.userData.lp;
+      P(shop.s,shop.lat-(k?1.535:.439),.175,o.position);
+      const z=sd*(k?2.536:2.729);
+      o.position.x+=Math.sin(angle)*z;o.position.z+=Math.cos(angle)*z;
+      o.rotation.y=angle+(k?1:-1)*Math.PI/2+.13*sd;
+      o.visible=true;LP.fabricDetail(q,camera.position.distanceToSquared(o.position));
+      q.look=.106*Math.sin(now*.88+k);LP.pose(o,'stand',0);
+      const offer=smooth((Math.sin(now*1.24-k*.71)+.72)*.7);
+      q.head.rotation.x+=.04+.183*offer;
+      q.legs[k?2:3].g.rotation.x-=.32+.65*offer;
+    }
+  }
+  return {lettering,windows,update};
 })();

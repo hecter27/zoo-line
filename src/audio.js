@@ -107,16 +107,36 @@ function sound(){ if(!ac||!A.car) return; if(ac.currentTime-lastSound<.031) retu
 }
 // every axle of every car crosses the joint in turn: the "tatan… tatan…" rhythm
 const AXLES=[]; for(let c=0;c<CAR_N;c++) for(const b of [-6.9,6.9]) for(const x of [-1.05,1.05]) AXLES.push({d:c*CAR_PITCH+CAR_L/2+b+x,c});
-function clackAt(t,vol,c,pan){ try{ const o=ac.createOscillator(), og=ac.createGain(); o.type='sine';
-    o.frequency.setValueAtTime(105-c*5,t); o.frequency.exponentialRampToValueAtTime(42,t+0.08);
+function clackAt(t,vol,c,pan,hardness=1){ try{ const o=ac.createOscillator(), og=ac.createGain(); o.type='sine';
+    o.frequency.setValueAtTime((105-c*5)*hardness,t); o.frequency.exponentialRampToValueAtTime(42,t+0.08);
     og.gain.setValueAtTime(vol*1.35,t); og.gain.exponentialRampToValueAtTime(0.0008,t+0.09);
-    const s=ac.createBufferSource(); s.buffer=noiseBuf; const f=filt('bandpass',720-c*50,1.1), g=ac.createGain();
+    const s=ac.createBufferSource(); s.buffer=noiseBuf; const f=filt('bandpass',(720-c*50)*hardness,1.1), g=ac.createGain();
     g.gain.setValueAtTime(vol*0.75,t); g.gain.exponentialRampToValueAtTime(0.0008,t+0.045);
     let out=bus; if(pan&&hasPan()){ const p=ac.createStereoPanner(); p.pan.value=pan; p.connect(bus); out=p; }
     o.connect(og); og.connect(out); s.connect(f); f.connect(g); g.connect(out);
     o.start(t); o.stop(t+0.1); s.start(t,Math.random()*2); s.stop(t+0.06); }catch(e){} }
-function jointSeq(){ if(!ac||v<0.3) return; const T=ac.currentTime;
-  AXLES.forEach(ax=>{ const d=ax.d/v; if(d>4||(Q_LOW&&ax.c>2)) return; clackAt(T+d,Math.min(0.26,0.05+v*0.012)*Math.pow(0.72,ax.c),ax.c); }); }
+// Fire at the current axle position, not at an estimated future time.
+// Braking, pausing, retrying or stopping now leaves no queued wheel impacts.
+const frogs=[[0,1],[8.5,1.25],[13.5,.8]];
+function trackSound(prev,now){
+  if(!ac||!volume||v<.3||now<=prev||ac.state!=='running')return;
+  const T=ac.currentTime,near=L().startS+48,far=L().stopS-PLAT_BACK-70;
+  const count=Q_LOW?(thermal>=3?4:8):16;
+  const base=Math.min(.238,.044+v*.011);
+  for(let j=0;j<count;j++){
+    const {d,c}=AXLES[j],a=prev-d,b=now-d;
+    const rail=Math.floor(b/12.5)*12.5;
+    if(a<rail&&(rail%25===0||onBridge(rail))){
+      const hard=inSea(rail)?1.18:onBridge(rail)?.864:inTunnel()?.94:1;
+      clackAt(T,base*Math.pow(.65,c),c,(j%2?.085:-.085),hard);
+    }
+    const at=b<near+30?near:far;
+    if(b<at||a>=at+13.5)continue;
+    for(const [x,mult] of frogs){
+      if(a<at+x&&b>=at+x)clackAt(T,base*1.16*mult*Math.pow(.69,c),c,x===8.5?.26:-.21,x===8.5?1.46:1.18);
+    }
+  }
+}
 function burst(f,type,dur,vol,delay,q){ if(!ac) return; try{ const T=ac.currentTime+(delay||0), x=ac.createBufferSource(); x.buffer=noiseBuf;
   const fl=filt(type,f,q), g=ac.createGain(); g.gain.setValueAtTime(vol,T); g.gain.exponentialRampToValueAtTime(0.001,T+dur);
   x.connect(fl); fl.connect(g); g.connect(bus); x.start(T,Math.random()*2); x.stop(T+dur+0.02); }catch(e){} }
@@ -179,6 +199,3 @@ let callVoice=null;
 const CLIPBUF={}; let clipBusy=0;
 const CALLS={'出發，進行！':'c_shuppatsu','閉塞，進行！':'c_heisoku','平交道，好！':'c_fumikiri','限速八十五！':'c_seigen85','限速解除！':'c_kaijo','進站，進行！':'c_jonai','停車，好！':'c_teisha','ATS作動！':'c_ats','限速八十五，預告！':'c_yokoku85'};
 function callOut(txt){ const k=CALLS[txt]; if(k) playClip(k,0.8); }
-function turnoutSeq(){ if(!ac||v<0.3) return; const T=ac.currentTime;
-  AXLES.forEach(ax=>{ for(const [off,vol] of [[0,1],[8.5,1.25],[13.5,0.8]]){ const d=(ax.d+off)/v; if(d>6||(Q_LOW&&ax.c>2)) continue;
-    clackAt(T+d+Math.random()*0.012,Math.min(0.3,0.06+v*0.013)*vol*Math.pow(0.74,ax.c),ax.c); } }); }

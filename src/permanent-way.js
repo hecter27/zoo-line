@@ -156,6 +156,21 @@ const WAY=(()=>{
     float pool=trackWet*smoothstep(.12,.65,worn+gutter*.36);
     gl_FragColor.rgb+=mix(vec3(.15,.19,.23),vec3(.65,.398,.2),smoothstep(.7,1.,cos(along*.73))*(1.-skyLevel))
       *pool*(.32+skyLevel)*pow(grazing,3.)*(.38+.33*sin(along*2.+u)+.38*tyres);
+    // Cast-iron utility covers. Place one in every second parking lane,
+    // breaking up the repeated road slabs with staggered repairs and tar seams.
+    float cell=floor((along+11.)/31.);
+    vec2 cover=vec2(surfaceLocal.x-(mod(cell,2.)-.5)*4.89,mod(along+11.,31.)-15.5);
+    float dist=length(cover);
+    if(nearBlend>.0&&dist<.62){
+      float iron=1.-smoothstep(.303,.324,dist);
+      float hatch=sin((cover.x+cover.y)*103.)*sin((cover.x-cover.y)*103.);
+      float tread=smoothstep(-.16,.52,hatch)*(1.-smoothstep(6.,16.,distanceToEye));
+      float lip=1.-smoothstep(.008,.022,abs(dist-.263));
+      shade*=1.-nearBlend*.35*(1.-smoothstep(.005,.048,abs(dist-.341)));
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.082,.091,.10)*(.7+.45*tread+lip)*(.39+.65*skyLevel),iron*nearBlend);
+    }
+    float lowSpot=smoothstep(2.52,3.41,u)*smoothstep(.22,.69,.46+.32*sin(along*.702+u)+.23*tar);
+    gl_FragColor.rgb+=vec3(.136,.172,.187)*lowSpot*trackWet*nearBlend*grazing;
     shade*=1.-.2*gutter*slot;
   `);
   coat(curb,SURFACES.concrete_pavement_02,0xebe7e2,'vec2(surfaceLocal.x*.606,surfaceWorld.z*.61)',`
@@ -201,6 +216,17 @@ const WAY=(()=>{
     shade*=.68+.32*smoothstep(.0,.46,surfaceWorld.y);
     shade*=.56+.44*smoothstep(.0,.03,abs(surfaceWorld.y-1.308));
   `);
+  // Continuous road and ballast strips. Remove buried and internal
+  // faces on mobile. Curbs still have both exposed vertical sides.
+  if(Q_LOW){
+    for(const m of [road,curb,ballast,ballast3,gravel,shoulder,trough]){
+      const geo=m.geometry;
+      if(geo.type!=='BoxGeometry')continue;
+      // r128 BoxGeometry groups are +X, -X, +Y, -Y, +Z, -Z.
+      const topOnly=m===road;
+      geo.setDrawRange(topOnly?12:0,topOnly?6:18);
+    }
+  }
   // Beyond the first 30 metres a tie is only a few pixels high.
   // Retain the crown and the front lip with continuous ballast shading.
   let extend;

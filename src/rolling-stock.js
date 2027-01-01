@@ -127,6 +127,14 @@ const RAIL=(()=>{
       }
       B(rubber,0,3.48,L+.286,1.73,.096,.61);
       B(iron,0,.886,L+.29,.61,.24,.793);
+      if(near){
+        B(steel,0,.759,L+.31,.242,.146,.443);
+        B(dark,0,.726,L+.305,.306,.128,.156);
+        for(const j of pair){
+          P(iron,[[j*.515,.961,L],[j*.515,.613,L+.147],[j*.463,.547,L+.316],[j*.468,.689,L+.55],[j*.557,.979,L+.60]],.026,5);
+          B(j<0?0xa13725:0xc3a24e,j*.514,.809,L+.083,.081,.062,.085);
+        }
+      }
       if(near)for(const j of pair)P(dark,[[j*.674,.932,L-.04],[j*.71,.476,L+.19],[j*.715,.472,L+.416],[j*.717,.879,L+.629]],.042);
     }
     if(panto){
@@ -189,13 +197,30 @@ const RAIL=(()=>{
         }
         for(const b of [-6.9,6.9]){
           B(iron,j*1.214,.644,b,.176,.124,2.74);
+          // Air spring seat, brake cylinder, piston, inspection stripe and equalising line.
+          B(rubber,j*1.208,.859,b,.31,.155,.516);
+          B(steel,j*1.225,.941,b,.337,.029,.568);
+          B(iron,j*1.316,.553,b,.114,.133,.438);
+          B(silver,j*1.376,.563,b,.036,.053,.688);
+          B(0xd8a349,j*1.381,.585,b,.024,.107,.044);
+          P(dark,[[j*1.27,.854,b-.73],[j*1.354,.705,b-.45],[j*1.376,.711,b+.39],[j*1.29,.821,b+.66]],.022,5);
           for(const a of pair){
             const z=b+a*1.05;
-            const disc=(x,r)=>Array.from({length:12},(_,i)=>[j*x,.47+r*Math.cos(i*Math.PI/6),z+r*Math.sin(i*Math.PI/6)]);
+            const disc=(x,r)=>Array.from({length:16},(_,i)=>[j*x,.43+r*Math.cos(i*Math.PI/8),z+r*Math.sin(i*Math.PI/8)]);
+            // Machined rim and recessed wheel web, concentric with the axle.
+            S(steel,[disc(.791,.429),disc(.798,.391)],true);
+            S(iron,[disc(.798,.391),disc(.81,.346),disc(.795,.298)],true);
+            S(rubber,[disc(.795,.298),disc(.827,.207)],true);
+            for(let k=0;k<4;k++){
+              const angle=Math.PI*(k+.5)/2;
+              B(steel,j*1.394,.43+.092*Math.cos(angle),z+.092*Math.sin(angle),.026,.026,.026);
+            }
             S(iron,[disc(1.292,.177),disc(1.358,.176),disc(1.375,.134)],true);
             S(steel,[disc(1.375,.134),disc(1.379,.119)],true);
             S(rubber,[disc(1.379,.119),disc(1.384,0)],true);
-            O(iron,j*1.387,.468,z,.053,.157,.157,7,4);
+            O(iron,j*1.387,.43,z,.053,.157,.157,7,4);
+            B(0xd8a349,j*1.416,.451,z,.012,.021,.112);
+            B(iron,j*1.288,.453,z-a*.35,.104,.227,.075);
             const v=b+.458*a;
             for(let i=0;i<4;i++)O(i%2?0x454b50:0x23292f,j*1.203,.691+i*.066,v,.327,.104,.379,7,3);
             P(steel,[[j*1.264,.57,v],[j*1.308,.882,b+.176*a]],.04,6);
@@ -252,6 +277,59 @@ const RAIL=(()=>{
     signs.userData.dynamic=true;signs.count=0;signs.visible=false;
     signs.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(fleet.length*3),3);
   }
+  // One instanced layer behind the reflected light on the nearest windows.
+  // Crop each portrait to the clear pane so it cannot spill over a sash,
+  // priority-seat decal, door or destination panel as the car rocks.
+  let riders,panes;
+  function windows(map){
+    const geometry=new THREE.PlaneGeometry(1,1);
+    panes=new THREE.InstancedBufferAttribute(new Float32Array(fleet.length*4*4),4);
+    panes.setUsage(THREE.DynamicDrawUsage);geometry.setAttribute('pane',panes);
+    const ink=new THREE.MeshBasicMaterial({map,color:0xc5d6dd,transparent:true,
+      opacity:.955,alphaTest:.34,depthWrite:false,toneMapped:false});
+    ink.onBeforeCompile=s=>{
+      s.vertexShader='attribute vec4 pane;\n'+s.vertexShader.replace('#include <uv_vertex>',`
+        #include <uv_vertex>
+        vec2 crop=vec2(.5+(uv.x-.5)*.54+pane.z*uv.y,.97-(1.-uv.y)*pane.w);
+        vUv=(pane.xy+crop*vec2(96.,128.))/2048.;
+      `);
+    };
+    riders=IM(geometry,ink,fleet.length*4,false,false);
+    riders.userData.dynamic=true;riders.frustumCulled=false;
+    riders.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    riders.count=0;riders.visible=false;
+  }
+  function occupants(f,j,n,now){
+    const {type,index,slot,car}=f;
+    if(type==='local'&&leg===LEGS.length-1&&state==='stopped')return n;
+    const express=type==='exp';
+    // Window centres use the same door spacing as EMU.glaze.
+    const cells=express?8:6;
+    const load=RUSH?4:2;
+    for(let k=0;k<load;k++){
+      const seed=slot*7+k*13,cell=(index*5+1+(k%2)*(cells/2)+2*(k>>1))%cells;
+      const seat=express||k%2===0;
+      const id=(seed*3+Math.floor(seed/8)+k*5)%20;
+      const tile=id*12+[0,1,11,5,0][seed%5];
+      const h=seat?.49:.79,side=seed%2?1:-1;
+      let u;
+      if(express)u=.1208125+(cell+.5)*.758375/8;
+      else {
+        const d=DOOR_F[cell>>1],next=DOOR_F[(cell>>1)+1];
+        u=d+.0408125+((cell%2)+.5)*(next-d-.081625)/2;
+      }
+      const slide=express?0:(cell===0?1:side)*.384;
+      const z=j*(L-CAR_L*u-slide);
+      const roll=type==='local'?clamp(accF,-1,1)*.038:0;
+      const lean=(roll+.025*Math.sin(now*2.1+seed*.4)+.013*Math.sin(now*1.12+slot))*(seat?.47:1);
+      const y0=express?2.425:2.268;
+      dummy.position.set(j*(R+.006),y0+h*.5,z).applyQuaternion(car.quaternion).add(car.position);
+      dummy.scale.set(.606,h,1);dummy.updateMatrix();
+      riders.setMatrixAt(n,dummy.matrix);
+      panes.setXYZW(n++,tile%21*96,2048-(1+Math.floor(tile/21))*128,lean,h/1.536);
+    }
+    return n;
+  }
   function fit(car,equipment,type,front,tail,panto,own){
     const versions=[0,1,2].map(q=>build(type,front,tail,panto,q,own));
     const part=new THREE.Mesh(versions[1],mat);
@@ -267,8 +345,10 @@ const RAIL=(()=>{
   function update(){
     beam.opacity=TOD==='night'?.92:TOD==='dusk'?.77:.435;
     marker.opacity=TOD==='night'?.69:.28;
-    const close=Q_LOW?42:68,mid=Q_LOW?108:162;
-    let n=0;
+    const driving=Q_LOW&&camMode==='cab';
+    const close=driving?29-Math.min(5,thermal):Q_LOW?42:68,mid=driving?85:Q_LOW?108:162;
+    let n=0,people=0;
+    const now=performance.now()*.001,ready=riders?.material.map.image;
     for(const f of fleet)if(f.car.visible){
       const d=camera.position.distanceToSquared(f.car.position);
       const quality=d<close*close?2:d<mid*mid?1:0;
@@ -280,10 +360,18 @@ const RAIL=(()=>{
         dummy.position.set(j*(R+.014),1.559,0).applyQuaternion(f.car.quaternion).add(f.car.position);
         dummy.scale.set(1,1,1);dummy.rotation.set(0,f.car.rotation.y+j*Math.PI/2,0);dummy.updateMatrix();
         signs.setMatrixAt(n,dummy.matrix);signs.setColorAt(n++,tmpC.setRGB(f.slot/32,1,1));
+        if(ready)people=occupants(f,j,people,now);
+      }
+    }
+    if(riders){
+      riders.visible=people>0;riders.count=people;
+      if(people){
+        panes.updateRange.count=people*4;panes.needsUpdate=true;
+        riders.instanceMatrix.updateRange.count=people*16;riders.instanceMatrix.needsUpdate=true;
       }
     }
     signs.visible=n>0;signs.count=n;
     if(n)signs.instanceColor.needsUpdate=signs.instanceMatrix.needsUpdate=true;
   }
-  return {labels,corner,coolers,face,profile,roof,fit,update};
+  return {labels,windows,corner,coolers,face,profile,roof,fit,update};
 })();

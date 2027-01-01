@@ -182,7 +182,8 @@ const STORY=(()=>{
   }
   function choose(saved){
     active=!(DEV.on||SHIFT.practice)&&(SHIFT.resuming?!!saved?.story:!free);
-    average=(SHIFT.resuming&&Array.isArray(saved?.comfort))?saved.comfort.slice():[];
+    average=(SHIFT.resuming&&Array.isArray(saved?.comfort))?saved.comfort.slice(0,saved.leg):[];
+    if(active&&SHIFT.resuming)for(let k=0;k<=saved.leg;k++)unlock(k);
     arrival=-1;
   }
   function start(done){
@@ -198,11 +199,15 @@ const STORY=(()=>{
     const next=chapters[leg+1];
     if(next)preload(next.cover);
   }
+  function recordStop(k){
+    if(!active)return;
+    if(k<9)unlock(k);
+    average[k-1]=Number.isFinite(comfMin)?comfMin:100;
+  }
   function reach(k){
     if(!active)return;
     arrival=k;
-    if(k<9)unlock(k);
-    average[k-1]=Number.isFinite(comfMin)?comfMin:100;
+    if(!Number.isFinite(average[k-1]))recordStop(k);
     VOICES.prepare(chapters[k].cues);
   }
   function stopPA(){announcement=null;remaining=0;VOICES.stop();}
@@ -276,7 +281,9 @@ const STORY=(()=>{
   }
   function finish(){
     unlock(9);VOICES.prepare(chapters[9].cues);
-    const mean=average.reduce((s,n)=>s+n,0)/Math.max(1,average.length);
+    // Older snapshots can have missing entries, serialized as null.
+    const recorded=average.filter(Number.isFinite);
+    const mean=recorded.reduce((s,n)=>s+n,0)/Math.max(1,recorded.length);
     const message=mean>=85?['ずっと、揺れが少なくて乗りやすかったよ。','一路上都很平穩，坐起來很舒服。']:
       ['次もまた、あなたの電車に乗るね。','下次，我還要搭你開的電車。'];
     $('note50').textContent=txt(message[1],message[0]);
@@ -293,7 +300,7 @@ const STORY=(()=>{
       }
     }else if(current)clear();
   }
-  return {setup,switchVoice,choose,start,prepare,reach,station,announce,drawPA,updatePA,check,guard,finish,finale,clear,stopScene,stopPA,tick,
+  return {setup,switchVoice,choose,start,prepare,recordStop,reach,station,announce,drawPA,updatePA,check,guard,finish,finale,clear,stopScene,stopPA,tick,
     retry(){average=[];arrival=-1;},get active(){return active;},get frozen(){return !!show;},get paused(){return !!show?.paused;},
     get subtitle(){return !!current;},get greeting(){return active?greetLength:0;},
     get summary(){return {story:active,comfort:average.slice()};}};

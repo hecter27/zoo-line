@@ -175,13 +175,23 @@ const EVK=['Y','JOKO','R','OBST','JOKO','Y','R','OBST','Y'];
 // move a scene object along the line by ds metres, keeping its offset from the track and its heading relative to it
 function shiftAlong(o,ds){ const s0=-o.position.z, lat=o.position.x-tx(s0); const r0=o.rotation.y-rotY(s0); P(s0+ds,lat,o.position.y,o.position); o.rotation.y=rotY(s0+ds)+r0; }
 // the blocked crossing (leg 4): a car stuck on the rails and the special signal that warns the driver
-const OB=(()=>{ const l=LEGS[3], x=l.xings[1]||l.xings[0], car=new THREE.Group(); fixedCar(car,JIM.kei,0xe2bf84); P(x,.6,.599,car.position); car.rotation.y=rotY(x)+.25-Math.PI/2; car.visible=false; scene.add(car);
+const OB=(()=>{ const l=LEGS[3], x=l.xings[1]||l.xings[0], car=new THREE.Group(); fixedCar(car,JIM.kei,0xe2bf84);  car.visible=false; scene.add(car);
   const sp=x-640; P(sp,-2.8,0,_v); const pole=box(0.14,4.2,0.14,M.steel,_v.x,2.1,_v.z,true);
   const hd=new THREE.Group(); hd.position.set(_v.x,4.1,_v.z); hd.rotation.y=rotY(sp); scene.add(hd); box(0.9,0.9,0.2,lam(0x111111),0,0,0,false,false,hd);
   const lm=[]; for(let k=0;k<5;k++){ const a=k/5*Math.PI*2; const m=new THREE.Mesh(new THREE.CircleGeometry(0.1,12),new THREE.MeshBasicMaterial({color:C(0x331111),toneMapped:false})); m.position.set(Math.sin(a)*0.28,Math.cos(a)*0.28,0.11); hd.add(m);
     const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C(0xff2a14),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false,opacity:0})); g.scale.set(1.3,1.3,1); g.position.copy(m.position).z+=0.05; hd.add(g); lm.push({m,g}); }
-  const O={x,car,sp,lm,cx0:car.position.x,pole,hd};
-  O.moveTo=nx=>{ const d=nx-O.x; if(Math.abs(d)<0.5) return; P(nx,0.6,0.55,car.position); car.rotation.y=rotY(nx)+0.25; if(pole) shiftAlong(pole,d); shiftAlong(hd,d); O.x=nx; O.sp=nx-640; O.cx0=car.position.x; };
+  const O={x,car,sp,lm,pole,hd,travel:0};
+  // Use the same local road frame at both crossings, including retries.
+  O.place=travel=>{
+    O.travel=travel; P(O.x,.6+travel,.599,car.position);
+    car.rotation.y=rotY(O.x)-Math.PI/2;
+  };
+  O.moveTo=nx=>{
+    const d=nx-O.x;
+    if(d){if(pole)shiftAlong(pole,d);shiftAlong(hd,d);O.x=nx;O.sp=nx-640;}
+    O.place(0);
+  };
+  O.place(0);
   return O; })();
 function effLim(p){ const lg=L(); let q=(p>lg.limFrom&&p<lg.limTo)?LIM_KMH:MAX_KMH;
   if((EV.kind==='Y'||EV.kind==='R')&&EV.sig&&EV.sig.aspect==='Y'&&p>EV.sig.s-5&&p<EV.end) q=Math.min(q,55);
@@ -193,13 +203,13 @@ function setupEvents(){ const lg=L(); EV.kind=SHIFT.exercise==='crossing'?'OBST'
     if(EV.sig){ setAspect(EV.sig,EV.kind); const nx=BLK.find(b=>b.s>EV.sig.s+50); EV.end=nx?nx.s:EV.sig.s+400; } }
   if(EV.kind==='JOKO') JK.moveTo(lg.startS+lg.dist*0.12); if(EV.kind==='OBST'){ const xs=lg.xings[1]||lg.xings[0]; if(xs) OB.moveTo(xs); }
   JK.show(EV.kind==='JOKO');
-  const ob=EV.kind==='OBST'; OB.car.visible=ob; OB.car.position.x=OB.cx0; EV.hornT=0; }
+  const ob=EV.kind==='OBST'; OB.car.visible=ob;  EV.hornT=0; }
 function once(k,f){ if(!EV.said[k]){ EV.said[k]=true; f(); } }
 function updateEvents(prev,dt){ const lg=L(), kmh=v*3.6, now=performance.now();
   if(EV.sig){ const b=EV.sig;
     if(EV.kind==='Y'&&prev<b.s-600&&pos>=b.s-600) once('y',()=>{ playClip('c_chui',0.8); pop('閉塞  注意  55','#ffc040'); });
     if(EV.kind==='R'){ if(b.aspect==='R'){ if(prev<b.s-650&&pos>=b.s-650) once('r',()=>{ playClip('c_teishi',0.8); pop('閉塞  停止信号','#ff5a4a',true); });
-        if(v<0.05&&pos>b.s-220&&pos<b.s){ EV.wait+=dt; if(EV.wait>7){ setAspect(b,'Y'); playClip('c_chui',0.8); pop('閉塞  注意  55','#ffc040'); EV.res.push(['停止信号 遵守',100,2]); } }
+        if(v===0&&pos>=b.s-220&&pos<b.s){ EV.wait+=dt; if(EV.wait>=7-1e-8){ setAspect(b,'Y'); playClip('c_chui',0.8); pop('閉塞  注意  55','#ffc040'); EV.res.push(['停止信号 遵守',100,2]); } }else EV.wait=0;
         if(prev<b.s&&pos>=b.s){ atsTrip=true; atsTrips++; EV.res.push(['信号冒進',-300,-10]); pop('信号冒進  ATS','#ff3a2a',true); setAspect(b,'Y'); } } }
     if(prev<EV.end&&pos>=EV.end&&b.aspect==='Y') once('ye',()=>{ playClip('c_heisoku',0.8); }); }
   if(EV.kind==='JOKO'){ const warning=Math.max(lg.startS+8,JK.a-300); if(prev<warning&&pos>=warning) once('j1',()=>{ playClip('c_jk_yokoku',0.8); pop('徐行予告  45','#f2c21a'); });
@@ -213,7 +223,7 @@ function updateEvents(prev,dt){ const lg=L(), kmh=v*3.6, now=performance.now();
     if(flash&&pos>OB.sp-700) once('o1',()=>{ playClip('c_tokuhatsu',0.85); pop('特殊信号  停止','#ff3a2a',true); EV.ebOK=true; });
     if(blocked&&v===0&&pos<OB.x-5&&pos>OB.sp-300){ EV.wait+=dt; if(EV.wait>5){ EV.st='clear'; EV.res.push(['踏切支障 停止',150,3]); pop('障害物 除去  進行','#8fe0a0'); } }
     else if(blocked)EV.wait=0;
-    if(EV.st==='clear'&&OB.car.visible){ OB.car.position.x+=dt*4; if(OB.car.position.x>OB.cx0+14) OB.car.visible=false; }
+    if(EV.st==='clear'&&OB.car.visible){ OB.place(OB.travel+dt*4); if(OB.travel>14) OB.car.visible=false; }
     if(blocked&&!EV.collision&&prev<OB.x-5&&pos>=OB.x-5){
       EV.st='clear';OB.car.visible=false;EV.collision=EV.collisionBrake=EV.ebOK=true;
       notch=-9;CTRL.cruise=false;up();

@@ -221,7 +221,10 @@ const COMMUTERS=(()=>{
       // Sweep a rounded seam around all twelve edges including the short
       // end of a briefcase. Only the leather panels need this topology.
       const r=Math.min(.032,w*.298,h*.298,d*.298);
-      if(r<.011)return piece(k,c,new THREE.BoxGeometry(w,h,d),x,y,z,rz,ry);
+      if(r<.011){
+        const m=piece(k,c,new THREE.BoxGeometry(w,h,d),x,y,z,rz,ry);
+        m.userData.trim=Math.max(w,h,d)<.128;return m;
+      }
       const geo=new THREE.BoxGeometry(w,h,d,5,5,5),p=geo.attributes.position,n=geo.attributes.normal;
       const v=new THREE.Vector3(),q=new THREE.Vector3(),core=new THREE.Vector3(w/2-r,h/2-r,d/2-r);
       for(let i=0;i<p.count;i++){
@@ -238,7 +241,7 @@ const COMMUTERS=(()=>{
     function oval(k,c,x,y,z,a,b,d,rz=0){
       const small=Math.max(a,b,d)<.048;
       const m=piece(k,c,new THREE.SphereGeometry(1,small?7:12,small?5:8),x,y,z,rz);
-      m.scale.set(a,b,d);return m;
+      m.scale.set(a,b,d);m.userData.trim=small&&Math.max(a,b,d)<.032;return m;
     }
     const brass=0xd9b674;
     const tint=(base,amount)=>new THREE.Color(base).multiplyScalar(amount).toArray().map(x=>Math.min(255,Math.round(x*255))).reduce((v,b)=>v*256+b,0);
@@ -410,9 +413,10 @@ const COMMUTERS=(()=>{
       }
     }
     for(const s of [-1,1]){
-      const leg=K.leg(s*.086,[[0,.76,.078],[0,.64,.081],[.012,.467,.064],[.019,.433,.063],[.021,.405,.066],[.018,.376,.063],[.007,.34,.058],
+      const leg=K.leg(s*.086,[[0,.76,.078],[0,.64,.081],[.012,.467,.064],[.019,.433,.065],[.021,.402,.065],[.018,.382,.061],[.008,.354,.063],[.007,.34,.058],
         [0,.164,.05],[0,.116,.055],[-.005,.095,.042],[-.016,.063,.051],[.011,.04,.055,.04],[.079,.043,.054,.039],[.128,.036,.046,.029],[.147,.028,.026,.02]],
-        trousers,(p,n,b)=>p.y<.101?C(p.y<.027?0x16191a:office?0x302723:0xece1c9):b,13);
+        trousers,(p,n,b)=>p.y<.101?C(p.y<.027?0x16191a:office?0x302723:0xece1c9):b.clone().multiplyScalar(
+          .92+.092*Math.cos(47*p.x)+.07*Math.sin(107*p.y+24*p.z)-.17*Math.max(0,-n.z)*Math.exp(-((p.y-.397)**2)*518)),13);
       // Knee flex is an independent morph. This leaves the shoe planted
       // during the weight-bearing half of a step.
       const p=leg.geometry.attributes.position,flex=p.clone(),seat=p.clone();
@@ -429,17 +433,29 @@ const COMMUTERS=(()=>{
       leg.geometry.morphAttributes.position=[flex,seat];leg.material=COMMUTERS.flex;leg.updateMorphTargets();
     }
     for(const s of [-1,1]){
-      const sleeve=K.leg(s*.178*width,[[0,1.18,.017],[0,1.168,.041],[0,1.145,.058],[0,1.119,.065],[-.014,1.045,.056],[-.018,1.012,.051],[-.024,.998,.055],[-.029,.985,.051],
-        [-.037,.938,.051],[-.026,.902,.046],[-.02,.887,.051],[-.014,.876,.046],[.024,.8,.041],[.028,.791,.045],[.031,.786,.041],[.042,.744,.043],[.043,.729,.038]],variant===4?0xf2ddbe:style==='apron'?0xe4d1af:coat,null,13);
+      const sleeve=K.leg(s*.178*width,[[0,1.188,.019],[0,1.178,.041],[0,1.158,.059],[0,1.129,.066],[-.004,1.092,.063],[-.014,1.045,.056],[-.018,1.012,.051],[-.024,.998,.055],[-.029,.985,.051],
+        [-.034,.958,.052],[-.036,.937,.052],[-.032,.916,.05],[-.024,.899,.048],[-.02,.887,.049],[-.014,.876,.046],[.024,.8,.041],[.028,.791,.045],[.031,.786,.041],[.042,.744,.043],[.043,.729,.038]],variant===4?0xf2ddbe:style==='apron'?0xe4d1af:coat,(p,n,b)=>{
+        // Shade the armhole and gather the fabric toward the inner elbow.
+        const inner=Math.max(0,-s*n.x),fold=Math.sin(p.y*111+s*p.x*43+22*p.z);
+        return b.clone().multiplyScalar(1-.31*inner+.125*fold*Math.exp(-((p.y-.942)**2)*115));
+      },14);
       // Elbow compression and a curved sleeve crease around the inner arm.
       const pos=sleeve.geometry.attributes.position;
       for(let i=0;i<pos.count;i++){
         const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
         const cuff=Math.exp(-Math.pow((y+.234)*14,2));
-        const r=1+cuff*(.062*Math.sin(y*144+s*x*39+z*29)+.038*Math.cos(82*y+43*z));
-        pos.setXYZ(i,x*r,y,(z+.021)*r-.021);
+        const seam=Math.cos(s*32*x+6*y-29*z);
+        const r=1+.034*seam+cuff*(.062*Math.sin(y*144+s*x*39+z*29)+.038*Math.cos(82*y+43*z));
+        pos.setXYZ(i,x*r-s*.015*smooth((y+.085)/.085),y,(z+.021)*r-.021);
       }
       const arm=kit(sleeve.parent);
+      // A pair of woven lines down the outside seam follows the sleeve.
+      const foldLine=[[.064,-.059,.001],[.056,-.128,-.013],[.052,-.194,-.027],[.048,-.26,-.033],[.043,-.328,.001],[.041,-.378,.025]];
+      for(let row=0;row<2;row++){
+        const path=new THREE.CatmullRomCurve3(foldLine.map(([x,y,z])=>new THREE.Vector3(s*x,y,z+row*.004)));
+        const tone=variant===4?0xf2ddbe:style==='apron'?0xe4d1af:coat;
+        piece(arm,tint(tone,row?1.22:.66),new THREE.TubeGeometry(path,9,.00145,3,false),0,0,0).userData.trim=true;
+      }
       const welt=new THREE.TorusGeometry(.043,.0025,4,16);
       piece(arm,tint(coat,1.3),welt,0,-.39,.029).rotation.x=Math.PI/2;
       if(!office)for(let j=0;j<3;j++){
@@ -557,20 +573,21 @@ const COMMUTERS=(()=>{
   }
   function stride(Q,walking,u,now){
     const t=now*.001+Q.t*8;
-    const lead=Math.sin(u),weight=Math.cos(2*u);
+    const lead=Math.sin(u),weight=Math.cos(2*u),step=Q.sill||0;
+    const pace=walking?(Q.pace??1):0;
     for(let i=0;i<4;i++){
       const limb=Q.legs[i].g,sign=i%2?1:-1;
       if(i<2){
         const lift=Math.max(0,Math.cos(u)*sign);
-        limb.rotation.x=walking?sign*.399*lead:sign*.031;
-        limb.children[0].morphTargetInfluences[0]=walking?lift*lift:0;
+        limb.rotation.x=walking?sign*.399*lead*pace:sign*.031;
+        limb.children[0].morphTargetInfluences[0]=walking?lift*lift*(pace+.39*step):0;
         limb.children[0].morphTargetInfluences[1]=Q.seated?1:0;
         if(Q.seated)limb.rotation.x=.022*Math.sin(t*1.14+sign);
         limb.scale.y=1/Math.cos(limb.rotation.x);
       }else{
         const short=i===3&&looks[Q.variant][6]!=='pack';
-        limb.rotation.x=walking?-sign*lead*(short?.128:.395):-.065+.032*Math.sin(t*1.31+sign);
-        limb.rotation.z=sign*(short?.113:.058);
+        limb.rotation.x=walking?-sign*(lead-.15*Math.cos(u))*(short?.113:.342)*pace-.06*step:-.065+.032*Math.sin(t*1.31+sign);
+        limb.rotation.z=sign*((short?.117:.06)+.022*step+.014*Math.sin(t*1.6+sign));
         if(Q.seated){
           limb.rotation.x=-.547+.025*Math.cos(t+.2*sign);
           limb.rotation.z=-sign*.098;
@@ -578,12 +595,13 @@ const COMMUTERS=(()=>{
         if(i===2&&Q.hasUmbrella)limb.rotation.x=-.646+.038*lead;
       }
     }
-    Q.G.position.y=Q.base+(walking?.012*(1-weight)*Q.k:0);
+    Q.G.position.y=Q.base+(.012*(1-weight)*pace+.016*step)*Q.k;
     if(Q.seated)Q.G.position.y=.647-.76*Q.k;
-    Q.G.rotation.y=walking?.067*lead:0;
+    Q.G.rotation.y=.054*lead*pace;
+    Q.G.rotation.x=.032*step;
     Q.G.rotation.z=walking?.024*Math.cos(u):.008*Math.sin(t*.9);
     Q.head.rotation.y=(Q.look||0)+.124*Math.sin(.9*t)-Q.G.rotation.y*.65;
-    Q.head.rotation.x=.034*Math.sin(t*1.41)+(walking?.024*weight:0);
+    Q.head.rotation.x=.034*Math.sin(t*1.41)+.024*weight*pace+.141*step;
     Q.head.rotation.z=.022*Math.sin(.68*t);
   }
   // A single draw for street umbrellas. The handle starts in the free paw,

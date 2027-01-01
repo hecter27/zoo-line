@@ -4,7 +4,13 @@ const EXCHANGE=(()=>{
   let revision=0,station=-1,lanes=[],elapsed=0,arrival=false,admit=false,leads=null;
   const passing=p=>p.mode==='alight'||p.mode==='lineUp'||p.mode==='board'||p.mode==='aisle';
   const occupied=()=>lanes.some(q=>q.crossing);
-  const at=(p,x,z,dt,v)=>moveTo(p,x,z,dt,v);
+  function at(p,x,z,dt,speed){
+    if(p.mode==='board'||p.mode==='alight'){
+      const sill=smooth(1-Math.abs(p.x+1.67)/.65);
+      speed*=1-.19*sill+.034*Math.sin(p.id*7.13);
+    }
+    return moveTo(p,x,z,dt,speed);
+  }
   function prepare(k,origin=false){
     revision++;station=k;elapsed=0;admit=arrival=false;
     const bank=PLAT.find(q=>q.st===k&&q.side<0);
@@ -86,13 +92,14 @@ const EXCHANGE=(()=>{
         if(q.out.length){
           q.crossing=q.out.shift();q.crossing.mode='alight';revision++;
         }else if(q.queue[0]?.mode==='queue'){
-          q.crossing=q.queue.shift();q.crossing.mode='lineUp';
+          q.crossing=q.queue.shift();q.crossing.mode='lineUp';q.crossing.yieldTime=.08+.11*(.5+.5*Math.sin(q.crossing.id*12.7));
         }
       }
       const p=q.crossing;if(!p)continue;
       if(p.mode==='alight'){
         if(at(p,-4.36,q.z,dt,1.72)){p.mode='leave';q.crossing=null;q.retry=elapsed+.12;}
       }else if(p.mode==='lineUp'){
+        if(p.yieldTime>0){p.yieldTime-=dt;continue;}
         // Do all longitudinal movement on the safe side of the screen.
         if(at(p,-3.08,q.z,dt,1.62)){p.mode='board';p.face=-Math.PI/2;}
       }else if(p.mode==='board'){

@@ -77,8 +77,13 @@ function playClip(key,vol=.9,queue=false){
 }
 function mixScene(){
   const T=ac.currentTime;
-  if((state==='over'||state==='done')&&beds.roll){
-    for(const o of Object.values(beds))o.level.gain.setTargetAtTime(0,T,.28);
+  if(state==='over'||state==='done'){
+    // Match the cached gain to the fade so a retry at the same speed
+    // reopens every loop, including constant-speed cab ventilation.
+    for(const o of Object.values(beds))if(o.target!==0){
+      o.target=0;
+      o.level.gain.setTargetAtTime(0,T,.28);
+    }
     return;
   }
   const closed=inTunnel(),speed=clamp(v/25,0,1),zone=THEME.zoneAt(pos)?.kind;
@@ -93,6 +98,10 @@ function mixScene(){
     const o=beds[k];if(!o)return;
     const g=vehicleBeds.has(k)?val:val*levels.ambient*headroom;
     if(g===0&&o.target===0)return;
+    // Avoid redundant AudioParam events on long glides and station holds.
+    if(g>0&&Math.abs(o.target-g)<.0008&&Math.abs(o.rate-rate)<.002&&
+        Math.abs(o.hz-hz)<12&&Math.abs(o.side-pan)<.009)return;
+    o.rate=rate;o.hz=hz;o.side=pan;
     o.target=g;
     o.level.gain.setTargetAtTime(g,T,k==='brake'?.083:k==='motor'?.119:.27);
     if(!g)return;
@@ -101,11 +110,14 @@ function mixScene(){
     if(o.pan)o.pan.pan.setTargetAtTime(clamp(pan,-1,1),T,.18);
   }
   const running=smooth(v/2.2), traction=Math.max(power,.53*regen);
+  const portal=smooth((Math.min(pos-tunnelBounds[0],tunnelBounds[1]-pos)+18)/30);
+  const seaSpan=inSea(pos),girder=onBridge(pos)&&!seaSpan;
+  const spanRate=seaSpan?1.12:girder?.83:closed?.92:1;
   bed('blower',outside?.032:.072+.023*(1-speed),comp?1.074:1,3400,.08);
   bed('motor',(.047+.47*traction)*running,.54+.96*Math.pow(speed,.75),1250+2600*traction,-turn*.14);
   bed('brake',brake*running*(.15+.305*(1-speed)+.24*(notch===-9)),.82+.36*speed,closed?5200:7300,.13);
-  bed('roll',Math.sqrt(speed)*(closed?1.01:bridge?.57:.72),.59+.68*speed,closed?3000:under?4300:6400);
-  bed('span',Math.sqrt(speed)*(bridge?.95:closed?.46:under?.31:0),.64+.74*speed,bridge?3400:2200);
+  bed('roll',Math.sqrt(speed)*((bridge?.57:.72)+.24*portal),.59+.68*speed,(under?4300:6400)-3100*portal);
+  bed('span',Math.sqrt(speed)*(bridge?(girder?.92:.78):under?.31:.46*portal),(.64+.74*speed)*spanRate,seaSpan?3960:girder?2490:1810);
   bed('rain',WX==='rain'&&!closed?(open?.51:.32)+speed*.074:0,1+.077*speed,open?8600:4700,turn*.27);
   bed('coast',coast?.205:0,1,open?6600:3200,.65-.31*turn);
   bed('city',!zone&&!coast&&!closed?(open?.33:.145)*(1-.56*speed)*(TOD==='night'?.54:1):0,1,open?6700:2000,-.3-.38*turn);
@@ -120,7 +132,14 @@ document.addEventListener('visibilitychange',()=>{
 });
 // Motion-linked one-shots. Track and ventilation beds do not change pitch
 // on the same curve as the passing train or the valve.
-let previousS=0,pressurePeak=0,lastVent=-9,whoosh=false;
+let previousS=0,pressurePeak=0,lastVent=-9,whoosh=false,tailAir=false;
+function pressureWave(){
+  if(!oncoming.active||state!=='run')return 0;
+  const d=pos-oncoming.head;
+  const nose=Math.exp(-Math.abs(d)/3.6),tail=Math.exp(-Math.abs(d-TRAIN_LEN)/4.65);
+  const speed=v+(oncoming.type==='exp'?24:17);
+  return (nose-.67*tail)*clamp(speed/45,.32,1.14);
+}
 function oneShot(id,level,rate,pan,offset){
   if(!ac||!CLIPBUF[id]||!volume)return;
   const source=ac.createBufferSource(),g=gn(level);
@@ -146,6 +165,11 @@ function soundscape(T){
     // Schedule the next wheel pair only as each bogie actually passes the
     // driver's ear. An emergency stop changes the length of the pass.
     if(oncoming.active&&oncoming.passed){
+      if(!tailAir&&pos-oncoming.head>=TRAIN_LEN-1){
+        tailAir=true;
+        burst(284,'bandpass',.33,.055+.046*clamp(v/24,0,1),0,.88);
+        thunk(.042,.064);
+      }
       const gap=pos-oncoming.head,relativeSpeed=v+(oncoming.type==='exp'?24:17);
       while(oncoming.axle<AXLES.length&&AXLES[oncoming.axle].d<=gap){
         const ax=AXLES[oncoming.axle++];
@@ -157,6 +181,6 @@ function soundscape(T){
         if(previousS<s&&pos>=s)oneShot('switch',.27+.3*clamp(v/25,0,1),clamp(.57+v/30,.69,1.48),-.1,.34);
       }
     }
-  }else{whoosh=false;pressurePeak=bc;}
+  }else{whoosh=tailAir=false;pressurePeak=bc;}
   previousS=pos;
 }

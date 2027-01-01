@@ -4,6 +4,16 @@ const SIGNS=(()=>{
   const kana=['せいらん','しおみ','きりみなと','ほしかわ','しらはま','いなほ','もりざか','ゆのはな','つきみだい','とうの'];
   const css=c=>'#'+c.toString(16).padStart(6,'0');
   const metal=new THREE.MeshLambertMaterial({vertexColors:true});
+  // Bake the falloff once. All light pools at one stop share one transparent draw.
+  const falloff=ctex(64,64,g=>{
+    const a=g.createRadialGradient(32,32,0,32,32,32);
+    a.addColorStop(0,'#fff');a.addColorStop(.35,'#ffffffa0');a.addColorStop(1,'#ffffff00');
+    g.fillStyle=a;g.fillRect(0,0,64,64);
+  });
+  const reflected=[0xbcdfff,0xffce85].map(color=>new THREE.MeshBasicMaterial({
+    color,map:falloff,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+    transparent:true,depthWrite:false,toneMapped:false
+  }));
   const layouts=[],resident=[];
   const at=(st,k)=>-STATIONS[st].s-PLAT_FWD+(PLAT_BACK+PLAT_FWD)*(.08+.74*k);
   function art(i){
@@ -149,7 +159,8 @@ const SIGNS=(()=>{
     const {cells,material}=art(i);
     root.userData.print=material.map;
     const shell=batch(root,metal,212),detail=batch(root,metal,Q_LOW?32:62),print=batch(root,material,212);
-    const boards=[shell,detail,print];
+    const light=batch(root,reflected[+old],61);
+    const boards=[shell,detail,print,light];
     // Local +Z is the reading side. Separate front and rear vertex order
     // keeps text and the hands of the clock correct when walking back.
     function mount(x,y,z,a=0){
@@ -175,6 +186,12 @@ const SIGNS=(()=>{
           box(detail,lip,u,high-.02,0,.189,.041,.142);
           box(detail,seal,u,top+.032,0,.128,.064,.114);
           box(detail,lip,u,top+.076,0,.075,.025,.081);
+          // Bolt heads on the ceiling flanges, and the insulated feed to one hanger.
+          for(const a of [-.065,.065])box(detail,seal,u+a,high-.046,0,.022,.013,.026);
+          if(u>0){
+            box(detail,seal,u+.047,(top+high)*.5,0,.018,high-top,.018);
+            box(detail,lip,u+.029,(top+high)*.5,0,.075,.017,.04);
+          }
         }
       }
       // An eight-sided extrusion with a sloping return, recessed dark seal
@@ -217,6 +234,12 @@ const SIGNS=(()=>{
             box(detail,lip,w*s*.402,-h*.5-rim-.009,0,.058,.011,d*.38);
           }
           box(detail,accent,0,-h/2-rim,0,w*.62,.008,d*.28);
+          // Recessed screw heads in the two gaskets.
+          for(const sign of [-1,1])for(const end of [-1,1])for(const upper of [-1,1]){
+            const cx=end*(w*.5+.011),cy=upper*h*.383;
+            const at=(i,j)=>p(cx+sign*i*.0075,cy+j*.0075,sign*(t+.002));
+            detail.quad(at(-1,-1),at(1,-1),at(1,1),at(-1,1),lip);
+          }
         }
       }
       return {p,box,hang,housing};
@@ -227,7 +250,13 @@ const SIGNS=(()=>{
       const led=batch(root,new THREE.MeshBasicMaterial({map:ledMap,toneMapped:false}),175);
       boards.push(led);
       function suspended(k,off,y,w,h,depth,front,back=front){
-        const fix=mount(edge+side*off,PLAT_Y+y,at(i,k));
+        const z=at(i,k),x=edge+side*off;
+        const fix=mount(x,PLAT_Y+y,z);
+        light.begin(z);
+        for(const top of [true,false]){
+          const Y=PLAT_Y+(top?3.181:.007),dx=top?1.64:1.43,dz=top?1.06:1.79;
+          light.quad([x-dx,Y,z-dz],[x+dx,Y,z-dz],[x+dx,Y,z+dz],[x-dx,Y,z+dz],0,[0,0,1,1]);
+        }
         fix.housing(w,h,depth,front,back,{ceiling:true,large:true,color:front===led?0x2b343d:alloy});
       }
       for(const k of [.16,.5,.84])suspended(k,1.98,2.515,2.63,.798,.185,'name'+j);
@@ -314,6 +343,9 @@ const SIGNS=(()=>{
     if(Q_LOW&&resident[0]!==root){
       if(resident[1]===root)resident.reverse();
       else{
+        // Stage the sign atlas while the first visible board is still
+        // hundreds of metres away. Never warm more than the active pair.
+        if(front&&d>272&&renderer.initTexture)renderer.initTexture(root.userData.print);
         resident.unshift(root);
         if(resident.length>2)resident.pop().userData.print.dispose();
       }
@@ -325,6 +357,10 @@ const SIGNS=(()=>{
       let a=0,b=runs.length;
       while(a<b&&runs[a].z<lo)a++;
       while(a<b&&runs[b-1].z>hi)b--;
+      if(mesh.material.map===falloff){
+        mesh.material.opacity=TOD==='night'?.185:TOD==='dusk'?.105:WX==='rain'?.057:0;
+        if(!mesh.material.opacity){mesh.visible=false;continue;}
+      }
       mesh.visible=b>a;
       if(mesh.visible)mesh.geometry.setDrawRange(runs[a].first,runs[b-1].end-runs[a].first);
     }

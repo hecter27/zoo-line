@@ -38,7 +38,18 @@ const phoneView=(()=>{
     sphere.radius=2.7+Math.abs(p.z-camera.position.z)*.09;
     return view.intersectsSphere(sphere);
   }
-  return {update,road,person};
+  function walker(point){
+    if(!enabled)return true;
+    sphere.center.copy(point);sphere.center.y+=1.19;
+    sphere.radius=3.6+Math.abs(point.z-camera.position.z)*.095;
+    return view.intersectsSphere(sphere);
+  }
+  function shop(b){
+    if(!enabled)return true;
+    P(b.s,b.lat-1,1.04,sphere.center);sphere.radius=5;
+    return view.intersectsSphere(sphere);
+  }
+  return {update,road,person,shop,walker};
 })();
 let lifeTime=1,lastMode='',lastLifePos=-1e6,lastLifeYaw=0;
 function updateLife(dt){
@@ -160,7 +171,7 @@ const tunnelBounds=THEME.Z[2].tunnel;
 function inTunnel(){return pos>tunnelBounds[0]&&pos<tunnelBounds[1];}
 function updateWorld(){
   const timetable=LEGS[leg];
-  if(timetable)setStationClock(timetable.dep+t);
+  if(timetable)setStationClock(serviceTime());
   if(camMode==="cab"&&!window.DBG_CAM){
     camera.projectionMatrix.elements[9]=LY.port?-.19:-.347;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
@@ -184,7 +195,7 @@ function updateWorld(){
       mesh.count=n;
     }
   });
-  WAY.update();GROVE.update();RAIL.update();LINE_LIGHT.update();shadows();selectBatches();
+  STATION_SHOPS.update();WAY.update();GROVE.update();RAIL.update();LINE_LIGHT.update();shadows();selectBatches();
 }
 let fpsStart=0,frames=0,slow=0,fast=0,thermal=0;
 let frameCost=1/30,settling=0;
@@ -372,7 +383,8 @@ function shadows(){
     dummy.scale.set(model?model.w*1.83:3.84,v.half*2.871,1);
     dummy.updateMatrix();contact.setMatrixAt(i++,dummy.matrix);
   }
-  contact.count=i;contact.instanceMatrix.needsUpdate=true;
+  contact.count=i;
+  if(i){contact.instanceMatrix.updateRange.count=16*i;contact.instanceMatrix.needsUpdate=true;}
 }
 function plantVerges(){
   const tex=ctex(256,128,(g,w,h)=>{
