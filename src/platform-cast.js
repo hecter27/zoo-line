@@ -6,6 +6,7 @@ const PLATFORM_CAST=(()=>{
   const order=[0,14,1,15,22,2,16,3,17,25,4,18,5,19,20,6,7,8,9,23,10,11,12,24,13,21];
   const columns=21,views=12;
   function actor(id){
+    if(id===staff)return CREW.member('station');
     const row=COMMUTERS.looks[id];
     return row?LP.build(row[0],{variant:id,height:row[1]}):LP.build(plain[id-COMMUTERS.looks.length]);
   }
@@ -31,7 +32,7 @@ const PLATFORM_CAST=(()=>{
   // Keep joint animation for the nearest visible passengers. Every other
   // passenger uses a view of the very same model, in one instanced draw.
   const file=Q_LOW?'passengers-mobile':'passengers';
-  const map=new THREE.TextureLoader().load('assets/detail/'+file+'.webp?v=4.7');
+  const map=new THREE.TextureLoader().load('assets/detail/'+file+'.webp?v=5.8');
   map.encoding=THREE.sRGBEncoding;
   RAIL.windows(map);
   function batch(capacity){
@@ -131,7 +132,7 @@ const PLATFORM_CAST=(()=>{
       const hz=OPEN.on?-OPEN.rear():FIN.on?(STORY.active?-OPEN.rear():-pos+5):null;
       for(const p of crowdsAt[k0]||empty){
         const a=p.__zoo;
-        if(!selectable(p)||(hz!==null&&p.x<-.5&&Math.abs(p.z-hz)<(OPEN.on?1.2:11))){
+        if(!selectable(p)||(hz!==null&&p.x<-.5&&Math.abs(p.z-hz)<(OPEN.on?(OPEN.t<0?3.8:1.2):11))){
           if(a)a.o.visible=false;
           continue;
         }

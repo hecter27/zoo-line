@@ -8,6 +8,6 @@ for(const c of Object.values(lines)){
   const chapter=chapters.find(ch=>ch.cues.includes(c));
   const scene=chapter?chapter.stop+'　'+chapter.jp:checks.includes(c)?'発車確認':voices[c.who][0];
   const reading=guide.filter(([s])=>c.jp.includes(s)).map(a=>a.join('＝')).join('、');
-  rows.push([c.id,scene,voices[c.who][0],c.jp,c.tw,c.seconds,reading||"—"]);
+  rows.push([c.id,scene,chapter&&c.who==='guard'?'ベテラン車掌':voices[c.who][0],c.jp,c.tw,c.seconds,reading||"—"]);
 }
 fs.writeFileSync('voice-script.tsv','\uFEFF'+rows.map(row=>row.join('\t')).join('\n')+'\n');

@@ -6,8 +6,8 @@ const FIN=(()=>{ let on=false, t=0, built=false, D=null, M=null, cast=[], conf=n
   function build(){ built=true;
     D=LP.build('shibaDriver'); scene.add(D); D.children[0].rotation.order='YXZ';
     // station master: same uniform, red cap band, a celebration flag in the right paw
-    M=LP.build('shibaDriver'); scene.add(M); {
-      M.userData.lp.head.add(CREW.stationBand()); const arm=M.userData.lp.legs[2].g, k=1;
+    M=CREW.member('station'); scene.add(M); {
+      const arm=M.userData.lp.legs[2].g, k=1;
       const stick=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.5,6),new THREE.MeshStandardMaterial({color:0x8a6a40,roughness:0.7})); stick.position.set(0,-0.52,0.05); arm.add(stick);
       const ft=tex(256,170,(g,w,h)=>{ g.fillStyle='#fbf8f0'; g.fillRect(0,0,w,h); g.fillStyle='#c8282e'; g.beginPath(); g.arc(w/2,h/2,58,0,7); g.fill(); g.fillStyle='#fff'; g.font='bold 78px '+mincho; g.textAlign='center'; g.textBaseline='middle'; g.fillText('祝',w/2,h/2+4); });
       const flag=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.2),new THREE.MeshStandardMaterial({map:ft,side:THREE.DoubleSide,roughness:0.8})); flag.position.set(0,-0.67,0.05+0.15); flag.rotation.y=Math.PI/2; arm.add(flag); M.userData.flag=flag; }
@@ -203,7 +203,7 @@ const DEV=(()=>{ const D={on:/[?&]dev=1/.test(location.search),start:0,inf:false
   box.querySelectorAll('#devOne .b').forEach(b=>b.addEventListener('click',()=>setTimeout(D.label,0)));
   // jump straight to the terminus and play the finale + certificate (sample score so the certificate has something to show)
   const fin=box.querySelector('#devFin'), runFin=e=>{ e.stopPropagation(); e.preventDefault&&e.preventDefault(); audioInit(); document.getElementById('intro').style.display='none';
-    leg=LEGS.length-1; startLeg(); pos=L().stopS; v=0; notch=-9; total=13200; perfN=13; bank=35; state='stopped'; resultT=5; camMode='cab'; nextLeg(); };
+    leg=LEGS.length-1; startLeg(false); pos=L().stopS; v=0; notch=-9; total=13200; perfN=13; bank=35; state='stopped'; resultT=5; camMode='cab'; nextLeg(); };
   fin.addEventListener('click',runFin); fin.addEventListener('touchstart',runFin,{passive:false}); if(HAPTIC.menu) HAPTIC.menu(fin,()=>HAPTIC.on);
   } })();
 
@@ -214,7 +214,7 @@ function notchAt(y){ const lv=LY.lever, u=(y-(lv.y+10))/(lv.h-20); return clamp(
 let drag=false;
 function pt(e){ const q=e.touches&&e.touches[0]||e.changedTouches&&e.changedTouches[0]||e; return {x:q.clientX,y:q.clientY}; }
 function down(e){ e.preventDefault&&e.preventDefault(); if(STORY.frozen)return; if(state==="intro"&&document.getElementById("intro").classList.contains("loading"))return; audioInit();
-  if(state==='intro'){ SHIFT.depart(); document.getElementById('intro').style.display='none'; if(DEV.on&&DEV.start>0){ leg=DEV.start; pos=STATIONS[leg].s; } window.DBG_CAM=null; STORY.start(()=>{startLeg(); if(!(DEV.on&&DEV.skip)&&!SHIFT.practice&&!SHIFT.resuming) OPEN.start();}); return; }
+  if(state==='intro'){ SHIFT.depart(); document.getElementById('intro').style.display='none'; if(DEV.on&&DEV.start>0){ leg=DEV.start; pos=STATIONS[leg].s; } window.DBG_CAM=null; STORY.start(()=>startLeg()); return; }
   if(CINEMA.blocking())return;
   const p=pt(e);
   if(CAB.begin(p))return;
@@ -243,6 +243,6 @@ function nextLeg(){ SHIFT.arrived(); if(SHIFT.practice){ SHIFT.practiceEnd();ret
       document.getElementById('lb').style.display='none'; CERT.show({no:String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'-'+String(Math.floor(1000+Math.random()*9000)),name:e.name,title:e.title,stations:STATIONS.length,
         km:((STATIONS[STATIONS.length-1].s-STATIONS[0].s)/1000).toFixed(1),score:e.score,perf:e.perf,chances:LEGS.length*2,rain:e.wx==='rain',rush:e.rush,mult:multOf(WX,RUSH),photo:driverPortrait(),date:d,
         onStamp:()=>{ try{ notchFX(-8,-9); }catch(x){}  }},()=>{ document.getElementById('lb').style.display='flex'; }); }); } }
-function resetAll(){ departureDelay=0;SHIFT.reset();STORY.retry();CAB.center(true);CERT.hide(); pops=[]; up(); CTRL.cruise=false; notch=0; bc=0; mr=8.4; comp=false; last=0; acc=0; lifeTime=1; leg=0; pos=0; v=0; total=0; perfN=0; bank=20; finalShown=false; document.getElementById('lb').style.display='none'; people.forEach(p=>{ p.mode=p.role==='alight'?'hidden':'idle'; p.x=p.x0; p.z=p.z0; p.face=p.face0; p.drawn=false; }); EXCHANGE.reset(); STORY.start(()=>{startLeg(); OPEN.start();}); }
+function resetAll(){ departureDelay=0;SHIFT.reset();STORY.retry();CAB.center(true);CERT.hide(); pops=[]; up(); CTRL.cruise=false; notch=0; bc=0; mr=8.4; comp=false; last=0; acc=0; lifeTime=1; leg=0; pos=0; v=0; total=0; perfN=0; bank=20; finalShown=false; document.getElementById('lb').style.display='none'; people.forEach(p=>{ p.mode=p.role==='alight'?'hidden':'idle'; p.x=p.x0; p.z=p.z0; p.face=p.face0; p.drawn=false; }); EXCHANGE.reset(); STORY.start(()=>startLeg()); }
 
 // ═══════════════════════════════════════════════════════════════

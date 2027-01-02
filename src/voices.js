@@ -44,7 +44,7 @@ const VOICES=(()=>{
     const key=version;
     const work=clip(id).then(blob=>RECORDINGS.decode(ac,blob)).then(buf=>{
       if(key!==version)return;
-      const data={buf,lips:REEL.lines[id].who==='guard'?envelope(buf):null};
+      const data={buf,lips:['guard','junior'].includes(REEL.lines[id].who)?envelope(buf):null};
       if(loaded.size>=14)loaded.delete(loaded.keys().next().value);
       loaded.set(id,data);return data;
     }).catch(()=>null).finally(()=>{if(key===version)pending.delete(id);});

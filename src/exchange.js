@@ -3,7 +3,7 @@
 const EXCHANGE=(()=>{
   let revision=0,station=-1,lanes=[],elapsed=0,arrival=false,admit=false,leads=null;
   const passing=p=>p.mode==='alight'||p.mode==='lineUp'||p.mode==='board'||p.mode==='aisle';
-  const occupied=()=>lanes.some(q=>q.crossing);
+  const occupied=()=>lanes.some(q=>q.crossing||admit&&(q.queue.length||q.out.length));
   function at(p,x,z,dt,speed){
     if(p.mode==='board'||p.mode==='alight'){
       const sill=smooth(1-Math.abs(p.x+1.67)/.65);
@@ -49,8 +49,7 @@ const EXCHANGE=(()=>{
     }
   }
   function start(){
-    // A skipped replay may still have someone between the gates. Retain
-    // their reservation until they can get clear of the moving leaves.
+    // A completed stop keeps its existing passenger assignments.
     if(station===leg&&arrival){admit=false;return;}
     prepare(leg,true);admit=true;
   }
@@ -79,7 +78,7 @@ const EXCHANGE=(()=>{
     const atStop=((state==='stopped'||state==='finale')&&station===leg+1&&doorsGo)||(state==='boarding'&&station===leg);
     const locked=atStop&&v<.01&&Math.abs(pos-STATIONS[station].s)<.015;
     const clear=locked&&doorOpen&&gateTarget===station&&hdOpen>.995&&ownOpen>.995;
-    if((state==='boarding'&&boardT>1.48)||state==='finale')admit=false;
+    if((state==='boarding'&&bseq.chime)||state==='finale')admit=false;
     if(clear)elapsed+=dt;
     for(const q of lanes){
       for(const p of q.queue){
@@ -121,6 +120,21 @@ const EXCHANGE=(()=>{
   }
   const unloading=()=>lanes.some(q=>q.out.length||q.crossing?.mode==='alight');
   const complete=()=>arrival&&elapsed>0&&lanes.every(q=>!q.crossing&&!q.out.length&&!q.queue.length);
+  // Skipping the door scene advances to its completed state, even if
+  // tapped during the initial half-second before the leaves start moving.
+  function settle(){
+    if(!arrival||station!==leg+1||state!=='stopped'||!doorsGo)return;
+    admit=false;
+    for(const lane of lanes){
+      if(lane.crossing)lane.crossing.mode='gone';
+      for(const p of lane.queue)p.mode='gone';
+      for(const p of lane.out)p.mode='gone';
+      lane.crossing=null;lane.out.length=lane.queue.length=0;
+    }
+    for(const p of crowdsAt[station])if(p.mode==='leave')p.mode='gone';
+    stopClock=Math.max(1,stopClock);elapsed=Math.max(1,elapsed);revision++;
+    doorOpen=true;ownOpen=hdOpen=1;gateTarget=station;gateCenter=-1e6;
+  }
   function reset(){leads=null;station=-1;lanes=[];admit=arrival=false;elapsed=0;ownOpen=hdOpen=0;gateTarget=-1;}
-  return {tick,open,start,reset,occupied,passing,complete,unloading,get clock(){return elapsed;},get leads(){return leads;},get revision(){return revision;}};
+  return {tick,open,start,reset,settle,occupied,passing,complete,unloading,get clock(){return elapsed;},get leads(){return leads;},get revision(){return revision;}};
 })();

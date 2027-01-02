@@ -39,12 +39,14 @@ function repeatApproach(){
   pop(txt('重新進站　剩 100 m','入線やり直し　残り 100 m'),'#ffda85');
   document.getElementById('berthRetry').hidden=true;
 }
-function startLeg(){ STORY.prepare(); document.getElementById('berthRetry').hidden=true; SHIFT.checkpoint(); lastA=0; comfA=0; slipT=0; comfort=100; comfMin=100; setupEvents(); CTRL.cruise=false; CTRL.ackT=0; jerkCD=0; par.done=false; par.active=false; ebShown=false; ebCine=null; t=0; hist=[]; doorsGo=false; pendingK=null; replayS=null; limitHit=0; result=null; state='boarding'; atsTrip=false; atsTrips=0; ebUsed=false; jerks=0; lastN=0; camMode='cab'; boardT=0; bseq={}; approachSaid=false; atsWarned=false; notch=Math.min(notch,0);
+function startLeg(film=true){ OPEN.end();STORY.prepare(); document.getElementById('berthRetry').hidden=true; SHIFT.checkpoint(); lastA=0; comfA=0; slipT=0; comfort=100; comfMin=100; setupEvents(); CTRL.cruise=false; CTRL.ackT=0; jerkCD=0; par.done=false; par.active=false; ebShown=false; ebCine=null; t=0; hist=[]; doorsGo=false; pendingK=null; replayS=null; limitHit=0; result=null; state='boarding'; atsTrip=false; atsTrips=0; ebUsed=false; jerks=0; lastN=0; camMode='cab'; boardT=0; bseq={}; approachSaid=false; atsWarned=false; notch=Math.min(notch,0);
   SALOON.prepare();
   doorOpen=true; EXCHANGE.start(); hornedFar=false; oncoming.active=false; oncoming.passed=false; oncoming.cars.forEach(m=>m.visible=false);
-  annTxt=txt('準備發車　','発車準備　')+L().from.name+' → '+L().to.name; annT=3.5; }
+  annTxt=txt('準備發車　','発車準備　')+L().from.name+' → '+L().to.name; annT=3.5;
+  if(film&&!SHIFT.practice&&!(DEV.on&&DEV.skip))OPEN.start(leg===0&&!SHIFT.resuming);
+}
 function boarding(dt){ if(OPEN.on&&OPEN.t<0)return; boardT+=dt; const i=leg;
-  if(!bseq.mel){ bseq.mel=melody(i); }
+  if(!bseq.mel){ bseq.mel=Math.max(OPEN.on?(leg?6.18:5.52):0,melody(i)); }
   if(EXCHANGE.occupied()&&boardT>bseq.mel+.28){boardT=bseq.mel+.28;return;}
   if(!bseq.chime && boardT>bseq.mel+0.3){ bseq.chime=true; doorChime(); playClip('door',0.9,true); annTxt=txt('車門即將關閉','ドアが閉まります'); annT=2.4; }
   const since=boardT-bseq.mel;
@@ -56,14 +58,14 @@ function boarding(dt){ if(OPEN.on&&OPEN.t<0)return; boardT+=dt; const i=leg;
   const held=boardT-bseq.latched;
   if(!bseq.checked&&held>.12){bseq.checked=true;playClip('doorscheck',.81);}
   if(!bseq.platform&&held>1.78){bseq.platform=true;playClip('sidecheck',.81);}
-  if(!bseq.ready&&held>5.43){
+  if(!bseq.ready&&held>5.43&&OPEN.secured()){
     bseq.ready=true;note(825,0,.16,.055);note(825,.245,.16,.055);
   }
   if(held>=5.95&&OPEN.on)OPEN.end();
   if(!bseq.clear&&held>6.21&&bseq.ready&&departureClear(leg)){
     bseq.clear=true;callOut('出發，進行！');annTxt=txt('出發號誌，進行！','出発、進行！');annT=1.55;
   }
-  if(bseq.clear&&held>7.8){state='run';t=0;
+  if(bseq.clear&&held>7.8&&departureClear(leg)){state='run';t=0;
     bseq.nextStop=true;
     if(EV.kind==='JOKO')VOICES.prime('c_jk_yokoku','c_jk','c_jk_kaijo');
     VOICES.prime('c_yokoku85','c_seigen85','c_heisoku','c_fumikiri','app'+leg);
@@ -171,7 +173,7 @@ function doorTiming(dt){
     doorOpen=true;thunk(.089);hiss(.061,.68);playClip('dooropen',.67);
     note(1047,0,.4,.044);note(1319,.2,.5,.043);
   }
-  if(prev<.9&&stopClock>=.9)playClip('arr'+leg,.9,true);
+  if(prev<.9&&stopClock>=.9&&!STORY.active)playClip('arr'+leg,.9,true);
 }
 function histPos(tt){ if(!hist.length) return pos; if(tt<=hist[0][0]) return hist[0][1]; for(let i=hist.length-1;i>0;i--){ const a=hist[i-1], b=hist[i];
   if(tt>=a[0]){ const u=(tt-a[0])/Math.max(1e-6,b[0]-a[0]); return a[1]+(b[1]-a[1])*clamp(u,0,1); } } return pos; }

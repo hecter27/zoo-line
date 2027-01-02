@@ -55,7 +55,7 @@ const CINEMA=(()=>{
     else if(shown==='guard')OPEN.end();
     else if(shown==='final')FIN.skip();
     else if(shown==='replay'){STORY.stopPA();cineT=REPLAY;begin();}
-    else finish();
+    else {EXCHANGE.settle();finish();}
     sync();
   });
   function arrival(dt){

@@ -115,10 +115,12 @@ const INSPECT=(()=>{
   // The same live mesh as the opening, on an independent turntable.
   // Never reparent the acting guard or advance the departure sequence.
   let crew,rotation=0;
-  function portrait(id,title,height,fov){
+  const portraits=new Map();
+  function portrait(id,title,height,fov,role='junior'){
     item(5,id,title,({look})=>{
+      crew=portraits.get(role);
       if(!crew){
-        crew=LP.build('shibaDriver');
+        crew=CREW.member(role);portraits.set(role,crew);
         const q=crew.userData.lp;
         CREW.timepiece(q.legs[2].g.getObjectByName('elbow'),clockTex);
         for(const i of [2,3]){
@@ -134,6 +136,10 @@ const INSPECT=(()=>{
       return ()=>{scene.remove(crew);restore();};
     });
   }
+  portrait('senior',txt('資深柴犬車掌','ベテラン車掌'),1.169,34,'senior');
+  portrait('junior',txt('新任柴犬車掌','新人車掌'),1.2,34);
+  portrait('seniorcoat',txt('褪色的舊制服','着慣れた制服'),.886,38,'senior');
+  portrait('stationstaff',txt('水獺站務員','カワウソの駅員'),1.18,38,'station');
   portrait('shiba',txt('柴犬車掌','柴犬の車掌'),1.13,43);
   portrait('cap',txt('制帽與耳朵','制帽と耳'),1.321,28);
   portrait('uniform',txt('環海線制服','環海線の制服'),.886,38);

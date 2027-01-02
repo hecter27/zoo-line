@@ -232,5 +232,79 @@ const CREW=(()=>{
     dial.material.map=texture;dial.position.set(0,-.135,.056);
     watch.add(bezel,dial);
   }
-  return {dress,bind,timepiece,stationBand};
+  // Only the veteran wears this wool. Reuse the faded rest geometry
+  // between scenes, before bind() gives each sleeve its own moving copy.
+  const worn=new WeakMap();
+  function weathered(mesh){
+    const source=mesh.geometry;
+    if(worn.has(source))return worn.get(source);
+    const g=source.clone(),{color:c,position:p,swatch:f}=g.attributes;
+    const tint=new THREE.Color(),fade=C(0x8a9294);
+    const band=(y,h,w)=>Math.max(0,1-Math.abs(y-h)/w);
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i),cloth=f.getX(i);
+      tint.fromBufferAttribute(c,i);
+      if(cloth===TAILOR.brass)tint.multiplyScalar(.69);
+      if(cloth===TAILOR.wool&&tint.r<.24){
+        const touch=mesh.name==='sleeve'?band(y,-.206,.058)+band(y,-.35,.022)+band(y,.02,.07):
+          mesh.name==='serviceCap'?band(y,.17,.028):
+          mesh.name==='trousers'?band(y,-.195,.07):
+          band(y,.896,.068)+band(y,.55,.011)+band(y,.423,.012);
+        const nap=.5+.25*Math.sin(111*x-27*y)+.25*Math.cos(85*z+79*y);
+        tint.lerp(fade,.089+(.09+.10*nap)*touch);
+      }
+      c.setXYZ(i,tint.r,tint.g,tint.b);
+    }
+    worn.set(source,g);return g;
+  }
+  let silver;
+  function veteran(mat){
+    if(silver)return silver;
+    silver=mat.clone();
+    silver.customProgramCacheKey=()=>mat.customProgramCacheKey()+'-silver';
+    silver.onBeforeCompile=s=>{
+      mat.onBeforeCompile(s);
+      const light='diffuseColor.rgb+=vec3(.039,.033,.025)*sheen*(1.-hairMask.y);';
+      s.fragmentShader=s.fragmentShader.replace(light,light+`
+        // Follow the same combed grain as the underlying Shiba portrait.
+        vec3 face=vec3(abs(furCoord.x),furCoord.yz);
+        float whiteHair=.22*(fibres+tufts-1.52);
+        float brow=1.-smoothstep(.09,.27,length((face.xy-vec2(.37,.26))*vec2(.85,1.6)));
+        float cheek=smoothstep(.43,.88,face.x-.28*face.y+whiteHair)*(1.-smoothstep(.34,.84,face.y));
+        float beard=1.-smoothstep(-.28,.22,face.y+whiteHair-.14*face.z);
+        float age=clamp(.14+.66*cheek+.79*brow+.72*beard+.18*sheen,0.,.94);
+        vec3 pearl=vec3(.76,.736,.68)*clamp(.92+1.8*(fibres-.76)+1.1*(down-.76),.56,1.31);
+        diffuseColor.rgb=mix(diffuseColor.rgb,pearl,age*(1.-hairMask.y)*(1.-velvet)*.92);
+      `);
+    };
+    return silver;
+  }
+  function member(role){
+    const o=LP.build('shibaDriver'),q=o.userData.lp;
+    o.name='crew-'+role;
+    if(role==='station'){
+      q.head.remove(q.eyes);q.head.remove(q.head.getObjectByName('whiskers'));
+      q.eyes=WILD.head('otter');q.eyes.scale.setScalar(.167);
+      q.head.add(q.eyes,stationBand());
+    }else if(role==='senior'){
+      q.eyes.material=veteran(q.eyes.material);
+      q.eyes.scale.x*=1.04;q.head.position.y-=.012;
+      o.scale.set(1.035,.977,1.04);
+      q.G.traverse(m=>{
+        if(['serviceCoat','serviceCap','trousers','sleeve'].includes(m.name))m.geometry=weathered(m);
+      });
+    }else{
+      q.eyes.scale.x*=.977;
+      // A small two-tone leaf pin on the new conductor's other lapel.
+      const pin=bodyTools();
+      for(const side of sides){
+        const c=side<0?0xffd44a:0x38c595;
+        pin.pipe(gilt,[[-.084,.798,.134],[-.084+side*.011,.818,.132]],.006);
+        pin.pipe(c,[[-.084,.798,.136],[-.084+side*.011,.818,.134]],.005);
+      }
+      q.G.add(garment(pin,'newLeaf'));
+    }
+    return o;
+  }
+  return {dress,bind,timepiece,stationBand,member};
 })();

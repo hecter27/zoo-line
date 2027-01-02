@@ -2,13 +2,13 @@
 // simulation. At a stop the real door queues keep moving underneath.
 const STORY=(()=>{
   const {chapters,voices,checks}=REEL,$=id=>document.getElementById(id);
-  const art=key=>'assets/memory/'+key+'.webp';
+  const art=key=>'assets/memory/'+key+'.webp?v=5.8';
   const num=k=>String(k+1).padStart(2,'0');
   const history=new Set(lsGet('zl_album50',[0]));
   const screen=$('memory50'),album=$('album50'),pic=$('still50'),bar=$('sub50');
   const tag=$('tag50'),line=$('line52'),mark=$('mark50');
   const words=c=>txt(c.tw,c.jp);
-  const owner=c=>txt(voices[c.who][1],voices[c.who][0]);
+  const owner=c=>c.who==='guard'&&(active||c.picture)?txt('資深柴犬車掌','ベテラン車掌'):txt(voices[c.who][1],voices[c.who][0]);
   const fromMenu=$('intro'),go=fromMenu.querySelector('.go');
   let active=false,free=false,current=null,show=null,lastTick=0,arrival=-1;
   let checkLeft=0,checkId=null,average=[],announcement=null,remaining=0;
@@ -47,8 +47,9 @@ const STORY=(()=>{
       pic.alt=words(ch);
     }
     mark.textContent='HH '+num(k)+'　'+ch.stop+'　 /　'+(style==='call'?txt('發車確認','出発確認'):txt(ch.tw,ch.jp));
+    if(key==='handover')mark.textContent=txt('青嵐站　 /　師徒交接','青嵐駅　 /　引き継ぎ');
     if(style==='full'&&k===0){
-      const labels={flood:['八十年前','八十年前'],rope:['八十年前','八十年前'],rescue:['八十年前','八十年前'],tracks:['鋪設鐵路','線路の敷設'],group:['環海線通車','環海線開通'],rookie:['四十年前','四十年前'],desk:['今日・最後一次勤務','今日・最後の乗務']};
+      const labels={handover:['今日・師徒交接','今日・引き継ぎ'],flood:['八十年前','八十年前'],rope:['八十年前','八十年前'],rescue:['八十年前','八十年前'],tracks:['鋪設鐵路','線路の敷設'],group:['環海線通車','環海線開通'],rookie:['四十年前','四十年前'],desk:['今日・最後一次勤務','今日・最後の乗務']};
       mark.textContent=txt('環海線的記憶','環海線の記憶')+'　 /　'+txt(...labels[key]);
     }
     VOICES.say(c.id);
@@ -59,7 +60,7 @@ const STORY=(()=>{
       if(t<c.seconds-(i===rows.length-1?0:1e-7)){
         if(c!==current){
           render(c,k,typeof style==='function'?style(i):style);
-          preload(rows[i+1]?.picture);
+          if(style!=='live')preload(rows[i+1]?.picture);
         }
         return i;
       }
@@ -289,10 +290,10 @@ const STORY=(()=>{
     $('note50').textContent=txt(message[1],message[0]);
   }
   function finale(t){
-    const cuts=[4.5,9,16,23,30];
+    const cuts=[4.5,9,16,23,32.8];
     const i=cuts.findIndex((at,n)=>at<=t&&t<at+chapters[9].cues[n+1].seconds);
     if(i>=0)render(chapters[9].cues[i+1],9,'live');
-    else if(t>=36){
+    else if(t>=38.8){
       if(!current){
         current={};screen.hidden=false;screen.className='full end50';bar.hidden=true;
         pic.src=art('coast');pic.alt='燈野';pic.dataset.key='coast';pic.hidden=false;
@@ -302,6 +303,6 @@ const STORY=(()=>{
   }
   return {setup,switchVoice,choose,start,prepare,recordStop,reach,station,announce,drawPA,updatePA,check,guard,finish,finale,clear,stopScene,stopPA,tick,
     retry(){average=[];arrival=-1;},get active(){return active;},get frozen(){return !!show;},get paused(){return !!show?.paused;},
-    get subtitle(){return !!current;},get greeting(){return active?greetLength:0;},
+    get speaker(){return current?.who;},get subtitle(){return !!current;},get greeting(){return active?greetLength:0;},
     get summary(){return {story:active,comfort:average.slice()};}};
 })();

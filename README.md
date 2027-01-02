@@ -1,8 +1,17 @@
-# ZOO LINE V5.7 ｜ 環海線動物列車
+# ZOO LINE V5.8 ｜ 環海線動物列車
 
-[開始駕駛](https://hecter27.github.io/zoo-line/?v=5.7)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=5.7)　[省電模式](https://hecter27.github.io/zoo-line/?v=5.7&q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?v=5.7&stats=1)
+[開始駕駛](https://hecter27.github.io/zoo-line/?v=5.8)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=5.8)　[省電模式](https://hecter27.github.io/zoo-line/?v=5.8&q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?v=5.8&stats=1)
 
-環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V5.7。可切換繁體中文和日文介面。
+環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V5.8。可切換繁體中文和日文介面。
+
+## V5.8　最後一班車與接班人
+
+[劇情模式](https://hecter27.github.io/zoo-line/?v=5.8&lang=zh-Hant)　[師徒交接圖庫，含結局](https://hecter27.github.io/zoo-line/gallery/?v=5.8#v58)　[資深車掌](https://hecter27.github.io/zoo-line/?v=5.8&lang=zh-Hant&inspect=senior)　[新人車掌](https://hecter27.github.io/zoo-line/?v=5.8&lang=zh-Hant&inspect=junior)　[水獺站務員](https://hecter27.github.io/zoo-line/?v=5.8&lang=zh-Hant&inspect=stationstaff)
+
+- **青嵐的交接**　玩家負責駕駛。值勤滿四十年的老柴犬車掌在月台上把手帳交給年輕車掌。今天兩人一起值勤，明天起由新人接班。跳過序章仍可觀看月台交接。從途中車站續玩時，不重播交接。
+- **車尾勤務**　全線九次發車皆有車掌確認。途中停站，車掌從第八節的乘務室下車，確認乘降和車側，再回車關門。兩名車掌在車內、乘務門和客用門關妥，才會發出發車通知。自由駕駛由年輕車掌單獨值勤，練習模式保留原本的簡化流程。
+- **月台與終點**　戴紅帽帶的水獺站務員留在本站。首站會等候排隊旅客全部上車。點右下角跳過乘降時，會一併完成當站尚未結束的上下車。燈野站先讓師徒依序下車，待前輩說完託付，小兔才上前獻花。
+- **字幕與錄音**　劇情按所選語言顯示繁中或日文。新對話未附真人配音，可以在[日語錄音室](https://hecter27.github.io/zoo-line/studio.html?v=5.8)自行錄製。新版台本共 84 句。新對話使用獨立編號，匯入舊錄音包時會略過改寫前的兩句青嵐對話與舊限速口令。
 
 ## V5.7　鐵橋、木作與乘客服裝
 

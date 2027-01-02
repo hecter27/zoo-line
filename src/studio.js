@@ -39,10 +39,10 @@
     line.selectedIndex=index;
     cue=rows[index];
     $('length').textContent='上限 '+cue.seconds+' 秒';
-    $('actor').textContent=voices[cue.who].join(' ／ ');
+    $('actor').textContent=cue.who==='guard'&&cue.picture?'ベテラン車掌 ／ 資深柴犬車掌':voices[cue.who].join(' ／ ');
     $('jp').textContent=cue.jp;$('tw').textContent=cue.tw;
     $('count').textContent=(index+1)+' / '+rows.length;
-    $('still').src='assets/memory/'+(cue.picture||'desk')+'.webp';
+    $('still').src='assets/memory/'+(cue.picture||'desk')+'.webp?v=5.8';
   }
   async function load(index){
     take=null;options(index);
@@ -159,7 +159,7 @@
   browse('restore','pack',async file=>{
     if(file.size>packLimit)throw Error('錄音包超過 64 MB。');
     const pack=JSON.parse(await file.text()),updates=[],seen=new Set();
-    const retired=new Set(['c_yokoku','c_seigen']);
+    const retired=new Set(['c_yokoku','c_seigen','hh1_9','hh1_10']);
     const bad=()=>{throw Error('錄音包有誤，未變更任何錄音。');};
     if(pack?.format!=='kankai-voices-v1'||!Array.isArray(pack.clips)||!pack.clips.length||pack.clips.length>all.length+retired.size)bad();
     for(const row of pack.clips){
@@ -173,8 +173,8 @@
       await validate(blob,lines[id]);updates.push([id,blob]);
     }
     const skipped=seen.size-updates.length;
-    if(!updates.length)throw Error('這份錄音包只有舊版限速口令，無法用於新版的一般限速區間。');
-    const notice=skipped?'將略過 '+skipped+' 句舊版限速口令，以免誤報速限。':'';
+    if(!updates.length)throw Error('這份錄音包只有已改寫的舊台詞，無法套用到目前版本。');
+    const notice=skipped?'將略過 '+skipped+' 句已改寫的舊台詞。':'';
     const count=updates.filter(([id])=>saved.has(id)).length;
     if(!confirm(notice+'匯入 '+updates.length+' 句，將取代 '+count+' 句已有的錄音。'+(take?'未儲存的試錄將捨棄。':'')+'確定匯入嗎？'))return;
     await RECORDINGS.save(updates);updates.forEach(([id])=>saved.add(id));

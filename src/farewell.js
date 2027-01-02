@@ -1,14 +1,13 @@
-// A two-person train: the retiree is the guard at the rear, not the driver.
+// The retiring conductor and the successor alight from the rear in turn.
 const FAREWELL=(()=>{
   const pi=Math.PI,eye=new THREE.Vector3(),aim=new THREE.Vector3();
   const people=[],grip=new THREE.Vector3(),brim=new THREE.Vector3();
   const glove=new THREE.Vector3(),offset=new THREE.Vector3();
-  let guard,arm,receive,cap,banner,flowers,base;
+  let guard,senior,junior,arm,receive,cap,banner,flowers,base;
   function build(){
-    guard=LP.build('shibaDriver');scene.add(guard);
-    const q=guard.userData.lp;cap=q.head.getObjectByName('serviceCap');
-    arm=CREW.bind(q.legs[3].g);receive=CREW.bind(q.legs[2].g);
-    CREW.timepiece(q.legs[2].g.getObjectByName('elbow'),clockTex);
+    senior=RELAY.actor('senior');junior=RELAY.actor('junior');
+    guard=senior.o;cap=senior.q.head.getObjectByName('serviceCap');
+    arm=senior.right;receive=senior.left;
     const signs=ctex(1536,200,(g,w,h)=>{
       g.fillStyle='#fff2cf';g.fillRect(0,0,w,h);
       g.fillStyle='#166e5b';g.fillRect(0,0,w,12);g.fillRect(0,h-12,w,12);
@@ -58,6 +57,7 @@ const FAREWELL=(()=>{
   }
   function start(){
     if(!guard)build();
+    RELAY.platform(senior);RELAY.platform(junior);
     base=OPEN.rear();camMode='platform';replayS=null;cineT=99;
     const q=guard.userData.lp;
     q.head.add(cap);cap.position.setScalar(0);cap.rotation.set(0,0,0);cap.scale.setScalar(1);
@@ -67,25 +67,35 @@ const FAREWELL=(()=>{
     STORY.finish();update(0);
   }
   function update(t){
-    const ease=(a,b)=>smooth((t-a)/(b-a)),turn=ease(3.4,4.8),step=ease(1.12,3.45);
+    // Finish the conversation before the rabbit steps forward.
+    const ease=(a,b)=>smooth((t-a)/(b-a)),step=ease(1.12,3.45);
     const cr=ownSet[CAR_N-1].userData.crew;
-    cr.m.position.z=cr.z0+.77*ease(0,1)*(1-ease(3.7,4.5));
+    cr.m.position.z=cr.z0+.77*ease(0,1)*(1-ease(5.58,6.32));
     guard.visible=t>1.05;
     const q=guard.userData.lp;
-    const lookBack=ease(15.7,17)-ease(24.1,25.9);
-    const approach=ease(25.05,26.94),back=ease(28.52,30.55),near=approach-back;
-    const offer=ease(25.82,27.15),taken=ease(27.27,27.79),release=ease(27.98,28.65);
-    const accept=ease(26.04,27.18),hold=ease(27.97,29.52);
+    const lookBack=ease(15.7,17)-ease(27.94,29.08);
+    const leave=ease(3.51,5.49),aside=ease(5.39,6.82),reply=ease(26.7,27.53)-ease(27.88,28.97);
+    const apprentice=junior.o,j=junior.q;
+    apprentice.visible=t>3.49;
+    P(base+1.15*aside,-.43-2.05*leave-.51*aside,PLAT_Y,apprentice.position);
+    apprentice.rotation.y=rotY(base)-pi/2-1.17*(ease(5.09,5.75)-ease(6.34,6.99))+1.22*lookBack;
+    j.sill=smooth(1-Math.abs(apprentice.position.x+1.67)/.64);
+    LP.pose(apprentice,leave>0&&aside<1?'walk':'stand',t*1.18%1);
+    j.head.rotation.set(.055+.14*reply+.02*Math.sin(2*t),.28*lookBack+.16*aside,0);
+    j.eyes.morphTargetInfluences[4]=0;
+    RELAY.bow(j,.33*reply+.24*(ease(34.25,35.53)-ease(37.04,38.72)));
+    RELAY.carry(junior);
+    const approach=ease(27.85,29.74),back=ease(31.32,33.35),near=approach-back;
+    const offer=ease(28.62,29.95),taken=ease(30.07,30.59),release=ease(30.78,31.45);
+    const accept=ease(28.84,29.98),hold=ease(30.77,32.32);
     P(base,-.59-2.41*step,PLAT_Y,guard.position);
-    guard.rotation.y=rotY(base)-pi/2+.95*lookBack;
+    guard.rotation.y=rotY(base)-pi/2-1.19*lookBack;
+    q.sill=smooth(1-Math.abs(guard.position.x+1.67)/.64);
     LP.pose(guard,step>0&&step<1?'walk':'stand',(t*1.04)%1);
-    q.eyes.morphTargetInfluences[4]=VOICES.mouth();
-    const bow=(ease(12.45,13.54)-ease(14.77,15.93))*.56+(ease(31.2,32.5)-ease(34.2,35.98))*.47+.176*(accept-hold);
-    q.G.rotation.x=bow;
-    q.G.position.z=-.46*q.k*Math.sin(bow);
-    q.G.position.y+=.46*q.k*(1-Math.cos(bow));
-    for(let j=0;j<2;j++)q.legs[j].g.rotation.x-=bow;
-    q.head.rotation.y=.12*Math.sin(t*1.45)-.17*turn+.29*lookBack;
+    q.eyes.morphTargetInfluences[4]=STORY.speaker==='guard'?VOICES.mouth():0;
+    const bow=(ease(12.45,13.54)-ease(14.77,15.93))*.56+(ease(34.0,35.3)-ease(37.0,38.78))*.47+.176*(accept-hold);
+    RELAY.bow(q,bow);
+    q.head.rotation.y=.12*Math.sin(t*1.45)-.1*ease(3.4,4.8)-.12*lookBack;
     q.head.rotation.x=.19*(ease(4.5,5)-ease(7.6,8.2))+.09*bow+.039*Math.sin(t*3)+.18*(offer-hold);
     const reach=ease(9.15,10.23),lift=ease(10.23,10.8),lower=ease(10.8,12.45);
     const shoulder=q.legs[3].g;
@@ -108,12 +118,18 @@ const FAREWELL=(()=>{
       grip.set(0,-.045,0);arm.wrist.localToWorld(grip);q.G.worldToLocal(grip);
       cap.rotation.set(-.24*lift-.81*lower,.24*lower,0);
       grip.sub(brim.set(-.078,.087,.16).applyEuler(cap.rotation));
-      cap.position.set(0,1.078,.018).lerp(grip,lift);
+      cap.position.copy(q.head.position).lerp(grip,lift);
       glove.set(0,-.05,.012);receive.wrist.localToWorld(glove);
     }
+    // The portrait lens is behind the reception party. Keep the
+    // reverse angle clear without moving the guests between shots.
+    const reverse=LY.port&&t>=10.1&&t<28.48;
+    flowers.visible=!reverse;
     for(const {o,d,x,id} of people){
+      o.visible=!reverse;
+      if(reverse)continue;
       const l=o.userData.lp,child=id===1;
-      const wave=(1-ease(12.5,14))*ease(4.1+Math.abs(d),5.4+Math.abs(d))+ease(29,31);
+      const wave=(1-ease(12.5,14))*ease(4.1+Math.abs(d),5.4+Math.abs(d))+ease(31.8,33.8);
       const toes=child?.053*wave*(1+Math.sin(5*t)):0;
       P(base+d-(child?.30*near:0),x+(child?.855*near:0),PLAT_Y+toes,o.position);
       o.rotation.y=rotY(base)+pi/2-Math.atan2(d,-3-x);
@@ -149,22 +165,29 @@ const FAREWELL=(()=>{
     if(t<4.5)shot(-2.71,-4.66,1.51,.12,-1.83-step,1.06);
     else if(t<8.4)shot(-.75,-3.04,1.12+.06*Math.sin(t),0,-4.72,1.02);
     else if(t<10.1){lens=LY.port?77:58;shot(-.38,-1.89,1.79,.05,-5.31,1.46);}
-    else if(t<16)shot(1.53,-4.25,1.4,0,-3,1.09-.29*bow);
-    else if(t<25.3)shot(-1.18,-4.08+.23*ease(16,29),1.45,0,-3,1.23);
-    else if(t<30.1){
+    else if(t<16&&LY.port)shot(-1.36,-3-Math.max(3.1,1.62*H/W),1.48,.43,-3.15,1.02-.18*bow);
+    else if(t<16)shot(-1.56,-4.25,1.4,0,-3,1.09-.29*bow);
+    else if(t<28.48){
+      const drift=ease(16,28.48);
+      shot(.95-.76*drift,LY.port?-3-Math.max(3.14,1.68*H/W):-4.76,1.34,.57,-3,1.065);
+    }
+    else if(t<32.9){
       lens=LY.port?64:45;
-      shot(-1.98+.202*near,-3.77+.23*near,1.35-.12*near,-.105,-3.66+.19*near,.985);
+      if(LY.port)shot(-Math.max(3.06,1.85*H/W)+.85*near,-3.89+.18*near,1.22,-.14,-3.86+.42*near,.923);
+      else shot(-1.98+.202*near,-3.77+.23*near,1.35-.12*near,-.105,-3.66+.19*near,.985);
     }else{
-      const u=ease(30.1,36);lens=LY.port?76:49;
+      const u=ease(32.9,38.8);lens=LY.port?76:49;
       shot(2.47+u*.54,-2.03,1.75+u*.88,0,LY.port?-4.04:-4.58,1.16);
     }
     if(camera.fov!==lens){camera.fov=lens;camera.updateProjectionMatrix();}
-    window.DBG_CAM={p:eye,t:aim};STORY.finale(t);return t>=41;
+    window.DBG_CAM={p:eye,t:aim};STORY.finale(t);return t>=43.8;
   }
   function end(){
     STORY.clear();
     const cr=ownSet[CAR_N-1].userData.crew;cr.m.position.z=cr.z0;
-    banner.visible=flowers.visible=guard.visible=false;
+    banner.visible=flowers.visible=false;
+    senior.q.head.add(cap);cap.position.setScalar(0);cap.rotation.set(0,0,0);
+    RELAY.putAway();RELAY.stow(senior);RELAY.stow(junior);
     for(const p of people)p.o.visible=false;
     window.DBG_CAM=null;camera.fov=camFov0;camera.updateProjectionMatrix();
   }

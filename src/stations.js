@@ -71,7 +71,7 @@ const platformLook=new THREE.Vector3();
 let stopClock=-1;
 function departureClear(k){
   if(k!==leg||k>=LEGS.length||!doorsSecured())return false;
-  if(state==='boarding')return !!bseq.ready;
+  if(state==='boarding')return !!bseq.ready&&OPEN.secured();
   return state==='run'&&pos<STATIONS[k].s+34;
 }
 function drawPeople(dt){
