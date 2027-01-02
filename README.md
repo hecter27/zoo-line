@@ -1,8 +1,28 @@
-# ZOO LINE V5.6 ｜ 環海線動物列車
+# ZOO LINE V5.7 ｜ 環海線動物列車
 
-[開始駕駛](https://hecter27.github.io/zoo-line/?v=5.6)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=5.6)　[省電模式](https://hecter27.github.io/zoo-line/?v=5.6&q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?v=5.6&stats=1)
+[開始駕駛](https://hecter27.github.io/zoo-line/?v=5.7)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=5.7)　[省電模式](https://hecter27.github.io/zoo-line/?v=5.7&q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?v=5.7&stats=1)
 
-環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V5.6。可切換繁體中文和日文介面。
+環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V5.7。可切換繁體中文和日文介面。
+
+## V5.7　鐵橋、木作與乘客服裝
+
+[鋼梁接頭](https://hecter27.github.io/zoo-line/?v=5.7&lang=zh-Hant&inspect=steel)　[老木椅](https://hecter27.github.io/zoo-line/?v=5.7&lang=zh-Hant&inspect=bench)　[帆布背包](https://hecter27.github.io/zoo-line/?v=5.7&lang=zh-Hant&inspect=canvas)　[皮革背包](https://hecter27.github.io/zoo-line/?v=5.7&lang=zh-Hant&inspect=leather)　[羊毛西裝](https://hecter27.github.io/zoo-line/?v=5.7&lang=zh-Hant&inspect=suit)　[10 張遊戲畫面](https://hecter27.github.io/zoo-line/gallery/?v=5.7#v57)
+
+- **橋樑與列車**　汐見川鐵橋加上立體桁架、斜撐和螺栓。霧港海橋的工字梁有磨損的塗層和局部鏽蝕。車身、轉向架、駕駛室、軌道與月台設備分別使用不同強度的拉絲和反光。
+- **木作**　座椅、月台護牆、老街門窗、攤位與釣魚棧橋可以看到木節、木紋與磨損。老木椅另有固定座板與靠背的螺絲。
+- **服裝與背包**　在「角色」分頁可以轉動旅客，比較羊毛、棉布、絲質、丹寧和針織的織法。帆布、尼龍、皮革背包各有不同的紋路和光澤。放大可看到拉鍊齒、包邊縫線與扣具。
+- **手機繪圖**　海橋前方約 72 公尺內保留工字梁的截面，遠處使用簡化模型。服裝與背包的材質編號存在合併後的模型上，遠處省略細小配件。三張新貼圖共約 651 KiB，可用 `python tools/material-maps.py` 重建，需要 NumPy、SciPy 與 Pillow。
+
+### 過橋時的繪圖量
+
+在 Chromium 以 844 × 390 觸控視窗、相同位置、車速和鏡頭各取一幀，比較 V5.6 與 V5.7。數據包含當幀更新的後視鏡。實際幀率與耗電量仍須在手機上量測。
+
+| 駕駛視角 | 繪圖呼叫 | 三角形 |
+| --- | ---: | ---: |
+| 海橋正前方 | 96 → 98 | 86,828 → 87,668 |
+| 海橋左側浮標 | 119 → 122 | 176,348 → 181,556 |
+| 黃昏海橋 | 170 → 173 | 193,576 → 198,940 |
+| 汐見川左側 | 389 → 381 | 568,974 → 590,530 |
 
 ## V5.6　橋下的河水與海浪
 

@@ -279,6 +279,7 @@ const SALOON=(()=>{
       for(let i=-6;i<=6;i++)box(0,2.329,z+i*.091,.39,.007,.021,0x696c68);
     }
     for(const [parts,mat] of [[shell,new THREE.MeshLambertMaterial({vertexColors:true})],[metal,new THREE.MeshPhongMaterial({vertexColors:true,shininess:54,specular:0x666666})],[lit,new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false})]]){
+      if(parts===metal)FINISH.surface(mat);
       room.add(new THREE.Mesh(bakeGroup(parts),mat));
     }
     const h=new THREE.Group();box(0,-.142,0,.03,.274,.012,white,h);

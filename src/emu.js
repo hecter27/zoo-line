@@ -209,7 +209,7 @@ const EMU=(()=>{
       }
     }
   }
-  const equipMat=new THREE.MeshLambertMaterial({vertexColors:true});
+  const equipMat=FINISH.surface(new THREE.MeshLambertMaterial({vertexColors:true}),'stock');
   function assemble(group,key,body,roof,build){
     if(!hardware.has(key)){
       build();
@@ -370,7 +370,7 @@ const EMU=(()=>{
       block(0xffbb23,1.187,2.176,z,.046,.213,.05);
     }
     block(0xfffce6,-.47,3.369,0,.136,.036,2.473);
-    hardwareNear=IM(finish(),lam(0xffffff,{vertexColors:true,side:THREE.DoubleSide,emissive:C(0x24201a)}),12,false,false);
+    hardwareNear=IM(finish(),FINISH.surface(lam(0xffffff,{vertexColors:true,side:THREE.DoubleSide,emissive:C(0x24201a)}),'stock'),12,false,false);
     const floor=ctex(512,256,(g,w,h)=>{
       const pool=g.createLinearGradient(0,0,w,0);
       for(const [t,c] of [[0,'#524f4a'],[.21,'#84827d'],[.53,'#b9afa0'],[.9,'#999588'],[1,'#65625e']])pool.addColorStop(t,c);
@@ -454,7 +454,7 @@ const EMU=(()=>{
         g.restore();
       });
       paintLeaf();
-      leaves=IM(new THREE.PlaneGeometry(DOOR_HALF+.009,2.041).rotateY(Math.PI/2),phong(0xffffff,0x838688,38,{map:tex}),cars.length*8,false,false);
+      leaves=IM(new THREE.PlaneGeometry(DOOR_HALF+.009,2.041).rotateY(Math.PI/2),FINISH.surface(phong(0xffffff,0x838688,38,{map:tex}),'train'),cars.length*8,false,false);
       interiors=IM(new THREE.PlaneGeometry(3.36,2.315).rotateY(Math.PI/2),
         lam(0xf2e9d8,{map:vestibule,emissiveMap:vestibule,emissive:C(0xaca590)}),cars.length*DOOR_F.length,false,false);
       doorway();

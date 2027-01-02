@@ -265,7 +265,7 @@ const SHOP_GARDEN=(()=>{
   for(const q of fronds)GROVE.pot(q);
   stream(fine,new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?48:86);
   stream(goods,new THREE.SphereGeometry(1,7,5),lam(0xffffff),Q_LOW?42:75);
-  stream(rims,new THREE.TorusGeometry(1,.047,5,20).rotateY(Math.PI/2),lam(0xffffff),Q_LOW?51:84);
+  stream(rims,new THREE.TorusGeometry(1,.047,5,20).rotateY(Math.PI/2),FINISH.surface(lam(0xffffff)),Q_LOW?51:84);
   // Cut out the glazed portion of each elevation. Recess the interior by
   // 46 cm and texture the jambs, sill and lintel with the adjoining trim.
   const bays=[[.093,.309,.651,.688],[.168,.239,.633,.55],
@@ -433,7 +433,8 @@ const SHOP_GARDEN=(()=>{
   `).replace('#include <color_vertex>', '#include <color_vertex>\nvColor=vec3(1.);');};
   const boards=IM(new THREE.PlaneGeometry(2.37,.463).rotateY(-Math.PI/2),boardMat,stops.length,false,false);
   stops.forEach(({b,i},j)=>{place(boards,j,b.s,b.lat-1.68,2.6);boards.setColorAt(j,new THREE.Color(i/10,1,1));});
-  stream(items,new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?135:220);
+  const signs=FINISH.surface(lam(0xffffff),'mixed',[0x442817],[0x34454a,0x604837,0x454033,0x2c3939]);
+  stream(items,new THREE.BoxGeometry(),signs,Q_LOW?135:220);
   const lanterns=[];
   for(const a of foliage){
     if(a[12]===0xc63d27)lanterns.push(a);
@@ -530,6 +531,7 @@ const MOTOR=(()=>{
   for(let i=0;i<4;i++)panel(0x24282b,0,.741+.073*i,-5.49,1,.037,.072);
   busBody.geometry.dispose();busBody.geometry=bakeGroup(bus);
   busBody.material=new THREE.MeshPhongMaterial({vertexColors:true,shininess:23,specular:C(0x34373a)});
+  FINISH.surface(busBody.material,'chrome');
   // Four wheel designs on a single texture. Only the UV offset varies
   // across instances, so every car and bus stays in the same wheel pass.
   const rim=ctex(1024,256,g=>{

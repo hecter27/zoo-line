@@ -119,7 +119,7 @@ const WAY=(()=>{
     float plug=(1.-smoothstep(.018,.037,length(vec2(sideGap,surfaceLocal.z))));
     gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.065,.048,.038)*skyLevel,plug*.93*nearBlend);
   `);
-  coat(railBody,SURFACES.worn_concrete_floor,0xc68f62,'vec2(surfaceWorld.z*.83,surfaceWorld.y*1.92)',`
+  coat(railBody,null,0x935e46,'',`
     shade*=1.04*(.84+.16*sin(along*.76));
     gl_FragColor.rgb+=vec3(.043,.021,.012)*(1.-trackWet*.3);
   `);
@@ -131,6 +131,8 @@ const WAY=(()=>{
     shade*=1.-gap*.63*nearBlend;
     gl_FragColor.rgb=min(gl_FragColor.rgb,vec3(.68))*mix(.29,.71,polished)+vec3(.46,.54,.65)*skyLevel*polished*(.13+reflection*.47);
   `);
+  for(const m of [railHead,railBody,jointBar,jointBolt,tiePlate,clip,post,beam,regArm])
+    FINISH.surface(m.material,'rail');
   coat(road,asphalt,0xdadce0,'surfaceWorld.xz*.26',`
     float soffit=step(surfaceWorld.x,7.)*max(
       smoothstep(1160.,1200.,-along)*(1.-smoothstep(2125.,2155.,-along)),

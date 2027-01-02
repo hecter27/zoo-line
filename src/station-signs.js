@@ -3,7 +3,7 @@
 const SIGNS=(()=>{
   const kana=['せいらん','しおみ','きりみなと','ほしかわ','しらはま','いなほ','もりざか','ゆのはな','つきみだい','とうの'];
   const css=c=>'#'+c.toString(16).padStart(6,'0');
-  const metal=new THREE.MeshLambertMaterial({vertexColors:true});
+  const metal=FINISH.surface(new THREE.MeshLambertMaterial({vertexColors:true}),'paint');
   // Bake the falloff once. All light pools at one stop share one transparent draw.
   const falloff=ctex(64,64,g=>{
     const a=g.createRadialGradient(32,32,0,32,32,32);

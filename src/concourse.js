@@ -4,7 +4,7 @@
   let seed=540119;
   const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
   const steel=0x747d7f,black=0x293439,ivory=0xdddacf,oak=0xaf7647;
-  const blocks=[],chairs=[],floor=[],markers=[],icons=[];
+  const blocks=[],screws=[],chairs=[],floor=[],markers=[],icons=[];
   function write(list,geo,mat,far){
     const o=IM(geo,mat,list.length,false,true);o.userData.range=far;
     list.forEach(([x,y,z,w,h,d,c,rx,ry,rz],i)=>{
@@ -49,7 +49,8 @@
       #include <uv_vertex>
       vUv.x*=max(1.,floor(length(instanceMatrix[2].xyz)/1.55+.5));`);
   };
-  hdTop.material=phong(0x707b7c,0xc5c6ba,67);
+  hdTop.material=FINISH.surface(phong(0x707b7c,0xc5c6ba,67));
+  FINISH.surface(hdBody.material,'paint');
   hdGlass.material=phong(0xffffff,0x889bac,71,{map:ctex(256,128,(g,w,h)=>{
     g.fillStyle='#263236';g.fillRect(0,0,w,h);
     const glass=g.createLinearGradient(0,0,60,h);glass.addColorStop(0,'#3b535c');glass.addColorStop(1,'#9dafb5');
@@ -121,6 +122,10 @@
         for(let k=0;k<5;k++){
           panel(3.186+k*.099,.534,z,.092,.071,2.22,k%2?0x996341:0xb3794d);
           panel(3.606+.015*k,.609+k*.094,z,.091,.082,2.22,k%3?0x926038:0xa46c44);
+          for(const off of [-.95,.95]){
+            screws.push([x(3.186+k*.099),PLAT_Y+.57,z+off,.016,.004,.016,steel],
+              [x(3.56+.015*k),PLAT_Y+.609+k*.094,z+off,.016,.004,.016,steel,0,0,Math.PI/2]);
+          }
         }
         for(const off of [-.95,.95])panel(3.687,.773,z+off,.075,.623,.08,black);
       }else for(let i=-1.5;i<=1.5;i++){
@@ -148,7 +153,11 @@
       }
     });
   }
-  write(blocks,new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?119:192);
+  const frameFinish=FINISH.surface(lam(0xffffff),'mixed',
+    [oak,0x603725,0x91603a,0x996341,0xb3794d,0x926038,0xa46c44],
+    [black,steel,0x879598,0xadb4af,0x744338,0x976551,0x457c99]);
+  write(blocks,new THREE.BoxGeometry(),frameFinish,Q_LOW?119:192);
+  write(screws,new THREE.CylinderGeometry(.43,.5,1,8),FINISH.surface(lam(0x979c96)),Q_LOW?16:26);
   write(chairs,PM.roundBox(1,1,1,.121),lam(0xffffff),Q_LOW?63:94);
   write(floor,new THREE.PlaneGeometry(),lam(0xffffff,{map:strip}),312);
   const signs=write(markers,new THREE.PlaneGeometry(),mat,Q_LOW?98:170);

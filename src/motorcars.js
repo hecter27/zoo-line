@@ -422,5 +422,5 @@ function enamel(){
       #include <tonemapping_fragment>
     `);
   };
-  return mat;
+  return FINISH.surface(mat,'chrome');
 }

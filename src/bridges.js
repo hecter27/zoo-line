@@ -166,6 +166,7 @@
       #include <tonemapping_fragment>
     `);
   };
+  FINISH.surface(steel,'road');
   if(Q_LOW){
     // Keep continuous handrails, pipes, girders and the wet road in the far
     // view. Small fixings and pier bands resolve only at shorter distances.

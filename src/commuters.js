@@ -197,7 +197,8 @@ const COMMUTERS=(()=>{
         // Tuck the inner layer into the waistband. Otherwise crests of
         // the jacket folds poke through the outer apron and pleated skirt.
         const tuck=(idx===14||idx===17||idx===19)?.026*smooth((.852-y)*10):0;
-        const r=extra+drape+ripple+fold+tension-tuck;
+        const hem=puff?Math.max(0,.181-width*w)*(1.-smooth((y-.714)*10))/width:0;
+        const r=extra+drape+ripple+fold+tension-tuck+hem;
         xyz.push((w+r)*width*Math.sin(t),y+.007*Math.cos(t*3)*(1-h)+.016*Math.pow(front,36)*(1-h),Math.cos(t)*(d+r+lapel));
         uv.push(((idx%4)+(4+504*u)/512)/4,1-((idx>>2)+(5+(1-h)*374)/384)/6);
         const p=j*(N+1)+k;if(j&&k)ids.push(p-N-2,p-N-1,p,p-N-2,p,p-1);
@@ -212,10 +213,17 @@ const COMMUTERS=(()=>{
   function dress(variant,K,kit,bakeTo){
     const [kind,height,coat,trousers,accent,leather,style]=looks[variant];
     const office=style==='office',backpack=style==='pack',fur=WILD.data[kind][9];
+    const F=TAILOR;
+    const outer=office?F.wool:style==='rain'?F.nylon:style==='apron'||variant===7?F.denim:
+      style==='poncho'||variant===10?F.knit:style==='field'||variant===1?F.canvas:backpack?F.nylon:F.cotton;
+    const bag=variant===11||variant===13?F.nylon:variant===1||variant===4?F.canvas:F.leather;
+    let base=outer;
     const width=[.99,.88,.923,1.16,.89,1.04,1.063,1.165,1.012,.96,1.066,.93,1.04,.934,1.122,.952,.891,1.021,.856,1.017][variant];
     function piece(k,c,geo,x,y,z,rz=0,ry=0){
       const m=k.cone(c,1,1,x,y,z);
-      m.geometry.dispose();m.geometry=geo;m.rotation.set(0,ry,rz);return m;
+      m.geometry.dispose();m.geometry=geo;m.rotation.set(0,ry,rz);
+      m.userData.swatch=c===brass?F.brass:c===leather||c===0x51382c||c===0x834529?F.leather:c===fur?0:base;
+      return m;
     }
     function block(k,c,x,y,z,w,h,d,rz=0,ry=0){
       // Sweep a rounded seam around all twelve edges including the short
@@ -269,7 +277,7 @@ const COMMUTERS=(()=>{
         const g=new THREE.BufferGeometry();
         g.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
         g.setAttribute('cloth',new THREE.Float32BufferAttribute(uv,2));
-        g.setIndex(indices);g.computeVertexNormals();piece(K,color,g,0,0,0);
+        g.setIndex(indices);g.computeVertexNormals();piece(K,color,g,0,0,0).userData.swatch=[F.cotton,F.silk,F.wool][material];
       }
       const neck=[];
       for(let j=0;j<24;j++){
@@ -370,13 +378,15 @@ const COMMUTERS=(()=>{
           oval(K,brass,s*.078,.865,.132,.008,.009,.004);
           trim(leather,.011,[s*.093,1.187,-.04],[s*.095,1.223,.021],[s*.101,1.157,.117],[s*.068,1.014,.158]);
         }
+        base=0;
         block(K,0x232328,0,1,.156,.166,.105,.058);
-        block(K,0xb2b2a4,0,1.04,.158,.171,.027,.064);
+        block(K,0xb2b2a4,0,1.04,.158,.171,.027,.064).userData.swatch=F.brass;
         block(K,0x323235,0,1.059,.158,.069,.03,.054);
         for(const [r,z,c] of [[.048,.188,0x171819],[.044,.208,0x767375],[.04,.22,0x12161a],[.032,.226,0x274458]]){
           piece(K,c,new THREE.CylinderGeometry(r,r,.021,14),0,1,z).rotation.x=Math.PI/2;
         }
         oval(K,0x9dd8de,-.009,1.011,.237,.009,.005,.002,.25);
+        base=outer;
       }
       if(style==='sailor'){
         panel([[.537,.188,.154,1],[.534,.204,.168,1],[.69,.191,.149,.79],[.829,.168,.135,0],[.835,.154,.119,0]],16,.011,trousers);
@@ -390,6 +400,11 @@ const COMMUTERS=(()=>{
         block(K,leather,0,.963,-.178,.294,.279,.139);
         block(K,0x834529,0,.997,-.249,.296,.181,.04);
         block(K,brass,0,.917,-.273,.041,.038,.009);
+        for(const side of [-1,1]){
+          for(let i=0;i<13;i++)block(K,0xd8a36c,side*.135,.933+i*.011,-.2695,.002,.005,.002);
+          oval(K,brass,side*.12,.931,-.271,.006,.006,.003);
+        }
+        for(let i=-10;i<=10;i++)block(K,0xd8a36c,i*.012,1.073,-.2695,.006,.002,.002);
         for(const s of [-1,1])trim(leather,.014,[s*.122,1.082,-.15],[s*.136,1.207,-.024],[s*.153,1.185,.082],[s*.145,1.046,.082],[s*.159,.895,-.057],[s*.114,.866,-.157]);
       }
     }
@@ -401,14 +416,14 @@ const COMMUTERS=(()=>{
         loop.push(new THREE.Vector3(.115*width*Math.sin(a),1.212+.018*Math.sin(a)-.031*Math.cos(a),.029+.105*Math.cos(a)));
       }
       const path=new THREE.CatmullRomCurve3(loop,true);
-      piece(K,accent,new THREE.TubeGeometry(path,32,.034,8,true),0,0,0);
-      piece(K,tint(accent,.86),new THREE.TubeGeometry(path,32,.026,8,true),0,-.03,.007);
+      piece(K,accent,new THREE.TubeGeometry(path,32,.034,8,true),0,0,0).userData.swatch=F.knit;
+      piece(K,tint(accent,.86),new THREE.TubeGeometry(path,32,.026,8,true),0,-.03,.007).userData.swatch=F.knit;
       // Contrasting woven threads follow the scarf instead of forming blocks.
-      piece(K,tint(accent,1.18),new THREE.TubeGeometry(path,30,.0036,5,true),0,.011,.031);
+      piece(K,tint(accent,1.18),new THREE.TubeGeometry(path,30,.0036,5,true),0,.011,.031).userData.swatch=F.knit;
       if(!backpack){
         const drop=[[.128,1.192,.033,.017,-.017],[.155,1.145,.043,.017,-.036],[.132,1.086,.043,.014,-.058],
           [.131,1.026,.041,.014,-.069],[.129,1.012,.041,.014,-.071],[.13,.999,.042,.014,-.072],[.134,.986,.042,.014,-.073],[.135,.97,.042,.014,-.074]];
-        K.body(drop,accent,(p,n,b,i)=>i===4||i===6?C(0xf5dcb4):b,14,.003);
+        K.body(drop,accent,(p,n,b,i)=>i===4||i===6?C(0xf5dcb4):b,14,.003).userData.swatch=F.knit;
         for(let i=0;i<9;i++)block(K,i%2?accent:tint(accent,.8),-.107+.0083*i,.96,.135,.004,.023+(i%3)*.004,.004,-.11);
       }
     }
@@ -430,6 +445,8 @@ const COMMUTERS=(()=>{
         seat.setY(i,(-.26*d+.94*z)*(1-w)+(-.094-(d-.36)*1.365)*w);
         seat.setZ(i,(.952*d+.28*z)*(1-w)+(.335+z)*w);
       }
+      F.mark(leg.geometry,Uint8Array.from({length:p.count},(_,i)=>
+        p.getY(i)<-.66?(office?F.leather:F.canvas):office?F.wool:F.denim));
       leg.geometry.morphAttributes.position=[flex,seat];leg.material=COMMUTERS.flex;leg.updateMorphTargets();
     }
     for(const s of [-1,1]){
@@ -440,6 +457,7 @@ const COMMUTERS=(()=>{
         return b.clone().multiplyScalar(1-.31*inner+.125*fold*Math.exp(-((p.y-.942)**2)*115));
       },14);
       // Elbow compression and a curved sleeve crease around the inner arm.
+      sleeve.userData.swatch=style==='apron'?F.cotton:outer;
       const pos=sleeve.geometry.attributes.position;
       for(let i=0;i<pos.count;i++){
         const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
@@ -467,6 +485,7 @@ const COMMUTERS=(()=>{
       oval(arm,fur,0,-.48,.049,.041,.061,.044);
       oval(arm,fur,-s*.023,-.479,.081,.018,.037,.018);
       if(!backpack&&s===1&&variant<14){
+        base=office?F.leather:0;
         const l=0x51382c;
         // The leather handle sits between the palm and curled fingers.
         piece(arm,l,new THREE.TorusGeometry(.071,.009,6,16,Math.PI),0,-.565,.049,0,Math.PI/2);
@@ -504,6 +523,7 @@ const COMMUTERS=(()=>{
           block(arm,0xf6dfaa,.095,-.641,.098,.008,.084,.048,-.12);
           block(arm,accent,.101,-.652,.098,.006,.014,.049,-.12);
         }
+        base=outer;
       }
       if(backpack){
         oval(K,leather,.121*s,1.112,.099,.021,.139,.024,-s*.15);
@@ -511,21 +531,82 @@ const COMMUTERS=(()=>{
       }
     }
     if(backpack){
-      oval(K,leather,0,.976,-.154,.159,.21,.093);
-      block(K,leather,0,.96,-.166,.256,.269,.143);
+      base=bag;
+      const piping=tint(leather,.69),contrast=bag===F.leather?0xdfac77:0xf1d49e;
+      // Full gusset, bound edges and a reinforced heel under the front pocket.
+      // One continuous, softly squared crown with a flat base. The pack
+      // front stays clear of the zip track and the two patch pockets.
+      const body=bodyTools(),N=24;
+      const section=v=>Math.sign(v)*Math.pow(Math.abs(v),.58);
+      const rings=[[.818,.01,.013],[.821,.112,.056],[.837,.129,.068],[.874,.136,.074],
+        [.94,.14,.077],[1.031,.135,.074],[1.075,.13,.071],[1.111,.12,.061],
+        [1.14,.098,.05],[1.158,.069,.034],[1.164,.032,.016],[1.166,.001,.001]];
+      body.skin(leather,rings.map(([y,w,d])=>Array.from({length:N},(_,i)=>{
+        const a=i*2*Math.PI/N;
+        return [w*section(Math.sin(a)),y,-.158-d*section(Math.cos(a))];
+      })),true);
+      const shell=body.finish();
+      // bakeTo reads vertex colours only on shaded clothing. Keep this
+      // piece's colour on the mesh like the other solid panels.
+      shell.deleteAttribute('color');
+      piece(K,leather,shell,0,0,0).userData.swatch=bag;
+      block(K,piping,0,.843,-.178,.266,.061,.138).userData.swatch=F.leather;
       block(K,accent,0,.911,-.236,.206,.133,.044);
-      block(K,0x4a332d,0,.958,-.262,.211,.013,.008);
-      block(K,brass,0,.916,-.266,.053,.036,.01);
-      block(K,0x422c26,0,.916,-.273,.034,.017,.005);
-      block(K,0x2a2021,0,1.066,-.232,.223,.011,.011);
-      for(let i=-7;i<=7;i++)block(K,0xc7b99f,i*.013,1.065,-.24,.005,.009,.003);
-      for(const side of [-1,1]){
-        block(K,leather,.132*side,.926,-.177,.058,.149,.095);
-        block(K,accent,.134*side,.984,-.18,.059,.023,.097);
-        block(K,brass,.087*side,1.043,-.245,.013,.044,.009,side*.26);
-        block(K,leather,.128*side,1.181,-.069,.043,.045,.136);
+      function seam(points,z,r,color,closed=false){
+        const path=new THREE.CatmullRomCurve3(points.map(([x,y])=>new THREE.Vector3(x,y,z)),closed);
+        const m=piece(K,color,new THREE.TubeGeometry(path,closed?32:16,r,4,closed),0,0,0);
+        m.userData.trim=true;m.userData.swatch=F.leather;
       }
-      piece(K,leather,new THREE.TorusGeometry(.041,.009,5,12,Math.PI),0,1.167,-.149);
+      seam([[-.091,.971],[-.099,.94],[-.098,.862],[-.082,.85],[0,.85],[.082,.85],
+        [.098,.862],[.099,.94],[.091,.971],[0,.973]],-.256,.0037,piping,true);
+      seam([[-.099,.943],[-.056,.937],[0,.934],[.056,.937],[.099,.943]],-.26,.0022,piping);
+      block(K,tint(leather,1.2),0,.929,-.262,.043,.083,.009).userData.swatch=F.leather;
+      const buckle=tint(brass,.84);
+      block(K,piping,0,.914,-.267,.032,.056,.008).userData.swatch=F.leather;
+      for(const y of [.897,.933])block(K,buckle,0,y,-.273,.051,.005,.006).userData.swatch=F.brass;
+      for(const side of [-1,1])block(K,buckle,.023*side,.915,-.273,.006,.035,.006).userData.swatch=F.brass;
+      block(K,brass,0,.923,-.275,.004,.022,.003);
+      oval(K,brass,0,.947,-.268,.0038,.0038,.002);
+      for(const y of [.888,.905,.915])oval(K,0x251e1a,0,y,-.272,.0024,.0024,.0014);
+      seam([[-.118,1.045],[-.091,1.057],[0,1.062],[.091,1.057],[.118,1.045]],-.233,.0062,0x281f19);
+      for(let i=-14;i<=14;i++)block(K,0xbca98a,i*.008,1.062-.000061*i*i,-.239,.0038,.006,.003,-.017*i).userData.swatch=F.brass;
+      // Rolled top seams follow the gusset up and over the crest.
+      for(const [z,r,c] of [[-.187,.004,piping],[-.18,.002,contrast]]){
+        seam([[-.13,1.01],[-.128,1.069],[-.111,1.12],[-.078,1.147],[0,1.162],
+          [.078,1.147],[.111,1.12],[.128,1.069],[.13,1.01]],z,r,c);
+      }
+      // Short trim goes in the existing near range, never separate draw calls.
+      for(let i=-8;i<=8;i++){
+        block(K,contrast,.010*i,.858,-.259,.005,.0017,.0018);
+        if(Math.abs(i)>2)block(K,contrast,.01*i,.941+.000096*i*i,-.259,.005,.0017,.0018);
+      }
+      for(const side of [-1,1]){
+        for(let i=0;i<9;i++)block(K,contrast,.089*side,.868+i*.01,-.259,.0016,.005,.0018);
+        oval(K,brass,.086*side,.958,-.26,.005,.005,.003);
+        block(K,leather,.132*side,.926,-.177,.058,.149,.095).userData.swatch=bag;
+        block(K,accent,.134*side,.986,-.18,.059,.036,.097);
+        block(K,piping,.134*side,.971,-.18,.06,.005,.098);
+        oval(K,brass,.143*side,.982,-.23,.004,.004,.002);
+        block(K,brass,.087*side,1.04,-.244,.012,.039,.007,side*.26);
+        oval(K,brass,.083*side,1.055,-.243,.009,.007,.004);
+        block(K,piping,.085*side,1.035,-.251,.006,.013,.004,side*.26).userData.swatch=F.leather;
+        // Sculpt the one-piece shoulder strap along the shoulder, from
+        // the front buckle to a sewn and riveted anchor on the pack.
+        const curve=new THREE.CatmullRomCurve3([[.118,1.075,.103],[.126,1.18,.086],
+          [.132,1.218,.026],[.131,1.209,-.056],[.115,1.16,-.122],[.09,1.116,-.18],
+          [.082,1.093,-.228]].map(([x,y,z])=>new THREE.Vector3(side*x,y,z)));
+        const strap=new THREE.TubeGeometry(curve,20,.019,8);
+        const pos=strap.attributes.position;
+        for(let j=0;j<pos.count;j++){
+          const p=curve.getPointAt(Math.floor(j/9)/20);
+          pos.setXYZ(j,p.x+1.1*(pos.getX(j)-p.x),p.y+.47*(pos.getY(j)-p.y),p.z+.47*(pos.getZ(j)-p.z));
+        }
+        strap.computeVertexNormals();
+        piece(K,piping,strap,0,0,0).userData.swatch=F.leather;
+        oval(K,brass,.084*side,1.099,-.23,.005,.005,.003);
+      }
+      piece(K,leather,new THREE.TorusGeometry(.041,.009,5,12,Math.PI),0,1.153,-.149);
+      base=outer;
     }
     const face=new THREE.Group(),h=kit(face);
     // Refit the neck and headwear to the animal's skull and jaw.
@@ -533,6 +614,7 @@ const COMMUTERS=(()=>{
     const drop=[.155,.165,.145,.183,.136,.182,.177,.191,.151,.151,.178,.126,.169,.172,.181,.184,.154,.182,.138,.189][variant];
     K.head=face;face.position.set(0,1.209+drop,.034);
     if(variant===3||variant===6){
+      base=0;
       for(const s of [-1,1]){
         piece(h,0x2b2520,new THREE.TorusGeometry(.044,.0039,4,18),s*.073,.022,variant===6?.193:.181);
         block(h,0x382c23,s*.134,.028,.107,.007,.008,.175,0,s*-.28);
@@ -553,6 +635,7 @@ const COMMUTERS=(()=>{
       oval(h,leather,0,.14,0,.181,.025,.174);
     }
     if(variant===10||variant===9){
+      base=F.leather;
       // Ear cushions and a narrow padded headband.
       piece(h,0x302e30,new THREE.TorusGeometry(.219,.011,5,23,Math.PI),0,.014,-.034);
       for(const side of [-1,1]){
@@ -561,6 +644,7 @@ const COMMUTERS=(()=>{
       }
     }
     if(kind==='redpanda'||kind==='raccoon'){
+      base=0;
       const tail=kind==='redpanda'?[0x87321c,0xd38748]:[0x312c2a,0x99846f];
       for(let j=0;j<7;j++){
         oval(K,tail[j%2],.068+.036*j,.822-.054*j,-.165-.046*j,.085-j*.003,.083,.078);

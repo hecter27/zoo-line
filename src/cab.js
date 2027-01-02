@@ -165,15 +165,8 @@ const CAB=(()=>{
     g.font='bold 23px '+FONT_ZH;g.fillText('環 海 線   •   青 嵐 乗 務 区',256,103);
     for(const x of [30,482]){g.fillStyle='#514d41';g.beginPath();g.arc(x,64,9,0,6.29);g.fill();g.fillStyle='#cfbf9e';g.fillRect(x-7,62,14,3);}
   })});
-  alloy.onBeforeCompile=s=>{
-    s.uniforms.casting={value:SURFACES.rough_concrete};
-    s.vertexShader='varying vec2 stipple;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-      #include <begin_vertex>
-      stipple=(position.xy+position.zz*vec2(.537,.874))*vec2(2.9,5.2);`);
-    s.fragmentShader='uniform sampler2D casting; varying vec2 stipple;\n'+s.fragmentShader.replace('#include <color_fragment>',`
-      #include <color_fragment>
-      diffuseColor.rgb*=.74+.57*texture2D(casting,stipple).g;`);
-  };
+  FINISH.surface(alloy,'interior');FINISH.surface(sheen);
+  FINISH.surface(doorPaint,'interior');FINISH.surface(brassPlate);
   function construct(){
     shell.traverse(q=>{if(q.geometry)q.geometry.dispose();if(q.material?.userData.unique){q.material.map.dispose();q.material.dispose();}});
     shell.clear();

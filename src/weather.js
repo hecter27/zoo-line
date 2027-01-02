@@ -18,8 +18,9 @@ function envFromSky(){ try{ if(Q_LOW) return; skyTex.mapping=THREE.Equirectangul
           #include <tonemapping_fragment>
         `);
       };
+      FINISH.surface(n,'train');
       swap.set(o,n); T[part]=n; } }
-  const roofN=new THREE.MeshStandardMaterial({color:mRoof.color,metalness:0.6,roughness:0.45}); swap.set(mRoof,roofN);
+  const roofN=new THREE.MeshStandardMaterial({color:mRoof.color,metalness:0.6,roughness:0.45}); FINISH.surface(roofN);swap.set(mRoof,roofN);
   scene.traverse(o=>{ if(!o.isMesh) return; if(Array.isArray(o.material)) o.material=o.material.map(q=>swap.get(q)||q); else if(swap.has(o.material)) o.material=swap.get(o.material); });
 }
 let CLOUDF=1;

@@ -199,13 +199,8 @@ function makeTwoWheelFleet(){
     oval(0x2c353b,0,1.402,-.095,.277,.246,.236);
     skin(0x252e39,[waist(1.31,.136,-.077,.131),waist(1.385,.143,-.086,.138),waist(1.405,.115,-.091,.121)],true);
     const g=t.finish();
-    const textile=[coat,denim,boot,stripe,0x242b32,0x333338,0x22252a].map(c=>C(c));
-    const colors=g.attributes.color,mask=new Uint8Array(colors.count);
-    for(let i=0;i<mask.length;i++){
-      const r=colors.getX(i),b=colors.getZ(i);
-      if(textile.some(c=>Math.abs(c.r-r)+Math.abs(c.b-b)<.00001))mask[i]=1;
-    }
-    g.setAttribute('fabric',new THREE.BufferAttribute(mask,1));
+    TAILOR.palette(g,0,[[coat,TAILOR.canvas],[denim,TAILOR.denim],[boot,TAILOR.leather],
+      [stripe,TAILOR.nylon],[0x242b32,TAILOR.leather],[0x333338,TAILOR.nylon],[0x22252a,TAILOR.leather]]);
     return g;
   }
   // Helmet and visor share a head pivot with the animal. These pieces
@@ -242,6 +237,8 @@ function makeTwoWheelFleet(){
     return g.finish();
   }
   const material=enamel(),coat=material.onBeforeCompile;
+  const bodyKey=material.customProgramCacheKey();
+  material.customProgramCacheKey=()=>bodyKey+'|motorcycle';
   material.onBeforeCompile=(shader,renderer)=>{
     coat(shader,renderer);
     shader.fragmentShader=shader.fragmentShader.replace('#include <tonemapping_fragment>',`
@@ -261,13 +258,14 @@ function makeTwoWheelFleet(){
   const riding=material.clone();
   riding.onBeforeCompile=(s,r)=>{
     material.onBeforeCompile(s,r);
-    s.vertexShader='attribute float fabric; varying float weave;\n'+s.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\nweave=fabric;');
+    s.vertexShader='varying float weave;\n'+s.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nweave=step(.5,swatch);');
     s.fragmentShader='varying float weave;\n'+s.fragmentShader
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.84,weave);')
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.-weave;')
       .replace('*(horizon+glint*.82)','*(1.-.88*weave)*(horizon+glint*.82)');
   };
+  TAILOR.dress(riding);
   const fleet=styles.map((_,k)=>{
     const full=build(k),m=batch(full,SC_N);
     m.material=riding;

@@ -46,35 +46,8 @@ MAT.onBeforeCompile=shader=>{
 // Morph weights are local to each animal. Only the rest mesh and target are
 // shared, so a herd can walk and blink out of phase in the same shader.
 const flexible=MAT.clone();flexible.morphTargets=true;flexible.onBeforeCompile=MAT.onBeforeCompile;
-COMMUTERS.flex=flexible;
-const suiting=MAT.clone();suiting.map=COMMUTERS.textile;
-suiting.onBeforeCompile=shader=>{
-  MAT.onBeforeCompile(shader);
-  // The bottom atlas row identifies solid parts and shirt fabrics. These
-  // triangles have constant UVs. WebKit can sample black at zero footprint.
-  // Keep the lookup outside divergent branches for the jacket's mip levels.
-  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-    vec4 undyed=diffuseColor;
-    #include <map_fragment>
-    if(vUv.y<.16)diffuseColor=undyed;
-  `);
-  shader.fragmentShader=shader.fragmentShader.replace('diffuseColor.rgb*=clamp(.99+',`
-    float d=length(vViewPosition);
-    vec2 yarn=furP.xy+vec2(.32,.27)*furP.z;
-    float visibility=1.-smoothstep(.46,2.9,d);
-    float weave=sin(1450.*yarn.x+530.*yarn.y)*sin(1340.*yarn.y);
-    if(vUv.y<.158 && vUv.x>.51 && vUv.x<.738){
-      if(vUv.x<.565){
-        weave=sin(yarn.x*1270.)*cos(yarn.y*1380.);
-      }else if(vUv.x<.632){
-        float rib=sin(356.*(furP.y-.51*furP.x));
-        diffuseColor.rgb*=1.+.36*smoothstep(.66,.93,rib)+.19*pow(max(.0,sin(147.*furP.x+.41)),4.);
-        weave=sin(1640.*(yarn.y-.58*yarn.x));
-      }else weave=sin(1200.*(yarn.x+yarn.y))*cos(700.*(yarn.y-yarn.x));
-    }
-    diffuseColor.rgb*=1.+.096*weave*visibility;
-    diffuseColor.rgb*=clamp(.99+`);
-};
+COMMUTERS.flex=TAILOR.material(null,true);
+const suiting=TAILOR.material(COMMUTERS.textile),garments=TAILOR.material();
 function kneeFlex(mesh,front,span){
   const g=mesh.geometry,p=g.attributes.position,b=p.clone();
   for(let i=0;i<p.count;i++){
@@ -774,12 +747,14 @@ function fabricDetail(q,d2){
   }
 }
 function bakeTo(parent){ const meshes=parent.children.filter(o=>o.isMesh); if(meshes.length<2) return; const pos=[],nor=[],cols=[],lids=[],uv=meshes.some(m=>m.geometry.attributes.cloth)?[]:null;
+  const swatches=meshes.some(m=>m.userData.swatch)?[]:null;
   const trim=Q_LOW&&meshes.some(m=>m.userData.trim);
   if(trim)meshes.sort((a,b)=>(a.userData.trim?1:0)-(b.userData.trim?1:0));
   let count=-1;
   meshes.forEach(m=>{ if(trim&&count<0&&m.userData.trim)count=pos.length/3;
     m.updateMatrix(); let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone(); g.applyMatrix4(m.matrix); if(!g.attributes.normal) g.computeVertexNormals();
     const P=g.attributes.position, N=g.attributes.normal, C=g.attributes.color, mc=m.material.color||new THREE.Color(1,1,1);
+    if(swatches)for(let j=0;j<P.count;j++)swatches.push(m.userData.swatch||0);
     if(uv){
       const cloth=g.attributes.cloth;
       for(let j=0;j<P.count;j++)uv.push(cloth?cloth.getX(j):.875,cloth?cloth.getY(j):.125);
@@ -797,13 +772,14 @@ function bakeTo(parent){ const meshes=parent.children.filter(o=>o.isMesh); if(me
     g.morphAttributes.position=[b,look];
   }
   if(uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  if(swatches)TAILOR.mark(g,swatches);
   if(count>0&&!lids.length){
     const far=new THREE.BufferGeometry();
     for(const name in g.attributes)far.setAttribute(name,g.attributes[name]);
     far.setDrawRange(0,count);g.computeBoundingSphere();far.boundingSphere=g.boundingSphere;
     const pair={near:g,far};ranges.set(g,pair);ranges.set(far,pair);
   }
-  const o=new THREE.Mesh(g,uv?suiting:lids.length?flexible:MAT);o.castShadow=o.receiveShadow=true;parent.add(o);
+  const o=new THREE.Mesh(g,uv?suiting:swatches?garments:lids.length?flexible:MAT);o.castShadow=o.receiveShadow=true;parent.add(o);
 }
 function build(kind,opt={}){
   if(opt.variant==null&&WILD.data[kind]?.[0]>=18){

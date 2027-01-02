@@ -55,9 +55,9 @@ const SEA=(()=>{ const band=(x,z)=>{ const sv=-z, lat=x-tx(sv); return lat>-4.4&
   for(const sz of [SEA_A,SEA_B]){ P(sz,0,0,V); const sh=new THREE.Mesh(new THREE.BoxGeometry(1600,0.5,10),std('#c8b890',0.95)); sh.position.set(V.x,0.15,V.z); G.add(sh);
     const qw=new THREE.Mesh(new THREE.BoxGeometry(1900,2.6,1.2),std('#9a9a94',0.9)); qw.position.set(0,-.3,V.z+(sz===SEA_A?-5:5)); G.add(qw); }
   // 3. the bridge: a steel truss over the main pair, a plate girder for the third track, piers every 60 m
-  const unit=new THREE.BoxGeometry(1,1,1), mem=[], GRN=std('#4a7a8a',0.45,0.55);
+  const unit=new THREE.BoxGeometry(1,1,1), mem=[], rails=[], GRN=FINISH.surface(lam(0x436a76),'truss');
   const A=new THREE.Vector3(), B=new THREE.Vector3(), UP=new THREE.Vector3(0,1,0), Q=new THREE.Quaternion();
-  const bar=(s1,l1,y1,s2,l2,y2,t)=>{ P(s1,l1,y1,A); P(s2,l2,y2,B); const d=B.clone().sub(A), len=d.length(); Q.setFromUnitVectors(UP,d.normalize()); const m=new THREE.Matrix4().compose(A.clone().add(B).multiplyScalar(0.5),Q,new THREE.Vector3(t,len,t)); mem.push(m); };
+  const bar=(s1,l1,y1,s2,l2,y2,t)=>{ P(s1,l1,y1,A); P(s2,l2,y2,B); const d=B.clone().sub(A), len=d.length(); Q.setFromUnitVectors(UP,d.normalize()); const m=new THREE.Matrix4().compose(A.clone().add(B).multiplyScalar(0.5),Q,new THREE.Vector3(t,len,t)); (t<.15?rails:mem).push(m); };
   const PL=12, H=6.6, LS=[-2.9,6.9];
   // Paint one enamelled gusset. Both faces of every upright share the
   // plate, so the rivet pattern and flaked paint cost one draw per pass.
@@ -83,7 +83,7 @@ const SEA=(()=>{ const band=(x,z)=>{ const sv=-z, lat=x-tx(sv); return lat>-4.4&
     ink.fillRect(i*53.8%128,i*i*11.6%256,1+i%3,2);
   }
   const paint=new THREE.CanvasTexture(plate);paint.encoding=THREE.sRGBEncoding;
-  const fittings=new THREE.InstancedMesh(unit,new THREE.MeshLambertMaterial({map:paint}),2*Math.ceil(L/PL));
+  const fittings=new THREE.InstancedMesh(unit,FINISH.surface(lam(0xffffff,{map:paint}),'box'),2*Math.ceil(L/PL));
   const matrix=new THREE.Matrix4(),scale=new THREE.Vector3(.405,.83,.387);
   fittings.userData.range=Q_LOW?125:240;fittings.receiveShadow=true;G.add(fittings);
   for(let s0=SEA_A; s0<SEA_B; s0+=PL){ const s1=Math.min(SEA_B,s0+PL), k=Math.round((s0-SEA_A)/PL);
@@ -100,10 +100,23 @@ const SEA=(()=>{ const band=(x,z)=>{ const sv=-z, lat=x-tx(sv); return lat>-4.4&
     bar(s0,LS[0],0.62+H,s0,LS[1],0.62+H,0.28); bar(s0,LS[0],0.62+H,s1,LS[1],0.62+H,0.16); }
   for(const l of LS)bar(SEA_B,l,.62,SEA_B,l,.62+H,.32);
   bar(SEA_B,LS[0],.62+H,SEA_B,LS[1],.62+H,.28);
-  const truss=new THREE.InstancedMesh(unit,GRN,mem.length); mem.forEach((m,i)=>truss.setMatrixAt(i,m)); truss.userData.range=Q_LOW?242:520;truss.castShadow=true; truss.receiveShadow=true; G.add(truss);
-  const gird=[]; const gb=(s1,l1,y1,s2,l2,y2,t)=>{ bar(s1,l1,y1,s2,l2,y2,t); gird.push(mem.pop()); };
+  const guard=new THREE.InstancedMesh(unit,FINISH.surface(lam(0x68919b),'box'),rails.length);
+  rails.forEach((m,i)=>guard.setMatrixAt(i,m));guard.userData.range=Q_LOW?137:262;G.add(guard);
+  // One sorted row per beam. When its flanges fall below a pixel, the
+  // mobile renderer uses the same transform with a solid profile.
+  const truss=new THREE.InstancedMesh(FINISH.girder(),GRN,mem.length);
+  mem.forEach((m,i)=>truss.setMatrixAt(i,m));
+  truss.userData.range=Q_LOW?72:520;
+  truss.castShadow=true;truss.receiveShadow=true;G.add(truss);
+  if(Q_LOW){
+    const distant=new THREE.InstancedMesh(unit,lam(0x436a76),mem.length);
+    distant.instanceMatrix.copy(truss.instanceMatrix);
+    distant.userData.range=242;distant.userData.after=truss.userData.range;
+    distant.receiveShadow=true;G.add(distant);
+  }
+  const gird=[]; const gb=(s1,l1,y1,s2,l2,y2,t)=>{ bar(s1,l1,y1,s2,l2,y2,t); gird.push((t<.15?rails:mem).pop()); };
   for(let s0=SEA_A; s0<SEA_B; s0+=30){ const s1=Math.min(SEA_B,s0+30); for(const l of [11.0,14.6]){ gb(s0,l,0.3,s1,l,0.3,1.1); gb(s0,l,1.25,s1,l,1.25,0.08); } }
-  const gm=new THREE.InstancedMesh(unit,std('#5a8a6a',0.5,0.4),gird.length); gird.forEach((m,i)=>gm.setMatrixAt(i,m)); gm.castShadow=true; G.add(gm);
+  const gm=new THREE.InstancedMesh(unit,FINISH.surface(lam(0x5a8a6a),'box'),gird.length); gird.forEach((m,i)=>gm.setMatrixAt(i,m)); gm.castShadow=true; G.add(gm);
   const piers=[]; for(let s0=SEA_A+30; s0<SEA_B-10; s0+=60){ P(s0,2,0,V); const m=new THREE.Matrix4().compose(new THREE.Vector3(V.x,-2.6,V.z),new THREE.Quaternion().setFromAxisAngle(UP,rotY(s0)),new THREE.Vector3(12,6,3.2)); piers.push(m);
     P(s0,12.8,0,V); piers.push(new THREE.Matrix4().compose(new THREE.Vector3(V.x,-2.6,V.z),new THREE.Quaternion().setFromAxisAngle(UP,rotY(s0)),new THREE.Vector3(5.2,6,3.2))); }
   const pm=new THREE.InstancedMesh(unit,std('#b8b4aa',0.95),piers.length); piers.forEach((m,i)=>pm.setMatrixAt(i,m)); G.add(pm);

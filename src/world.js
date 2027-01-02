@@ -140,7 +140,10 @@ function selectBatches(){
     let first=0,end=data.length/16;
     while(first<end){
       const mid=(first+end)>>>1;
-      if(-data[mid*16+14]<s-behind)first=mid+1;
+      // The far steel profile starts strictly after the last near member.
+      // Both passes use the same cached camera position, with no overlap.
+      const at=-data[mid*16+14];
+      if(m.userData.after?at<=s+m.userData.after:at<s-behind)first=mid+1;
       else end=mid;
     }
     const forward=reverse?Math.min(range,86):range;
@@ -248,7 +251,7 @@ function orderFixtures(mesh){
   });
   return {mesh,edges:Float32Array.from(order,i=>ends[i])};
 }
-const stationSteel=lam(0xffffff);
+const stationSteel=FINISH.surface(lam(0xffffff),'mixed',[],[0x7a8187,0x5c636a,0x4a5a64,0x2b3036,0xb4b8bb]);
 const stationRoots=stationPieces.map((list,i)=>{
   const group=new THREE.Group(),batches=new Map();
   scene.add(group);
@@ -262,7 +265,7 @@ const stationRoots=stationPieces.map((list,i)=>{
     // objects. Share only equivalent opaque finishes, keeping live maps distinct.
     const solid=geo==='BoxGeometry'&&mat.isMeshLambertMaterial&&!mat.userData.dynamic&&
       !mat.map&&!mat.emissiveMap&&!mat.emissive.getHex()&&!mat.vertexColors&&mat.side===THREE.FrontSide&&
-      mat.opacity===1&&!mat.alphaTest&&mat.fog&&mat.toneMapped&&mat.onBeforeCompile===stationSteel.onBeforeCompile;
+      mat.opacity===1&&!mat.alphaTest&&mat.fog&&mat.toneMapped&&mat.onBeforeCompile===THREE.Material.prototype.onBeforeCompile;
     const key=solid?'solid':[geo,mat.isMeshLambertMaterial&&!mat.userData.dynamic?
       [mat.color.getHexString(),mat.emissive.getHexString(),mat.emissiveIntensity,
        mat.map?.id,mat.emissiveMap?.id,mat.side,mat.alphaTest,mat.vertexColors,mat.fog,mat.toneMapped,

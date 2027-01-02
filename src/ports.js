@@ -124,7 +124,7 @@ const PORTS=(()=>{
     directory.put(b,-.92,1.292,0,.665,.438,[1856,128*i,192,128]);
   }
   for(const list of [bikes,kicks]){
-    const mesh=IM(vehicle(list===bikes),new THREE.MeshLambertMaterial({vertexColors:true}),list.length,false,true);
+    const mesh=IM(vehicle(list===bikes),FINISH.surface(new THREE.MeshLambertMaterial({vertexColors:true}),'chrome'),list.length,false,true);
     mesh.userData.range=Q_LOW?68:105;
     list.forEach((u,i)=>placeL(mesh,i,u.s,u.lat,.194,u.rot,0,0,0));
   }
@@ -157,7 +157,11 @@ const PORTS=(()=>{
     k++;
   }
   directory.flush(Q_LOW?159:245);
-  batch(blocks,new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?164:250);
-  batch(posts,new THREE.CylinderGeometry(1,1,1,8),lam(0xffffff),Q_LOW?132:216);
+  // Streetname posts, pedestrian signals and bike docks share the same
+  // stream. Leave the enamel sign faces and road markings untouched.
+  const fittings=FINISH.surface(lam(0xffffff),'mixed',[0x44271b,0x683d25,0x52412f],
+    [steel,0x727979,0x495152,0x666a69,0x919590,0x323838]);
+  batch(blocks,new THREE.BoxGeometry(),fittings,Q_LOW?164:250);
+  batch(posts,new THREE.CylinderGeometry(1,1,1,8),fittings,Q_LOW?132:216);
   return portList;
 })();

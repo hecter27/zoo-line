@@ -14,6 +14,7 @@ const RAIL=(()=>{
       #include <tonemapping_fragment>
     `);
   };
+  FINISH.surface(mat,'stock');
   const lens=(color,opacity)=>new THREE.SpriteMaterial({
     map:glowTex,color:C(color),blending:THREE.AdditiveBlending,
     transparent:true,depthWrite:false,toneMapped:false,opacity

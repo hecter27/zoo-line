@@ -89,7 +89,7 @@ const PATINA=(()=>{
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.172,.075,.027),serviceAge*(1.-smoothstep(.15,.405,patina-rim*.12))*.88);
         diffuseColor.rgb+=.036*rim*(1.-serviceAge);`);
     };
-    return m;
+    return FINISH.surface(m,'mixed',[0x623f2b,0xc19060,0xa47147,0x97623d],[0x364850,0xdce4df,0x60696a,0x70777b]);
   }
   return {age,deck,finish};
 })();

@@ -123,29 +123,55 @@ const BR_SPAN=64;
     const rv=add(new THREE.Mesh(new THREE.BoxGeometry(w2,.9,.5),lam(0x8e8a80)),true,true);
     rv.position.set(cx,.6,-(Rs+e*(rw/2+3.8)));
   }
-  // Warren truss sides + overhead lattice: the girders sweep past the windscreen
-  const wtTex=ctex(2048,208,(g,w,h)=>{ g.clearRect(0,0,w,h); g.strokeStyle='#fff'; g.lineJoin='round';
-    g.lineWidth=9; g.strokeRect(5,6,w-10,h-12); const cell=w/10;
-    for(let x=0;x<w;x+=cell){ g.lineWidth=8; g.beginPath(); g.moveTo(x,h-6); g.lineTo(x+cell/2,6); g.lineTo(x+cell,h-6); g.stroke();
-      g.lineWidth=4; g.beginPath(); g.moveTo(x+cell/2,6); g.lineTo(x+cell/2,h-6); g.stroke(); } },false,true);
-  const trussMat=lam(0x6e7a82,{alphaMap:wtTex,alphaTest:0.5,side:THREE.DoubleSide});
-  const lattDepth=(am)=>new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,alphaMap:am,alphaTest:0.5,side:THREE.DoubleSide});
-  for(const lat of [-2.35,6.35]){ const pl=add(new THREE.Mesh(new THREE.PlaneGeometry(BR_SPAN,6.3),trussMat),true,false);
-    P(Rs,lat,0.6+3.15,pl.position); pl.rotation.y=rotY(Rs)+Math.PI/2; pl.customDepthMaterial=lattDepth(wtTex);
-    for(const y of [0.62,6.9]){ const ch=add(new THREE.Mesh(new THREE.BoxGeometry(0.34,0.36,BR_SPAN),lam(0x56626a)),true,false); P(Rs,lat,y,ch.position); ch.rotation.y=rotY(Rs); } }
-  const ohTex=ctex(1024,256,(g,w,h)=>{ g.clearRect(0,0,w,h); g.strokeStyle='#fff'; g.lineCap='round';
-    for(let x=0;x<=w;x+=128){ g.lineWidth=10; g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); }
-    for(let x=0;x<w;x+=128){ g.lineWidth=4; g.beginPath(); g.moveTo(x,6); g.lineTo(x+128,h-6); g.moveTo(x+128,6); g.lineTo(x,h-6); g.stroke(); }
-    g.lineWidth=8; g.strokeRect(4,4,w-8,h-8); },false,true);
-  ohTex.wrapS=THREE.RepeatWrapping; ohTex.repeat.set(2,1);
-  const oh=add(new THREE.Mesh(new THREE.PlaneGeometry(BR_SPAN,8.7),lam(0x7a868e,{alphaMap:ohTex,alphaTest:0.5,side:THREE.DoubleSide})),true,false);
-  oh.customDepthMaterial=lattDepth(ohTex); P(Rs,2,6.95,oh.position); oh.rotation.set(-Math.PI/2,0,rotY(Rs)+Math.PI/2,'YXZ'); oh.rotation.set(-Math.PI/2,0,0); oh.rotateZ(Math.PI/2);
-  for(const e of [-1,1]){ const pt=add(new THREE.Mesh(new THREE.BoxGeometry(9.1,1.1,0.5),lam(0x56626a)),true,false); P(Rs+e*BR_SPAN/2,2,6.6,pt.position); pt.rotation.y=rotY(Rs);
+  // Warren truss. The side braces, portal ties and flanges meet at
+  // real nodes along the roadbed, including on the outside of the curve.
+  const parts=[],plates=[],fasteners=[],upAxis=new THREE.Vector3(0,1,0);
+  const member=(s,x,y,to,X,Y,depth,breadth=depth)=>{
+    const a=P(Rs+s,x,y,new THREE.Vector3()),b=P(Rs+to,X,Y,new THREE.Vector3());
+    const direction=b.clone().sub(a),length=direction.length();
+    const turn=new THREE.Quaternion().setFromUnitVectors(upAxis,direction.normalize());
+    parts.push(new THREE.Matrix4().compose(a.lerp(b,.5),turn,new THREE.Vector3(breadth,length+.024,depth)));
+  };
+  const lo=.622,hi=6.91,w=BR_SPAN/10;
+  for(let j=0;j<=10;j++){
+    const s=j*w-BR_SPAN/2;
+    member(s,-2.35,hi,s,6.35,hi,.235);
+    if(j<10)member(s,j%2?-2.35:6.35,hi,s+w,j%2?6.35:-2.35,hi,.127);
+    for(const x of [-2.35,6.35]){
+      member(s,x,lo,s,x,hi,.229);
+      if(j<10){
+        for(const y of [hi,lo])member(s,x,y,s+w,x,y,.354);
+        member(s,x,j%2?lo:hi,s+w,x,j%2?hi:lo,.252);
+      }
+      for(const y of [lo+.148,hi-.115]){
+        P(Rs+s,x,y,dummy.position);dummy.rotation.set(0,rotY(Rs+s),0);
+        dummy.scale.set(.367,.624,.568);dummy.updateMatrix();plates.push(dummy.matrix.clone());
+        // Heads on the inner face. Fit two courses around the centre of
+        // each joint, never separately draw the individual bolts.
+        for(const dz of [-.201,.201])for(const dy of [-.216,0,.216]){
+          P(Rs+s-dz,x+(x<2?.193:-.193),y+dy,dummy.position);
+          dummy.rotation.set(0,rotY(Rs+s),Math.PI*.5,'YXZ');
+          dummy.scale.set(.053,.023,.053);dummy.updateMatrix();
+          fasteners.push(dummy.matrix.clone());
+        }
+      }
+    }
+  }
+  for(const [members,geo,finish] of [[parts,FINISH.girder(),FINISH.surface(lam(0x677e87),'truss')],
+      [plates,new THREE.BoxGeometry(),FINISH.surface(lam(0x56676f),'box')]]){
+    const im=IM(geo,finish,members.length,true,true);
+    members.forEach((m,i)=>im.setMatrixAt(i,m));
+  }
+  const bolts=IM(new THREE.CylinderGeometry(.5,.5,1,6),FINISH.surface(lam(0x96a5aa)),fasteners.length,false,true);
+  bolts.userData.range=Q_LOW?26:51;
+  fasteners.forEach((m,i)=>bolts.setMatrixAt(i,m));
+  const girderPaint=FINISH.surface(lam(0x56626a),'paint');
+  for(const e of [-1,1]){ const pt=add(new THREE.Mesh(new THREE.BoxGeometry(9.1,1.1,0.5),girderPaint),true,false); P(Rs+e*BR_SPAN/2,2,6.6,pt.position); pt.rotation.y=rotY(Rs);
     const ab=add(new THREE.Mesh(new THREE.BoxGeometry(12,3.5,3),lam(0x9a968c)),true,true); P(Rs+e*(BR_SPAN/2+1),2,-1.2,ab.position); ab.rotation.y=rotY(Rs); }
-  for(const t of TRACKS) for(const e of [-0.72,0.72]){ const gd=add(new THREE.Mesh(new THREE.BoxGeometry(0.34,0.7,BR_SPAN),lam(0x4a5258)),true,true); P(Rs,t+e,0.0,gd.position); gd.rotation.y=rotY(Rs); }
-  const walk=add(new THREE.Mesh(new THREE.BoxGeometry(0.9,0.08,BR_SPAN),lam(0x6a6e72)),false,true); P(Rs,-1.6,0.36,walk.position); walk.rotation.y=rotY(Rs);
+  for(const t of TRACKS) for(const e of [-0.72,0.72]){ const gd=add(new THREE.Mesh(new THREE.BoxGeometry(0.34,0.7,BR_SPAN),FINISH.surface(lam(0x4a5258),'paint')),true,true); P(Rs,t+e,0.0,gd.position); gd.rotation.y=rotY(Rs); }
+  const walk=add(new THREE.Mesh(new THREE.BoxGeometry(0.9,0.08,BR_SPAN),FINISH.surface(lam(0x6a6e72),'paint')),false,true); P(Rs,-1.6,0.36,walk.position); walk.rotation.y=rotY(Rs);
   // the third track crosses on its own plate-girder span beside the truss
-  for(const e of [-0.72,0.72]){ const gd=add(new THREE.Mesh(new THREE.BoxGeometry(0.4,1.6,BR_SPAN),lam(0x3e5a6a)),true,true); P(Rs,12.8+e,-0.4,gd.position); gd.rotation.y=rotY(Rs); }
+  for(const e of [-0.72,0.72]){ const gd=add(new THREE.Mesh(new THREE.BoxGeometry(0.4,1.6,BR_SPAN),FINISH.surface(lam(0x3e5a6a),'paint')),true,true); P(Rs,12.8+e,-0.4,gd.position); gd.rotation.y=rotY(Rs); }
   const dk3=add(new THREE.Mesh(new THREE.BoxGeometry(4.2,0.3,BR_SPAN),lam(0x8a8a86)),false,true); P(Rs,12.8,0.2,dk3.position); dk3.rotation.y=rotY(Rs);
   for(const e of [-1,1]){ const rl=add(new THREE.Mesh(new THREE.BoxGeometry(0.06,0.9,BR_SPAN),lam(0x3e5a6a)),true,false); P(Rs,12.8+e*2.05,0.8,rl.position); rl.rotation.y=rotY(Rs); }
   for(const e of [-1,1]){ const ab=add(new THREE.Mesh(new THREE.BoxGeometry(5,3.5,3),lam(0x9a968c)),true,true); P(Rs+e*(BR_SPAN/2+1),12.8,-1.2,ab.position); ab.rotation.y=rotY(Rs); }
@@ -299,6 +325,7 @@ function makeCar(type,front,tail,panto,own=false){ const g=new THREE.Group(), M=
   });
   RAIL.fit(g,hardware,type,front,tail,panto,own);
   return g; }
+for(const mat of [mWheel,mUnder,mBogie,mEnd])FINISH.surface(mat);
 function makeSet(type){ const set=[]; for(let j=0;j<CAR_N;j++){ const c=makeCar(type,j===0,j===CAR_N-1,j===1?1:(j===CAR_N-3?-1:0)); c.visible=false; scene.add(c); set.push(c); } return set; }
 const SETS={local:makeSet('inbound'),exp:makeSet('exp'),keihin:makeSet('keihin')};
 // a rapid on the parallel line: it drifts alongside, overtakes or falls behind

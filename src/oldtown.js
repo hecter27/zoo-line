@@ -104,7 +104,7 @@
     }
   }
   const unit=new THREE.BoxGeometry(),pane=new THREE.PlaneGeometry();
-  batch(blocks,unit,lam(0xffffff),Q_LOW?96:150);
+  batch(blocks,unit,FINISH.surface(lam(0xffffff),'mixed',[timber,larch,0x643e29,0x443220],[0x303537]),Q_LOW?96:150);
   batch(lanterns,new THREE.SphereGeometry(1,10,7),lam(0xffffff,{emissive:C(0xb23612)}),160);
   batch(stone,pane,lam(0xffffff,{map:paving}),239);
   batch(cloth,pane,fabric,139);

@@ -3,28 +3,25 @@
 const CREW=(()=>{
   const navy=0x1b2e47,lapel=0x2a405c,ink=0x101e30,shoe=0x171b24,white=0xfffcf2;
   const brass=0xe3ac50,gilt=0xffdb86,teal=0x104a51,pi=Math.PI;
-  let wool;
   const sides=[-1,1],sample=(n,f)=>Array.from({length:n},(_,i)=>f(i/(n-1),i));
+  const formal=TAILOR.material(),movingSleeve=TAILOR.material();
+  movingSleeve.defines={...movingSleeve.defines,REST_SLEEVE:1};
   function garment(a,name){
-    if(!wool){
-      // A seamless diagonal twill. Mipmaps fade the weave at platform distance.
-      const c=document.createElement('canvas');c.width=c.height=128;
-      const ctx=c.getContext('2d'),im=ctx.createImageData(128,128);
-      for(let i=0;i<16384;i++){
-        const x=i%128,y=i>>7,s=234+13*Math.sin((x+2*y)*pi/4)+8*Math.cos((y-2*x)*pi/2);
-        im.data.set([s,s,s,255],4*i);
+    const g=a.finish(),f=TAILOR;
+    const base=name==='whiskers'?0:name==='watch'?f.leather:
+      name==='glove'||name==='finger'?f.cotton:f.wool;
+    f.palette(g,base,[[brass,f.brass],[gilt,f.brass],[teal,f.silk],[0x10555c,f.silk],
+      [0xd2d8dd,f.cotton],[0xf4f5f3,f.cotton],[white,f.cotton],[shoe,f.leather],[0x111724,f.leather]]);
+    if(name==='sleeve'){
+      // The guard's arm is resculpted in place. Anchor yarn to the rest pose.
+      const p=g.attributes.position,uv=new Float32Array(2*p.count);
+      for(let i=0;i<p.count;i++){
+        uv[i*2]=p.getX(i)+.73*p.getZ(i);uv[i*2+1]=p.getY(i)+.251*p.getZ(i);
       }
-      ctx.putImageData(im,0,0);
-      const map=new THREE.CanvasTexture(c);
-      map.wrapS=map.wrapT=THREE.RepeatWrapping;
-      wool=new THREE.MeshStandardMaterial({map,vertexColors:true,roughness:.84,side:THREE.DoubleSide});
+      g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
     }
-    const g=a.finish(),p=g.attributes.position,uv=new Float32Array(2*p.count);
-    for(let i=0;i<p.count;i++){
-      uv[i*2]=p.getX(i)*6+p.getZ(i)*3.5;uv[i*2+1]=p.getY(i)*6;
-    }
-    g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
-    const m=new THREE.Mesh(g,wool);m.name=name;m.castShadow=m.receiveShadow=true;
+    const m=new THREE.Mesh(g,name==='sleeve'?movingSleeve:formal);
+    m.name=name;m.castShadow=m.receiveShadow=true;
     return m;
   }
   // A section is [height, half breadth, half depth, fore/aft offset, rake].
@@ -229,7 +226,7 @@ const CREW=(()=>{
     loft(a,0x241f1a,[[-.147,.045,.048],[-.124,.046,.049]]);
     const watch=garment(a,'watch');
     elbow.add(watch);
-    const bezel=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.009,32),lam(brass));
+    const bezel=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.009,32),FINISH.surface(lam(brass)));
     bezel.position.set(0,-.135,.051);bezel.rotation.x=pi/2;
     const dial=new THREE.Mesh(new THREE.CircleGeometry(.023,32),lam(0xfffbe9));
     dial.material.map=texture;dial.position.set(0,-.135,.056);

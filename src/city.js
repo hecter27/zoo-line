@@ -657,7 +657,7 @@ const fenceLining=[false,true].map(wood=>{
     g.fillStyle=stain;g.fillRect(0,0,w,h);
   });
   tex.wrapS=THREE.RepeatWrapping;tex.repeat.x=Math.round((PLAT_FWD+PLAT_BACK)/4.8);
-  return lam(0xffffff,{map:tex});
+  return FINISH.surface(lam(0xffffff,{map:tex}),wood?'woodSlats':'steelSlats');
 });
 const M={ side:lam(0x7d7a74), edge:lam(0xe4e1da), yel:lam(0xffffff,{map:tactileTex}),
   roof:lam(0x5c636a), roofU:lam(0xb4b8bb), steel:lam(0x7a8187), dark:lam(0x2b3036), bench:lam(0x2f6b8a), stripe:lam(0x1f9a78),

@@ -220,6 +220,7 @@ const PALEO=(()=>{
   });
   const mask=map=>lam(0xffffff,{map,alphaTest:.4,side:THREE.DoubleSide});
   const cube=new THREE.BoxGeometry(),plain=lam(0xffffff);
+  const pier=FINISH.surface(lam(0xffffff),'mixed',[0xa27b54,0x886649,0x644931],[0xe2daca]);
   // The banks run across world Z, the road and rail decks follow the bend.
   // Reuse the stone, reed and masonry batches at the crossing.
   for(const road of ROADS){
@@ -242,8 +243,8 @@ const PALEO=(()=>{
       if(r()<.48)tuft(s,x+.37,h+.35,0x93a053,BRIDGE_WATER.river.level+.14);
     }
   }
-  batch(small,cube,plain,Q_LOW?87:147);batch(built,cube,plain,Q_LOW?187:280);
-  batch(posts,new THREE.CylinderGeometry(.94,1,1,8),plain,Q_LOW?177:291);
+  batch(small,cube,pier,Q_LOW?87:147);batch(built,cube,plain,Q_LOW?187:280);
+  batch(posts,new THREE.CylinderGeometry(.94,1,1,8),pier,Q_LOW?177:291);
   batch(rings,new THREE.TorusGeometry(.256,.059,6,18),plain,126);
   batch(lights,cube,new THREE.MeshBasicMaterial({toneMapped:false}),Q_LOW?171:258);
   batch(stone,new THREE.DodecahedronGeometry(1,0),lam(0xffffff,{map:SURFACES.gray_rocks}),Q_LOW?182:320);

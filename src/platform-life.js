@@ -230,8 +230,9 @@
   batch(flowers,new THREE.PlaneGeometry(),SHOP_GARDEN.petals,Q_LOW?52:91);
 
   batch(lights,new THREE.SphereGeometry(1,12,9),SHOP_GARDEN.paper,94);
-  batch(cases,new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?98:166);
-  batch(details,new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?46:82);
+  const counter=FINISH.surface(lam(0xffffff),'mixed',[0x734428,0xb78552,0x97623d],[dark,0xb3bec0,gold]);
+  batch(cases,new THREE.BoxGeometry(),counter,Q_LOW?98:166);
+  batch(details,new THREE.BoxGeometry(),counter,Q_LOW?46:82);
   batch(rounds,new THREE.SphereGeometry(1,7,5),lam(0xffffff),Q_LOW?52:97);
   batch(signs,new THREE.PlaneGeometry(),material,Q_LOW?99:168);
 })();

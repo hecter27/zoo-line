@@ -339,7 +339,7 @@ const VISTA=(()=>{
   instances([...blocks,...roofs],new THREE.BoxGeometry(),lam(0xffffff),Q_LOW?340:530);
 
   const steel=[...lattice,...wire];
-  const pylons=IM(new THREE.BoxGeometry(),lam(0xffffff),steel.length,false,false);
+  const pylons=IM(new THREE.BoxGeometry(),FINISH.surface(lam(0xffffff),'box'),steel.length,false,false);
   steel.forEach(([a,c],i)=>{pylons.setMatrixAt(i,a);pylons.setColorAt(i,C(c));});
   pylons.userData.range=Q_LOW?351:501;
 

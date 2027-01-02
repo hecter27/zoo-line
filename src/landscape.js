@@ -370,8 +370,8 @@ const T2=(()=>{ const Z=k=>THEME.Z.find(z=>z.kind===k), UP=new THREE.Vector3(0,1
       P(s,x,y,g.position);g.rotation.y=rotY(s)+angle;
       G.add(g);p.it.push({o:g,fixed:s});
     };
-    for(let j=0;j<(Q_LOW?1:2);j++){ const g=new THREE.Group(); const tub=new THREE.Mesh(unit,std('#6a4a32',0.8)); tub.scale.set(1.6,0.45,7); tub.position.y=0.22; g.add(tub); const w=new THREE.Mesh(unit,new THREE.MeshStandardMaterial({color:C2('#8ac8c8'),roughness:0.15})); w.scale.set(1.3,0.05,6.6); w.position.y=0.46; g.add(w);
-      const rf=new THREE.Mesh(unit,std('#2a2c30',0.7)); rf.scale.set(3.4,0.2,8.4); rf.position.y=2.8; g.add(rf); for(const dz of [-3.6,3.6]) for(const dx of [-1.4,1.4]){ const ps=new THREE.Mesh(unit,std('#5a3e2a')); ps.scale.set(0.15,2.7,0.15); ps.position.set(dx,1.35,dz); g.add(ps); }
+    for(let j=0;j<(Q_LOW?1:2);j++){ const g=new THREE.Group(); const tub=new THREE.Mesh(unit,FINISH.surface(std('#6a4a32',0.8),'timber')); tub.scale.set(1.6,0.45,7); tub.position.y=0.22; g.add(tub); const w=new THREE.Mesh(unit,new THREE.MeshStandardMaterial({color:C2('#8ac8c8'),roughness:0.15})); w.scale.set(1.3,0.05,6.6); w.position.y=0.46; g.add(w);
+      const rf=new THREE.Mesh(unit,std('#2a2c30',0.7)); rf.scale.set(3.4,0.2,8.4); rf.position.y=2.8; g.add(rf); for(const dz of [-3.6,3.6]) for(const dx of [-1.4,1.4]){ const ps=new THREE.Mesh(unit,FINISH.surface(std('#5a3e2a'),'timber')); ps.scale.set(0.15,2.7,0.15); ps.position.set(dx,1.35,dz); g.add(ps); }
       for(let i=0;i<5;i++){ const a=LP.build(pk(BEACH),{scale:0.85}); LP.pose(a,'sit',0); a.position.set(0.9,0.0,-2.6+i*1.3); a.rotation.y=-Math.PI/2; g.add(a); }
       fixed(g,j?6:-6,-12.1,.026,0); }
     for(let j=0;j<2;j++){ const g=new THREE.Group(); const cart=new THREE.Mesh(unit,std('#1a1a1a',0.5)); cart.scale.set(1.2,0.9,1.3); cart.position.set(0,1.1,-1.2); g.add(cart);
@@ -389,11 +389,11 @@ const T2=(()=>{ const Z=k=>THEME.Z.find(z=>z.kind===k), UP=new THREE.Vector3(0,1
       if(i%2===0){ tbl.push(mtx(s-1.8,o(1.0),0.4,0.9,0.8,2.0)); for(let g2=0;g2<5;g2++){ good.push(mtx(s-2.6+g2*0.4,o(1.0),0.9,0.5,0.18,0.32)); gc.push(C2(pk(['#f4e8d0','#e85a4a','#f2c21a','#8ac85a','#d8a0c0']))); } }
       if(i%3===1){ const bs=s+2.2; bench.push(mtx(bs,o(2.0),0.45,0.9,0.1,2.0)); pole.push(mtx(bs+1.1,o(2.39),1.4,0.06,2.8,0.06)); umb.push(mtx(bs+1.1,o(2.39),2.8,1.6,0.45,1.6)); }
       q.d=d; q.F=F; });
-    inst(unit,new THREE.MeshStandardMaterial({color:C2('#3a2414'),emissive:C2('#c8781e'),emissiveIntensity:0.55,roughness:0.9}),fa,null,false); inst(unit,std('#4a3a2a',0.9),fl,null,false);
+    inst(unit,new THREE.MeshStandardMaterial({color:C2('#3a2414'),emissive:C2('#c8781e'),emissiveIntensity:0.55,roughness:0.9}),fa,null,false); inst(unit,FINISH.surface(std('#4a3a2a',0.9),'timber'),fl,null,false);
     inst(unit,std('#34363a',0.7),eave);
-    inst(unit,new THREE.MeshStandardMaterial({color:C2('#f4e0b0'),emissive:C2('#e8b060'),emissiveIntensity:0.45}),pane,null,false); inst(unit,std('#2a1a10',0.8),bar,null,false);
-    inst(unit,std('#7a5a3a',0.8),tbl); inst(unit,new THREE.MeshStandardMaterial({roughness:0.7}),good,gc);
-    inst(unit,std('#c8281e',0.8),bench); inst(unit,std('#3a2a1a'),pole,null,false); inst(new THREE.ConeGeometry(1,1,12),std('#d8281e',0.7),umb);
+    inst(unit,new THREE.MeshStandardMaterial({color:C2('#f4e0b0'),emissive:C2('#e8b060'),emissiveIntensity:0.45}),pane,null,false); inst(unit,FINISH.surface(std('#2a1a10',0.8),'timber'),bar,null,false);
+    inst(unit,FINISH.surface(std('#7a5a3a',0.8),'timber'),tbl); inst(unit,new THREE.MeshStandardMaterial({roughness:0.7}),good,gc);
+    inst(unit,FINISH.surface(std('#c8281e',0.8),'timber'),bench); inst(unit,std('#3a2a1a'),pole,null,false); inst(new THREE.ConeGeometry(1,1,12),std('#d8281e',0.7),umb);
     // Even spacing per lane keeps slow walkers out of both shop furniture
     // and passing pedestrians. On phones build only the visible third.
     const lanes=[-5.65,16.63,-6.65,17.52];
@@ -430,7 +430,7 @@ const T2=(()=>{ const Z=k=>THEME.Z.find(z=>z.kind===k), UP=new THREE.Vector3(0,1
       const lamp=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,1.8,12),new THREE.MeshStandardMaterial({color:0xfff4c0,emissive:0xffe080,emissiveIntensity:0.9})); lamp.position.y=19; lh.add(lamp);
       const cap=new THREE.Mesh(new THREE.ConeGeometry(1.8,1.8,12),lr); cap.position.y=20.8; lh.add(cap); const gal=new THREE.Mesh(new THREE.CylinderGeometry(2.0,2.0,0.2,14),std('#2a2a2a')); gal.position.y=18.1; lh.add(gal); }
     const deck=[]; for(let i=0;i<14;i++) deck.push(mtx(ls-14+i*2,LL+20,0.6,0.08,1.2,0.08)); deck.push(mtx(ls,LL+20,1.15,28,0.08,0.08)); inst(unit,std('#f4f2ec',0.6),deck);
-    const path=[]; for(let s=z.a;s<z.b;s+=6) path.push(mtx(s,40,0.03,2.2,0.04,6.2)); for(let l=17;l<LL+8;l+=4) path.push(mtx(ls,l,0.03,2.2,0.04,4.2,Math.PI/2)); inst(unit,std('#c8b48a',0.95),path,null,false);
+    const path=[]; for(let s=z.a;s<z.b;s+=6) path.push(mtx(s,40,0.03,2.2,0.04,6.2)); for(let l=17;l<LL+8;l+=4) path.push(mtx(ls,l,0.03,2.2,0.04,4.2,Math.PI/2)); inst(unit,FINISH.surface(std('#c8b48a',0.95),'timber'),path,null,false);
     for(let i=0;i<28;i++){ const a=LP.build(pk(BEACH),{scale:1.0}); P(ls-16+R()*32,LL-2+R()*12,0,a.position); a.rotation.y=rotY(ls)+Math.PI/2+(R()-0.5)*1.4; G.add(a); a.traverse(q=>{ if(q.isMesh) q.castShadow=true; }); if(i%3===0){ LP.pose(a,'point',0); } }
     for(let i=0;i<22;i++){ const [g,a]=animal(pk(BEACH),1.05); settle(a); if(R()<0.5) hat(g,a,R()<0.5?'cap':'sun'); add(p,g,R()*360,40+(R()-0.5)*1.2,{sp:(R()<0.5?1:-1)*(0.8+R()*0.4),ry:0,a,walk:true}); } }
 

@@ -132,6 +132,9 @@ const JK=(()=>{
   const softSleeve=fabric.clone();
   softSleeve.morphTargets=softSleeve.morphNormals=true;
   const jacket=uniform(),cap=hardhat(),sleeves=[sleeve(-1),sleeve(1)];
+  TAILOR.dress(fabric);TAILOR.dress(softSleeve);
+  for(const g of [jacket,...sleeves])TAILOR.palette(g,TAILOR.canvas,
+    [[silver,TAILOR.brass],[lemon,TAILOR.nylon],[glove,TAILOR.cotton],[rubber,TAILOR.leather]]);
   function worker(kind,scale,width,phase,flag){
     const f=new THREE.Group(),head=new THREE.Group();
     f.scale.set(scale*width,scale,scale);
@@ -154,7 +157,7 @@ const JK=(()=>{
       a.pipe(0x674023,[[.015,-.425,.102],[.015,-.821,.094]],.012);
       loft(a,flag,[[-.811,.027,.021,.094,.016],[-.578,.018,.022,.094,.016]],10,.116);
       loft(a,ink,[[-.64,.025,.026,.094,.016],[-.623,.025,.026,.094,.016]]);
-      arms[1].add(new THREE.Mesh(a.finish(),fabric));
+      arms[1].add(new THREE.Mesh(TAILOR.palette(a.finish(),TAILOR.nylon,[]),fabric));
     }
     f.name='保線 '+kind;f.visible=false;scene.add(f);
     return {f,head,arms,kind,eyes,t:phase,raise:0};

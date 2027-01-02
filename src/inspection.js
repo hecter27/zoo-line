@@ -1,7 +1,7 @@
 // Close-up lenses share the service meshes, liveries and lighting. WALK
 // calls these only from the title screen and owns the traffic snapshot.
 const INSPECT=(()=>{
-  const tabs=zh?['列車','汽車','機車','路樹','植栽','乘務']:['電車','車','バイク','街路樹','植栽','乗務'];
+  const tabs=zh?['列車','汽車','機車','路樹','植栽','角色']:['電車','車','バイク','街路樹','植栽','動物'];
   const views=[];
   const item=(tab,id,title,stage,vehicle)=>views.push({tab,id,title,stage,vehicle});
   function rail(id,title,set,dir,head,x,eye){
@@ -71,6 +71,17 @@ const INSPECT=(()=>{
     const s=SEA_A+124;
     look(s,-1.77,6.059,s+8.38,-3.12,5.85,48);
   });
+  item(0,'steel',txt('霧港海橋・鋼梁接頭','霧港鉄橋・鋼桁の継ぎ目'),({look})=>{
+    const s=SEA_A+120;
+    look(s-1.64,-1.85,2.05,s+.56,-3.05,1.407,42);
+  });
+  item(0,'lattice',txt('汐見川・鋼桁架','汐見川・トラス橋'),({look})=>{
+    look(RIVER_S-8.02,-1.23,1.6,RIVER_S-4,-2.85,1.746,56);
+  });
+  item(0,'bench',txt('湯之花・老木椅','湯ノ花・木のベンチ'),({look})=>{
+    const s=STATIONS[7].s+PLAT_FWD-25-24*3;
+    look(s-1.49,-4.04,PLAT_Y+1.168,s-.36,-5.15,PLAT_Y+.674,41);
+  });
   item(0,'tide',txt('霧港海橋・潮汐與浮標','霧港鉄橋・潮と浮標'),({look})=>{
     const s=SEA_A+462;
     look(s,-5.7,4.58,s+14,-22.5,-1.94,47);
@@ -126,6 +137,28 @@ const INSPECT=(()=>{
   portrait('shiba',txt('柴犬車掌','柴犬の車掌'),1.13,43);
   portrait('cap',txt('制帽與耳朵','制帽と耳'),1.321,28);
   portrait('uniform',txt('環海線制服','環海線の制服'),.886,38);
+  let guest=null;
+  function commuter(id,title,variant,rear=false){
+    item(5,id,title,({look})=>{
+      const [kind,height]=COMMUTERS.looks[variant];
+      guest=LP.build(kind,{variant,height});
+      guest.userData.rear=rear;
+      const s=-152,x=-3.15,q=guest.userData.lp;
+      rotation=0;
+      P(s,x,PLAT_Y,guest.position);scene.add(guest);
+      const y=PLAT_Y+q.base+q.k*(rear?.982:1.056);
+      look(s+1.05,x-.32,y+.067,s,x,y,rear?36:39);
+      const restore=ZOO.clearBackdrop();
+      return ()=>{scene.remove(guest);guest=null;restore();};
+    });
+  }
+  commuter('canvas',txt('白兔・帆布背包','ウサギ・帆布のリュック'),1,true);
+  commuter('leather',txt('棕熊・皮革背包','ヒグマ・革のリュック'),7,true);
+  commuter('nylon',txt('水獺・尼龍背包','カワウソ・ナイロンのリュック'),11,true);
+  commuter('satchel',txt('綿羊・皮革書包','ヒツジ・ランドセル'),19,true);
+  commuter('suit',txt('灰狼・羊毛西裝','オオカミ・ウールのスーツ'),6);
+  commuter('apron',txt('水豚・丹寧圍裙','カピバラ・デニムのエプロン'),14);
+  commuter('knit',txt('羊駝・針織披肩','アルパカ・ニットのポンチョ'),15);
   let worker=null;
   for(const [i,c] of JK.crew.entries()){
     const labels=zh?['水獺','浣熊','熊貓','棕熊']:['カワウソ','アライグマ','パンダ','ヒグマ'];
@@ -140,6 +173,10 @@ const INSPECT=(()=>{
   }
   function turn(delta){rotation=delta===undefined?0:rotation+delta;}
   function pose(now){
+    if(guest){
+      guest.rotation.y=(guest.userData.rear?-.14:Math.PI+.08)+rotation;
+      LP.pose(guest,'stand',0);return;
+    }
     if(worker){
       worker.f.rotation.y=rotY(worker.s)+.2+rotation;
       JK.pose(worker,now,.5+.5*Math.cos(now*.0013));return;
