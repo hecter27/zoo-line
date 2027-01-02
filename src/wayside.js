@@ -54,9 +54,11 @@ const PALEO=(()=>{
   for(const [a,b,offset] of [[SEA_A,SEA_B,-27],[beach.a,beach.b,73],[cape.a,cape.b,91]]){
     for(let s=a+44,k=0;s<b-45;s+=142,k++){
       const x=offset+r()*9,c=k%2?0xb73e29:0x267758;
-      post(s,x,.43,1.253,.731,c);post(s,x,.938,.76,.34,0xfff5de);
-      post(s,x,1.759,.221,1.759,c);post(s,x,2.39,.443,.66,c);
-      lights.push([s,x,2.873,.153,.217,.153,0xffe7aa]);
+      const dz=a===SEA_A?BRIDGE_WATER.sea.level-.2:0;
+      if(a===SEA_A)BRIDGE_WATER.mark(s,x,k%2);
+      post(s,x,dz+.43,1.253,.731,c);post(s,x,dz+.938,.76,.34,0xfff5de);
+      post(s,x,dz+1.759,.221,1.759,c);post(s,x,dz+2.39,.443,.66,c);
+      lights.push([s,x,dz+2.873,.153,.217,.153,0xffe7aa]);
     }
   }
   // Ditches and sluice gates run alongside the planted rice, below the levees.
@@ -218,6 +220,28 @@ const PALEO=(()=>{
   });
   const mask=map=>lam(0xffffff,{map,alphaTest:.4,side:THREE.DoubleSide});
   const cube=new THREE.BoxGeometry(),plain=lam(0xffffff);
+  // The banks run across world Z, the road and rail decks follow the bend.
+  // Reuse the stone, reed and masonry batches at the crossing.
+  for(const road of ROADS){
+    for(let z=-27;z<=27;z+=6){
+      box(RIVER_S+z,road,-.195,10.36,.38,6.23,0x626869);
+      for(const side of [-1,1]){
+        const x=road+side*5.09;
+        box(RIVER_S+z,x,.68,.092,.095,6.15,0x69777a);
+        box(RIVER_S+z,x,1.046,.123,.132,6.15,0x829092);
+        for(const d of [-1.5,1.5])box(RIVER_S+z+d,x,.59,.124,.945,.122,0x79878a);
+      }
+    }
+    for(const z of [-13,13])box(RIVER_S+z,road,-.91,9.07,1.52,1.27,0x676c65);
+    for(const sign of [-1,1])for(let a=6.8;a<(Q_LOW?83:116);a+=(Q_LOW?1.42:.85)+r()*(a>40?5:2.5)){
+      const x=road+Math.sign(road)*a,target=RIVER_S+sign*(20.52+1.03*r());
+      let s=target;
+      for(let i=0;i<3;i++)s+=target+P(s,x,0).z;
+      const h=.34+.61*r();
+      rock(s,x,BRIDGE_WATER.river.level-.17,h,r()<.44?0x64634e:0x787c70);
+      if(r()<.48)tuft(s,x+.37,h+.35,0x93a053,BRIDGE_WATER.river.level+.14);
+    }
+  }
   batch(small,cube,plain,Q_LOW?87:147);batch(built,cube,plain,Q_LOW?187:280);
   batch(posts,new THREE.CylinderGeometry(.94,1,1,8),plain,Q_LOW?177:291);
   batch(rings,new THREE.TorusGeometry(.256,.059,6,18),plain,126);

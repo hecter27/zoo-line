@@ -118,7 +118,7 @@ const ATM=(()=>{
     }
   }
   function tick(dt){
-    clock.value+=dt;
+    clock.value+=dt;BRIDGE_WATER.tick(dt);SEA.sail(clock.value);
     cirrus.visible=!inTunnel();cirrus.position.copy(camera.position);
     cirrus.rotation.y+=dt*(WX==='rain'?.0065:.0027);
     const night=TOD==='night',wet=WX==='rain',dusk=TOD==='dusk';

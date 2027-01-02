@@ -42,11 +42,22 @@ const VISTA=(()=>{
         }
       }else{
         const x=side*(94+random()*112),h=22+random()**1.65*52;
-        flats.push([s,x,h/2,1+random()*.65,h/48,.74+random()*.7,random()*.26,0,0xd7d6d2]);
-        box(s,x,h+1.9,9,4,7,0x8e9191);
+        // Buildings on the outside of a curve can project back into
+        // the water even when their track station is clear of the bank.
+        let lot=s;
+        if(Math.abs(s-RIVER_S)<96){
+          const sideOfRiver=Math.sign(s-RIVER_S);
+          for(let i=0;i<3;i++){
+            const gap=sideOfRiver*(-P(lot,x,0).z-RIVER_S);
+            if(gap>=48)break;
+            lot+=sideOfRiver*(48-gap);
+          }
+        }
+        flats.push([lot,x,h/2,1+random()*.65,h/48,.74+random()*.7,random()*.26,0,0xd7d6d2]);
+        box(lot,x,h+1.9,9,4,7,0x8e9191);
         if(h>53){
-          box(s,x,h+9,.72,14,.72,0x686569);
-          box(s,x,h+16,.93,.96,.93,0xbb4939);
+          box(lot,x,h+9,.72,14,.72,0x686569);
+          box(lot,x,h+16,.93,.96,.93,0xbb4939);
         }
       }
     }

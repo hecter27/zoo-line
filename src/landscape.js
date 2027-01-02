@@ -240,7 +240,7 @@ const tb=ta+300; z.tunnel=[ta,tb]; }
   return {Z,zoneAt,update,killTraffic,ACT,machiya}; })();
 { const ut4=updateTraffic; updateTraffic=function(dt,p){ ut4(dt,p); THEME.update(performance.now()/1000); }; }
 // GROUNDFIX: the base ground is one 19 km quad; subdivide it so its depth stays precise at the driver's low angle
-{ const p=ground.geometry.parameters; ground.geometry.dispose(); ground.geometry=new THREE.PlaneGeometry(p.width,p.height,8,120); }
+{ const p=ground.geometry.parameters; ground.geometry.dispose(); ground.geometry=BRIDGE_WATER.banks(p.width,p.height); }
 // ═══ THEME2: busy crowds — pooled animals ride a window around the train, so every scenic spot is always full ═══
 const T2=(()=>{ const Z=k=>THEME.Z.find(z=>z.kind===k), UP=new THREE.Vector3(0,1,0), V=new THREE.Vector3(), M4=new THREE.Matrix4(), ZERO=new THREE.Matrix4().makeScale(0,0,0);
   const C2=h=>new THREE.Color(h).convertSRGBToLinear(), std=(c,r)=>new THREE.MeshStandardMaterial({color:C2(c),roughness:r==null?0.8:r}), flat=c=>new THREE.MeshStandardMaterial({color:C2(c),roughness:0.9,flatShading:true});

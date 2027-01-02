@@ -1,8 +1,28 @@
-# ZOO LINE V5.5 ｜ 環海線動物列車
+# ZOO LINE V5.6 ｜ 環海線動物列車
 
-[開始駕駛](https://hecter27.github.io/zoo-line/?v=5.5)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=5.5)　[省電模式](https://hecter27.github.io/zoo-line/?v=5.5&q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?v=5.5&stats=1)
+[開始駕駛](https://hecter27.github.io/zoo-line/?v=5.6)　[遊戲畫面圖庫](https://hecter27.github.io/zoo-line/gallery/?v=5.6)　[省電模式](https://hecter27.github.io/zoo-line/?v=5.6&q=low)　[顯示幀率](https://hecter27.github.io/zoo-line/?v=5.6&stats=1)
 
-環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V5.5。可切換繁體中文和日文介面。
+環海線 1742M 由青嵐開往燈野，行經 10 站、9 段行程，全長 16.4 公里。讀取畫面與主選單都標示 V5.6。可切換繁體中文和日文介面。
+
+## V5.6　橋下的河水與海浪
+
+[霧港海橋](https://hecter27.github.io/zoo-line/?v=5.6&lang=zh-Hant&inspect=tide)　[汐見川](https://hecter27.github.io/zoo-line/?v=5.6&lang=zh-Hant&inspect=river)　[海上的雨](https://hecter27.github.io/zoo-line/?v=5.6&lang=zh-Hant&inspect=tide&weather=rain)　[夜間航標燈](https://hecter27.github.io/zoo-line/?v=5.6&lang=zh-Hant&inspect=tide&light=night)　[6 張實景](https://hecter27.github.io/zoo-line/gallery/?v=5.6#v56)
+
+- **汐見 → 霧港**　河水沿河道流動，淺處可以透過波紋看到石礫和水底的光斑。調整河岸建築、護岸及橋下支撐的位置，讓公路橋能平順接回街道。
+- **霧港 → 星川**　兩組長浪交錯起伏，浪面疊上細小波紋。從側窗看，浮標四周有碎浪，遠處船尾有航跡。夜間燈光會在水面上搖曳。
+- **視角與天氣**　俯看近處能看清水底，平視遠方以天空倒影為主。下雨時水面變暗，近處會出現雨點落水的漣漪。
+- **手機繪圖**　河海共用一張 128 × 128 的波紋材質。水底折射和天空反射在同一個著色器內完成，無須再畫一次整個場景。省電模式或持續低幀率時會簡化微波、雨圈與船尾航跡，保留波浪、折射和倒影。
+
+### 過橋畫面繪圖量
+
+以 Chromium 的 844 × 390 觸控視窗，固定車速、位置、視角和亂數種子，各取一幀，包含該幀有更新的後視鏡。下表比較 V5.5 與 V5.6 的繪圖量。這些數字不含像素著色耗時，實際幀率仍需用手機量測。
+
+| 駕駛視角 | 繪圖呼叫 | 三角形 |
+| --- | ---: | ---: |
+| 海橋正前方 | 96 → 96 | 95,352 → 86,828 |
+| 海橋左側浮標 | 122 → 119 | 178,816 → 176,348 |
+| 黃昏海橋 | 170 → 170 | 199,032 → 193,576 |
+| 汐見川左側 | 387 → 389 | 554,450 → 568,974 |
 
 ## V5.5　進站、乘降與沿線生活
 

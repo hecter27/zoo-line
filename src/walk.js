@@ -174,13 +174,15 @@ const WALK=(()=>{
     const {__zoo,face,expression,...motion}=o;
     return motion;
   }
-  function open(i=0,m=0,hour=null,lens=-1){
+  function open(i=0,m=0,hour=null,lens=-1,rain=false){
     if(active||state!=='intro')return;
     previous={mode:camMode,wx:WX,tod:TOD,display:hud.style.display,scroll:menu.scrollTop,
       time:streetTime,vehicles:fleet.map(snapshot),walkers:walkers.map(snapshot)};
     active=true;camMode='walk';root.hidden=false;menu.style.display='none';hud.style.display='none';
+    const targetHour=times.includes(hour)?hour:TOD;
+    if(rain&&WX!=='rain'){WX='rain';setTOD(targetHour);}
+    else if(targetHour!==TOD)setTOD(targetHour);
     showWeather();
-    if(times.includes(hour)&&hour!==TOD)setTOD(hour);
     if(lens>=0)inspect(lens);else point(i,m);
     $('[data-act=close]').focus({preventScroll:true});
     if(!isCrew())showHint();
@@ -288,7 +290,7 @@ const WALK=(()=>{
     controller.onclick=()=>open();
     // Optional direct link for showing a station without a saved game.
     const id=views.findIndex(v=>v.id===search.get('inspect'));
-    if(id>=0){open(0,0,search.get('light'),id);return;}
+    if(id>=0){open(0,0,search.get('light'),id,search.get('weather')==='rain');return;}
     const i=Number(search.get('tour')),v=Number(search.get('view'));
     if(Number.isInteger(i)&&i>=1&&i<=STATIONS.length)open(i-1,Number.isInteger(v)&&v>=0&&v<modes.length?v:0,search.get('light'));
   }

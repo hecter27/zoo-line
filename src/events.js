@@ -50,16 +50,10 @@ const SEA=(()=>{ const band=(x,z)=>{ const sv=-z, lat=x-tx(sv); return lat>-4.4&
       if(inZ(o.position.z)&&!band(o.position.x,o.position.z)) o.visible=false; } });
   const G=new THREE.Group(); scene.add(G); const C2=h=>new THREE.Color(h).convertSRGBToLinear();
   const std=(c,r,m)=>new THREE.MeshStandardMaterial({color:C2(c),roughness:r==null?0.7:r,metalness:m||0});
-  const L=SEA_B-SEA_A, cs=(SEA_A+SEA_B)/2; P(cs,0,0,V); const cx=V.x, cz=V.z;
-  // 2. the water: a reflective sheet with drifting ripples
-  const nc=document.createElement('canvas'); nc.width=nc.height=256; { const g=nc.getContext('2d'), im=g.createImageData(256,256);
-    for(let y=0;y<256;y++) for(let x=0;x<256;x++){ const a=Math.sin(x*0.098+Math.sin(y*0.05)*2)+Math.sin(y*0.073+x*0.02)*0.8+Math.sin((x+y)*0.21)*0.3, b=Math.cos(y*0.088+Math.sin(x*0.06)*2)+Math.cos(x*0.061-y*0.03)*0.8;
-      const i=(y*256+x)*4; im.data[i]=128+a*28; im.data[i+1]=128+b*28; im.data[i+2]=255; im.data[i+3]=255; } g.putImageData(im,0,0); }
-  const nt=new THREE.CanvasTexture(nc); nt.wrapS=nt.wrapT=THREE.RepeatWrapping; nt.repeat.set(60,40);
-  const water=new THREE.Mesh(new THREE.PlaneGeometry(1600,L,120,70),new THREE.MeshStandardMaterial({color:C2('#164a68'),roughness:0.3,metalness:0.0,normalMap:nt,normalScale:new THREE.Vector2(0.45,0.45),envMapIntensity:0.55}));
-  ATM.water(water.material);water.rotation.x=-Math.PI/2; water.position.set(cx,0.2,cz); water.receiveShadow=true; G.add(water);
+  const L=SEA_B-SEA_A;
+  G.add(BRIDGE_WATER.create(BRIDGE_WATER.sea));
   for(const sz of [SEA_A,SEA_B]){ P(sz,0,0,V); const sh=new THREE.Mesh(new THREE.BoxGeometry(1600,0.5,10),std('#c8b890',0.95)); sh.position.set(V.x,0.15,V.z); G.add(sh);
-    const qw=new THREE.Mesh(new THREE.BoxGeometry(1600,1.2,1.2),std('#9a9a94',0.9)); qw.position.set(V.x,0.4,V.z+(sz===SEA_A?-5:5)); G.add(qw); }
+    const qw=new THREE.Mesh(new THREE.BoxGeometry(1900,2.6,1.2),std('#9a9a94',0.9)); qw.position.set(0,-.3,V.z+(sz===SEA_A?-5:5)); G.add(qw); }
   // 3. the bridge: a steel truss over the main pair, a plate girder for the third track, piers every 60 m
   const unit=new THREE.BoxGeometry(1,1,1), mem=[], GRN=std('#4a7a8a',0.45,0.55);
   const A=new THREE.Vector3(), B=new THREE.Vector3(), UP=new THREE.Vector3(0,1,0), Q=new THREE.Quaternion();
@@ -114,7 +108,7 @@ const SEA=(()=>{ const band=(x,z)=>{ const sv=-z, lat=x-tx(sv); return lat>-4.4&
     P(s0,12.8,0,V); piers.push(new THREE.Matrix4().compose(new THREE.Vector3(V.x,-2.6,V.z),new THREE.Quaternion().setFromAxisAngle(UP,rotY(s0)),new THREE.Vector3(5.2,6,3.2))); }
   const pm=new THREE.InstancedMesh(unit,std('#b8b4aa',0.95),piers.length); piers.forEach((m,i)=>pm.setMatrixAt(i,m)); G.add(pm);
   // 4. the harbour at Kiriminato: a quay, container stacks, two gantry cranes
-  const quay=(s,lat,w,d)=>{ P(s,lat,0,V); const q=new THREE.Mesh(new THREE.BoxGeometry(w,1.0,d),std('#a8a49a',0.9)); q.position.set(V.x,0.5,V.z); G.add(q); return V.clone(); };
+  const quay=(s,lat,w,d)=>{ P(s,lat,0,V); const q=new THREE.Mesh(new THREE.BoxGeometry(w,2.5,d),std('#a8a49a',0.9)); q.position.set(V.x,-.25,V.z); G.add(q); return V.clone(); };
   const qc=quay(SEA_A+45,-95,110,70); const CC=['#c84a3a','#3a6ab8','#e8a020','#2a8a6a','#8a8a8a','#d86a2a'];
   const ctr=new THREE.InstancedMesh(new THREE.BoxGeometry(2.4,2.6,6),new THREE.MeshStandardMaterial({roughness:0.7}),96); let ci=0;
   for(let r=0;r<8;r++) for(let c=0;c<4;c++) for(let h=0;h<3;h++){ if(ci>=96) break; const m=new THREE.Matrix4().makeTranslation(qc.x-38+r*9,1.0+1.3+h*2.6,qc.z+12+c*6.4); ctr.setMatrixAt(ci,m); ctr.setColorAt(ci,C2(CC[(r*7+c*3+h)%CC.length])); ci++; }
@@ -135,7 +129,22 @@ const SEA=(()=>{ const band=(x,z)=>{ const sv=-z, lat=x-tx(sv); return lat>-4.4&
     const cab=new THREE.Mesh(new THREE.BoxGeometry(3.6,2.4,4.5),std('#f4f4f2',0.6)); cab.position.set(0,2.8,-3); b.add(cab); b.traverse(q=>{ if(q.isMesh) q.castShadow=true; }); boats.push({b,s0,lat,sp}); }
   // 6. keep traffic and walkers off the water every frame
   const DYN=()=>{ const a=[busBody,...TWINS.all,carHead,carTail]; for(const k in JIM){ a.push(JIM[k].m,JIM[k].far,JIM[k].g); } return a; }; let dyn=null;
-  function update(dt,t){ nt.offset.x=(t*0.004)%1; nt.offset.y=(t*0.0025)%1; boats.forEach(q=>{ const z=q.s0+((t*q.sp)%300); P(Math.min(SEA_B-40,Math.max(SEA_A+40,z)),q.lat,0,q.b.position); q.b.rotation.y=rotY(z)+(q.sp<0?Math.PI:0); q.b.position.y=0.15+Math.sin(t*1.3+q.lat)*0.15; });
+  // Move along a smooth offshore course. Keep the bow aligned to travel,
+  // with slower pitch and roll than the wavelets. The walk camera shares it.
+  function sail(t){
+    for(let i=0;i<boats.length;i++){
+      const q=boats[i];
+      q.b.visible=BRIDGE_WATER.sea.mesh.visible;
+      if(!q.b.visible)continue;
+      const phase=t*q.sp/142+q.lat;
+      const s=q.s0+142*Math.sin(phase),bearing=Math.cos(phase)*q.sp;
+      q.b.position.set(tx(q.s0)+q.lat+17*Math.cos(phase),BRIDGE_WATER.sea.level-.23+.097*Math.sin(t*1.48+phase),-s);
+      const vx=-17*Math.sin(phase)*q.sp/142;
+      BRIDGE_WATER.wakes[i].set(q.b.position.x,-s,vx,-bearing);
+      q.b.rotation.set(.018*Math.sin(t*1.24+phase),Math.atan2(vx,-bearing),.039*Math.cos(t*1.55+phase),'YXZ');
+    }
+  }
+  function update(dt,t){
     if(!dyn) dyn=DYN(); dyn.forEach(o=>{ if(!o||!o.isInstancedMesh) return; let ch=false; for(let i=0;i<o.count;i++){ o.getMatrixAt(i,M4); V.setFromMatrixPosition(M4); if((inZ(V.z)||THEME.killTraffic(-V.z))&&V.y>-50){ M4.elements[13]=-500; o.setMatrixAt(i,M4); ch=true; } } if(ch) o.instanceMatrix.needsUpdate=true; }); }
   // windsock and a "strong wind 60" board at the bridge head
   const sock=new THREE.Group(); P(SEA_A-20,-4.2,0,V); sock.position.copy(V); G.add(sock); const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.08,6,8),std('#d8dcdf',0.4,0.6)); pole.position.y=3; sock.add(pole);
@@ -153,7 +162,7 @@ const SEA=(()=>{ const band=(x,z)=>{ const sv=-z, lat=x-tx(sv); return lat>-4.4&
         o.frequency.setValueAtTime(1500,t0); o.frequency.linearRampToValueAtTime(2400,t0+0.07); o.frequency.linearRampToValueAtTime(1300,t0+0.24); g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(0.03,t0+0.03); g.gain.exponentialRampToValueAtTime(0.0001,t0+0.26);
         o.connect(f); f.connect(g); g.connect(bus); if(revSend) g.connect(revSend); o.start(t0); o.stop(t0+0.3); } }
     if(leg===2&&state==='run'&&!warned&&pos>SEA_A-420&&pos<SEA_A){ warned=true; playClip('al_atsp',0.7); pop('強風規制  60km/h','#f2c21a'); } if(leg!==2) warned=false; }
-  const up0=update; function update2(dt,t){ up0(dt,t); bag.rotation.y=0.25*Math.sin(t*1.7); bag.rotation.z=-0.08+0.06*Math.sin(t*3.1); nt.offset.x+=leg===2?dt*0.004:0; audio(dt,t); }
-  return {update:update2,inZ,band}; })();
+  const up0=update; function update2(dt,t){ up0(dt,t); bag.rotation.y=0.25*Math.sin(t*1.7); bag.rotation.z=-0.08+0.06*Math.sin(t*3.1); audio(dt,t); }
+  return {update:update2,inZ,band,sail}; })();
 { const ef0=effLim; effLim=function(p){ const l=ef0(p); return (leg===2&&inSea(p))?Math.min(l,60):l; }; }
 { const ut3=updateTraffic; updateTraffic=function(dt,p){ ut3(dt,p); SEA.update(dt||0.016,performance.now()/1000); }; }

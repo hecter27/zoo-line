@@ -111,16 +111,18 @@ function drawPeople(dt){
 // ═══════════════════════════════════════════════════════════════
 const BR_SPAN=64;
 { const Rs=RIVER_S, rw=46;
-  const waterTex=ctex(256,256,(g,w,h)=>{ g.fillStyle='#3c5866'; g.fillRect(0,0,w,h);
-    for(let i=0;i<700;i++){ g.fillStyle=`rgba(${rnd()<0.5?200:30},${rnd()<0.5?220:50},${rnd()<0.5?230:60},0.12)`; g.fillRect(rnd()*w,rnd()*h,6+rnd()*22,1); } },true);
-  waterTex.repeat.set(60,2);
-  const water=add(new THREE.Mesh(new THREE.PlaneGeometry(1900,rw),phong(0xffffff,0xffe0c0,120,{map:waterTex})),false,true);
-  water.rotation.x=-Math.PI/2; water.position.set(0,0.06,-Rs);
-  // banks and revetment walls stop short of the railway corridor, so nothing crosses the track
-  const xL=P(Rs,-4.2,0,new THREE.Vector3()).x, xR=P(Rs,16.8,0,new THREE.Vector3()).x, spans=[[-950,xL],[xR,950]];
-  [-1,1].forEach(e=>spans.forEach(([a,b])=>{ const w2=b-a, cx=(a+b)/2;
-    const bk=add(new THREE.Mesh(new THREE.BoxGeometry(w2,1.2,4.5),lam(0x6a6656)),false,true); bk.position.set(cx,0.1,-(Rs+e*(rw/2+1.6))); bk.rotation.x=e*0.35;
-    const rv=add(new THREE.Mesh(new THREE.BoxGeometry(w2,0.9,0.5),lam(0x8e8a80)),true,true); rv.position.set(cx,0.6,-(Rs+e*(rw/2+3.8))); }));
+  advanceSeed(700*6); // preserve the layout after retiring the old river texture
+  scene.add(BRIDGE_WATER.create(BRIDGE_WATER.river));
+  // The embankments finish at the outer pavements. The road decks cross
+  // the river at grade, so a continuous retaining wall would block traffic.
+  for(const e of [-1,1])for(const [j,side] of [[0,-1],[1,1]]){
+    const edge=P(Rs+e*25,ROADS[j]+side*5.32,0).x;
+    const w2=950-side*edge,cx=(edge+side*950)/2;
+    const bk=add(new THREE.Mesh(new THREE.BoxGeometry(w2,2.4,4.5),lam(0x6a6656)),false,true);
+    bk.position.set(cx,-.5,-(Rs+e*(rw/2+1.6)));bk.rotation.x=e*.35;
+    const rv=add(new THREE.Mesh(new THREE.BoxGeometry(w2,.9,.5),lam(0x8e8a80)),true,true);
+    rv.position.set(cx,.6,-(Rs+e*(rw/2+3.8)));
+  }
   // Warren truss sides + overhead lattice: the girders sweep past the windscreen
   const wtTex=ctex(2048,208,(g,w,h)=>{ g.clearRect(0,0,w,h); g.strokeStyle='#fff'; g.lineJoin='round';
     g.lineWidth=9; g.strokeRect(5,6,w-10,h-12); const cell=w/10;

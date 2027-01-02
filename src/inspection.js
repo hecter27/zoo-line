@@ -71,6 +71,13 @@ const INSPECT=(()=>{
     const s=SEA_A+124;
     look(s,-1.77,6.059,s+8.38,-3.12,5.85,48);
   });
+  item(0,'tide',txt('霧港海橋・潮汐與浮標','霧港鉄橋・潮と浮標'),({look})=>{
+    const s=SEA_A+462;
+    look(s,-5.7,4.58,s+14,-22.5,-1.94,47);
+  });
+  item(0,'river',txt('汐見川・橋下水流','汐見川・鉄橋の下'),({look})=>{
+    look(RIVER_S-9,-7.8,3.32,RIVER_S+8,-1.5,-1.75,53);
+  });
   function street(tab,id,title,vehicle,s,eye){
     item(tab,id,title,({look})=>{
       look(...eye);
